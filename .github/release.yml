@@ -1,0 +1,20 @@
+# Groups the auto-generated release notes by PR label.
+# Labels are added from the branch name by .github/workflows/pr-labels.yml.
+changelog:
+  exclude:
+    labels:
+      - release
+      - skip-changelog
+  categories:
+    - title: 💥 Breaking changes
+      labels: [breaking]
+    - title: ✨ Features
+      labels: [enhancement]
+    - title: 🐛 Fixes
+      labels: [bug]
+    - title: 📝 Documentation
+      labels: [documentation]
+    - title: 🔧 Maintenance
+      labels: [chore]
+    - title: Other changes
+      labels: ["*"]

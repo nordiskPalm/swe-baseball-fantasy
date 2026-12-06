@@ -1,6 +1,61 @@
 # Swedish Baseball Fantasy
 
-A free-to-host fantasy baseball game for the Swedish baseball league. See `docs/` for the plan, data model and rules.
+A free-to-host fantasy baseball game for the Swedish baseball league. See `docs/` for the data model and rules.
+
+Live: https://nordiskpalm.github.io/swe-baseball-fantasy/
+
+## Roadmap
+
+Goal: playable before the next Swedish season starts, hosted on GitHub Pages with only the free Firebase Spark plan. Tick items here as they are done (same PR as the work).
+
+Status: ✅ done · 🚧 in progress · ⬜ planned
+
+### 🚧 Milestone 0: Decisions and setup
+- [x] Points-based scoring (see [docs/rules.md](docs/rules.md)), one global league for v1
+- [x] GitHub repo, Firebase project and deploy pipeline
+- [ ] Note where the league's stats are published (manual entry is fine for v1)
+
+### ✅ Milestone 1: Live and login (v0.1.0)
+- [x] Angular app deployed by GitHub Actions to GitHub Pages
+- [x] Firebase connected, Google and email/password login, auth service and route guards
+- [x] Mobile-friendly layout and hash routing
+- [x] Done when: you can log in on the live URL
+
+### ⬜ Milestone 2: Player pool
+- [ ] Collections `clubs` and `players` (name, club, position, jersey, active)
+- [ ] Seed script from CSV/JSON
+- [ ] Player list with search and filters
+- [ ] Security rules: everyone reads, only admins write
+
+### ⬜ Milestone 3: Fantasy teams and rosters
+- [ ] Users create a fantasy team and pick a roster (salary cap or unique ownership, see [docs/rules.md](docs/rules.md)). No live draft in v1
+- [ ] Rosters locked from opening day, one mid-season transfer window (see [docs/data-model.md](docs/data-model.md))
+
+### ⬜ Milestone 4: Stats and scoring (manual admin entry)
+- [ ] Admin creates rounds and games, and enters per-game player stat lines; points are calculated on save
+- [ ] "Publish round" recomputes `playerRoundPoints`, `roundScores` and season totals
+- [ ] Done when: entering one game's stats updates the standings
+
+### ⬜ Milestone 5: Standings and polish
+- [ ] League table, team page, player page with points history and games played
+- [ ] Swedish/English toggle
+- [ ] Loading, empty and error states, accessibility
+
+### ⬜ Milestone 6: Soft launch
+- [ ] Invite friends or a club's supporters
+- [ ] Watch Firestore usage, fix rules and bugs
+- [ ] Rules/FAQ page
+
+### Later (v2)
+Private leagues with invite codes, live snake draft, trades and waivers, automated stats import, head-to-head matchups, notifications.
+
+## Releases
+
+`feature/*` → `main` → `production`. Merging a PR into `production` creates a [GitHub Release](https://github.com/nordiskPalm/swe-baseball-fantasy/releases) and deploys the live site.
+
+- **Bump:** label the release PR `release:major` or `release:minor`; no label = patch.
+- **Release notes:** open the release PR with the template (`gh pr create --base production --head main --template release.md`). Its "Release notes" section goes at the top of the release, followed by a changelog grouped by PR label. A major release cannot be merged until its Highlights are written.
+- **Changelog groups** come from the branch name of each PR to `main`: `feature/` → Features, `fix/` → Fixes, `docs/` → Documentation, `chore/` or `ci/` → Maintenance. Label `breaking` for breaking changes, `skip-changelog` to leave a PR out.
 
 ## Firebase setup (one-time)
 

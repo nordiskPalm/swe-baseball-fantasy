@@ -1,7 +1,13 @@
 name: Deploy to GitHub Pages
+
+# Called by release.yml after each release. Can also be run manually on production to redeploy.
 on:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      version:
+        description: Release tag, e.g. v1.2.3
+        type: string
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -18,11 +24,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Stamp version
+        if: ${{ inputs.version }}
+        run: npm version "${{ inputs.version }}" --no-git-tag-version --allow-same-version
       - run: npx ng build --base-href /swe-baseball-fantasy/
       - uses: actions/upload-pages-artifact@v3
         with:

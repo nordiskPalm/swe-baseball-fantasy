@@ -26,7 +26,7 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 ## Git workflow
 - Branches: `feature/*` -> `main` -> `production`
 - `main` is the integration branch. `production` holds stable releases only.
-- Never push directly to `main` or `production` (`production` is protected: PR-only). Work on a feature branch and open a PR.
+- Never push directly to `main` or `production`. Both are protected on GitHub: PR-only (admins included), no force-push, no deletion. Work on a feature branch and open a PR.
 - Merging a PR into `production` creates a GitHub Release with a new `vX.Y.Z` tag and deploys the live site (`.github/workflows/release.yml`).
 - Version bump comes from the PR label: `release:major`, `release:minor`, no label = patch. The version lives in git tags only; `package.json` is stamped at build time.
 - One feature branch per milestone or task, small commits with clear messages.

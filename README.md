@@ -1,4 +1,15 @@
-# SweBaseballFantasy
+# Swedish Baseball Fantasy
+
+A free-to-host fantasy baseball game for the Swedish baseball league. See `docs/` for the plan, data model and rules.
+
+## Firebase setup (one-time)
+
+1. Firebase console → Authentication → Sign-in method: enable **Google** and **Email/Password**.
+2. Authentication → Settings → Authorized domains: add `nordiskpalm.github.io` (`localhost` is there by default).
+3. Deploy the Firestore security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
+4. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
+
+## Angular CLI
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.7.
 

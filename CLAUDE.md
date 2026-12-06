@@ -3,8 +3,9 @@
 A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs/` for the plan, data model and rules.
 
 ## Stack
-- Angular (standalone components, signals where sensible), TypeScript, SCSS
-- AngularFire (Auth + Firestore), Firebase **Spark (free) plan**
+- Angular (standalone components, signals where sensible), TypeScript, SCSS. Client-side only, no SSR.
+- Firebase JS SDK (modular, Auth + Firestore) wrapped in Angular services in `src/app/core/`, Firebase **Spark (free) plan**. Not AngularFire: it doesn't support our Angular/TypeScript versions yet.
+- Firestore is lazy-loaded via `FirestoreLoader` (`src/app/core/firebase.ts`) to keep the initial bundle small.
 - Hosting: GitHub Pages, deployed by GitHub Actions when a release is made from `production`
 - Repo: `nordiskPalm/swe-baseball-fantasy`, live at https://nordiskpalm.github.io/swe-baseball-fantasy/
 
@@ -35,4 +36,5 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 ## Conventions
 - Standalone components, lazy-loaded routes, typed Firestore models in `src/app/models/`.
 - Route guards for `/admin` and `/team`. Admin rights come from an `admins/{uid}` collection checked in security rules.
-- UI strings should be easy to translate (Swedish/English toggle planned in Milestone 5).
+- All UI strings go in `src/app/i18n/strings.ts` and are used with the `t` pipe (Swedish/English toggle planned in Milestone 5).
+- Security rules live in `firestore.rules`, deployed manually with `npm run deploy:rules`.

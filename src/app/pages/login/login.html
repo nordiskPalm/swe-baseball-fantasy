@@ -1,0 +1,54 @@
+<div class="card">
+  <h1>{{ (signUp() ? 'login.signUpTitle' : 'login.title') | t }}</h1>
+
+  <button type="button" class="btn btn-secondary full" [disabled]="busy()" (click)="google()">
+    {{ 'login.google' | t }}
+  </button>
+
+  <p class="divider">
+    <span>{{ 'login.or' | t }}</span>
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (signUp()) {
+      <label>
+        {{ 'login.name' | t }}
+        <input type="text" formControlName="name" autocomplete="name" />
+      </label>
+    }
+    <label>
+      {{ 'login.email' | t }}
+      <input type="email" formControlName="email" autocomplete="email" required />
+    </label>
+    <label>
+      {{ 'login.password' | t }}
+      <input
+        type="password"
+        formControlName="password"
+        [attr.autocomplete]="signUp() ? 'new-password' : 'current-password'"
+        required
+        minlength="6"
+      />
+    </label>
+
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e | t }}</p>
+    }
+    @if (info(); as i) {
+      <p role="status">{{ i | t }}</p>
+    }
+
+    <button type="submit" class="btn full" [disabled]="busy()">
+      {{ (signUp() ? 'login.submitSignUp' : 'login.submit') | t }}
+    </button>
+  </form>
+
+  <div class="links">
+    @if (!signUp()) {
+      <button type="button" class="link" (click)="forgot()">{{ 'login.forgot' | t }}</button>
+    }
+    <button type="button" class="link" (click)="toggleMode()">
+      {{ (signUp() ? 'login.toSignIn' : 'login.toSignUp') | t }}
+    </button>
+  </div>
+</div>

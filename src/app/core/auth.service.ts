@@ -80,16 +80,19 @@ export class AuthService {
     if (this.applying?.uid === uid) {
       return this.applying.done;
     }
-    const done = (async () => {
+    // Register this state before running: with no user there is no await, so the
+    // body runs synchronously and must already see itself as the latest state.
+    const entry: { uid: string | null; done: Promise<void> } = { uid, done: Promise.resolve() };
+    this.applying = entry;
+    entry.done = (async () => {
       const admin = user ? await this.checkAdmin(user.uid) : false;
-      if (this.applying?.uid !== uid) {
+      if (this.applying !== entry) {
         return; // A newer auth state arrived while the admin check was running.
       }
       this.isAdmin.set(admin);
       this.user.set(user);
     })();
-    this.applying = { uid, done };
-    return done;
+    return entry.done;
   }
 
   /** One read per login: existence of admins/{uid} means admin. */

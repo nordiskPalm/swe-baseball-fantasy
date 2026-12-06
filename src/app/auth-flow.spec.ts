@@ -6,23 +6,25 @@ import {
   withHashLocation,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { FIREBASE_AUTH, FirestoreLoader } from '../../core/firebase';
-import { routes } from '../../app.routes';
-import { Login } from './login';
+import { FIREBASE_AUTH, FirestoreLoader } from './core/firebase';
+import { routes } from './app.routes';
+import { AuthService } from './core/auth.service';
+import { Login } from './pages/login/login';
+import { App } from './app';
 
-// Like the real SDK: sign-in notifies listeners and resolves with the credential.
+// Like the real SDK: sign-in/out notify listeners, then resolve.
 vi.mock('firebase/auth', () => ({
   getAuth: vi.fn(),
   GoogleAuthProvider: class {},
   createUserWithEmailAndPassword: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
   signInWithEmailAndPassword: vi.fn(),
-  signOut: vi.fn(),
+  signOut: async (a: FakeAuth) => a.setUser(null),
   updateProfile: vi.fn(),
   onAuthStateChanged: (a: FakeAuth, l: Listener) => a.listen(l),
   signInWithPopup: async (a: FakeAuth) => {
     const user = { uid: 'u1', displayName: 'Test' };
-    a.signIn(user);
+    a.setUser(user);
     return { user };
   },
 }));
@@ -38,7 +40,7 @@ class FakeAuth {
     l(this.currentUser);
     return () => {};
   }
-  signIn(user: unknown) {
+  setUser(user: unknown) {
     this.currentUser = user;
     this.listeners.forEach((l) => l(user));
   }
@@ -55,17 +57,22 @@ const slowFirestore = {
   }),
 };
 
-describe('Login', () => {
+function setup() {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter(routes, withHashLocation(), withComponentInputBinding()),
+      { provide: FIREBASE_AUTH, useValue: new FakeAuth() },
+      { provide: FirestoreLoader, useValue: slowFirestore },
+    ],
+  });
+  return TestBed.inject(AuthService);
+}
+
+describe('auth flow', () => {
   // Regression: the guard ran before the admin check finished, saw no user and
   // kept the login page open after a successful Google sign-in.
   it('goes to the return url right after Google sign-in', async () => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter(routes, withHashLocation(), withComponentInputBinding()),
-        { provide: FIREBASE_AUTH, useValue: new FakeAuth() },
-        { provide: FirestoreLoader, useValue: slowFirestore },
-      ],
-    });
+    setup();
     const harness = await RouterTestingHarness.create();
     const login = (await harness.navigateByUrl('/login?returnUrl=%2Fteam', Login)) as unknown as {
       google(): Promise<void>;
@@ -77,5 +84,28 @@ describe('Login', () => {
 
     expect(login.error()).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/team');
+  });
+
+  // Regression: with no user there is no await in apply(), so the "is this still the
+  // latest state" check ran before the state was registered and the user was never cleared.
+  it('resolves to logged out on a first visit without a session', async () => {
+    const auth = setup();
+    expect(await auth.whenReady()).toBeNull();
+    expect(auth.user()).toBeNull();
+  });
+
+  it('logs out from the header and goes home', async () => {
+    const auth = setup();
+    const harness = await RouterTestingHarness.create();
+    await auth.signInWithGoogle();
+    await harness.navigateByUrl('/team');
+
+    const app = TestBed.createComponent(App);
+    await (app.componentInstance as unknown as { logout(): Promise<void> }).logout();
+    await harness.fixture.whenStable();
+
+    expect(auth.user()).toBeNull();
+    expect(auth.isLoggedIn()).toBe(false);
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 });

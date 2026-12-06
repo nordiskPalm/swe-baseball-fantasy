@@ -10,7 +10,6 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { FirebaseError } from 'firebase/app';
 import { FIREBASE_AUTH, FirestoreLoader } from './firebase';
 import { StringKey } from '../i18n/strings';
 
@@ -28,38 +27,40 @@ export class AuthService {
     return u ? u.displayName || u.email || '' : '';
   });
 
-  private readonly ready: Promise<void>;
+  /** The latest auth state being applied, so callers can wait for it. Deduped by uid. */
+  private applying?: { uid: string | null; done: Promise<void> };
 
   constructor() {
-    let resolveReady!: () => void;
-    this.ready = new Promise((r) => (resolveReady = r));
-    onAuthStateChanged(this.auth, async (user) => {
-      this.isAdmin.set(user ? await this.checkAdmin(user.uid) : false);
-      this.user.set(user);
-      resolveReady();
-    });
+    onAuthStateChanged(this.auth, (user) => void this.apply(user));
   }
 
-  /** Resolves once the initial auth state (and admin flag) is known. */
+  /**
+   * Resolves once the current Firebase user (and its admin flag) is reflected in `user`.
+   * Guards use this, so they never see a stale state right after a sign-in.
+   */
   async whenReady(): Promise<User | null> {
-    await this.ready;
+    await this.auth.authStateReady();
+    await this.apply(this.auth.currentUser);
     return this.user() ?? null;
   }
 
-  signInWithGoogle(): Promise<unknown> {
-    return signInWithPopup(this.auth, new GoogleAuthProvider());
+  async signInWithGoogle(): Promise<void> {
+    const cred = await signInWithPopup(this.auth, new GoogleAuthProvider());
+    await this.apply(cred.user);
   }
 
-  signInWithEmail(email: string, password: string): Promise<unknown> {
-    return signInWithEmailAndPassword(this.auth, email, password);
+  async signInWithEmail(email: string, password: string): Promise<void> {
+    const cred = await signInWithEmailAndPassword(this.auth, email, password);
+    await this.apply(cred.user);
   }
 
   async signUpWithEmail(email: string, password: string, name: string): Promise<void> {
     const cred = await createUserWithEmailAndPassword(this.auth, email, password);
     if (name) {
       await updateProfile(cred.user, { displayName: name });
-      this.user.set(this.auth.currentUser);
     }
+    await this.apply(cred.user);
+    this.user.set(this.auth.currentUser);
   }
 
   sendPasswordReset(email: string): Promise<void> {
@@ -68,6 +69,27 @@ export class AuthService {
 
   signOut(): Promise<void> {
     return signOut(this.auth);
+  }
+
+  /**
+   * Sets `user` and `isAdmin` for the given Firebase user. Both the auth listener and
+   * the sign-in methods call this; a second call for the same uid reuses the first one.
+   */
+  private apply(user: User | null): Promise<void> {
+    const uid = user?.uid ?? null;
+    if (this.applying?.uid === uid) {
+      return this.applying.done;
+    }
+    const done = (async () => {
+      const admin = user ? await this.checkAdmin(user.uid) : false;
+      if (this.applying?.uid !== uid) {
+        return; // A newer auth state arrived while the admin check was running.
+      }
+      this.isAdmin.set(admin);
+      this.user.set(user);
+    })();
+    this.applying = { uid, done };
+    return done;
   }
 
   /** One read per login: existence of admins/{uid} means admin. */
@@ -83,7 +105,7 @@ export class AuthService {
 
 /** Maps a Firebase auth error to a translatable message key. */
 export function authErrorKey(err: unknown): StringKey {
-  const code = err instanceof FirebaseError ? err.code : '';
+  const code = (err as { code?: unknown } | null)?.code;
   switch (code) {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
@@ -102,6 +124,7 @@ export function authErrorKey(err: unknown): StringKey {
     case 'auth/network-request-failed':
       return 'auth.error.network';
     default:
+      console.error('Unexpected sign-in error', err);
       return 'auth.error.generic';
   }
 }

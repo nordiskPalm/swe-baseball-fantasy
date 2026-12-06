@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, authErrorKey } from '../../core/auth.service';
@@ -27,6 +27,16 @@ export class Login {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
+
+  constructor() {
+    // Leave the login page as soon as a user is signed in, however it happened
+    // (button click, a session restored in another tab, or opening /login while logged in).
+    effect(() => {
+      if (this.auth.isLoggedIn()) {
+        void this.router.navigateByUrl(this.safeReturnUrl());
+      }
+    });
+  }
 
   protected toggleMode(): void {
     this.signUp.update((v) => !v);
@@ -73,10 +83,14 @@ export class Login {
     this.error.set(null);
     this.info.set(null);
     try {
-      await action();
-      await this.router.navigateByUrl(this.safeReturnUrl());
+      await action(); // On success the effect above navigates away.
     } catch (err) {
-      this.error.set(authErrorKey(err));
+      if (this.auth.isLoggedIn()) {
+        // Signed in anyway (e.g. the popup reported a late error): not a failure for the user.
+        console.warn('Sign-in reported an error but the user is signed in', err);
+      } else {
+        this.error.set(authErrorKey(err));
+      }
     } finally {
       this.busy.set(false);
     }

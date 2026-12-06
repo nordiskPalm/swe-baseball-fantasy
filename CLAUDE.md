@@ -5,7 +5,7 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 ## Stack
 - Angular (standalone components, signals where sensible), TypeScript, SCSS
 - AngularFire (Auth + Firestore), Firebase **Spark (free) plan**
-- Hosting: GitHub Pages, deployed by GitHub Actions on push to `main`
+- Hosting: GitHub Pages, deployed by GitHub Actions when a release is made from `production`
 - Repo: `nordiskPalm/swe-baseball-fantasy`, live at https://nordiskpalm.github.io/swe-baseball-fantasy/
 
 ## Hard constraints
@@ -24,9 +24,11 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Show games played (G) next to points wherever points are shown.
 
 ## Git workflow
-- Branches: `feature/*` -> `develop` -> `main`
-- Never push directly to `main` or `develop`. Work on a feature branch and open a PR.
-- Only merging into `main` deploys the live site.
+- Branches: `feature/*` -> `main` -> `production`
+- `main` is the integration branch. `production` holds stable releases only.
+- Never push directly to `main` or `production`. Both are protected on GitHub: PR-only (admins included), no force-push, no deletion. Work on a feature branch and open a PR.
+- Merging a PR into `production` creates a GitHub Release with a new `vX.Y.Z` tag and deploys the live site (`.github/workflows/release.yml`).
+- Version bump comes from the PR label: `release:major`, `release:minor`, no label = patch. The version lives in git tags only; `package.json` is stamped at build time.
 - One feature branch per milestone or task, small commits with clear messages.
 - Before opening a PR, run `npx ng build` and make sure it passes.
 

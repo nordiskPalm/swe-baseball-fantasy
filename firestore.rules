@@ -49,6 +49,78 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Season settings (opening day, transfer window). Public read, admin-only writes.
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Fantasy teams: the doc id is the owner's uid, so each user has at most one team.
+    // Users set only name, shortName and slogan, and only before opening day. Rosters and
+    // points are written by the admin (later milestones).
+    function teamPath(uid) {
+      return /databases/$(database)/documents/fantasyTeams/$(uid);
+    }
+
+    function codePath(code) {
+      return /databases/$(database)/documents/teamCodes/$(code);
+    }
+
+    function validTeamInfo(d) {
+      return d.name is string && d.name.size() >= 1 && d.name.size() <= 40
+        && d.name == d.name.trim()
+        && d.shortName is string && d.shortName.matches('^[A-ZÅÄÖ]{3}$')
+        && d.slogan is string && d.slogan.size() <= 80
+        && d.slogan == d.slogan.trim();
+    }
+
+    function beforeOpeningDay() {
+      let season = /databases/$(database)/documents/config/season;
+      return !exists(season)
+        || !('openingDay' in get(season).data)
+        || request.time < get(season).data.openingDay;
+    }
+
+    // The team's short name must be reserved by this user in the same batch.
+    function ownsCodeAfter(code, uid) {
+      return existsAfter(codePath(code)) && getAfter(codePath(code)).data.uid == uid;
+    }
+
+    match /fantasyTeams/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'shortName', 'slogan',
+          'createdAt', 'rosterV1', 'rosterV2', 'transfersUsed', 'seasonPoints'])
+        && request.resource.data.ownerUid == uid
+        && validTeamInfo(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.rosterV1 == null
+        && request.resource.data.rosterV2 == null
+        && request.resource.data.transfersUsed == 0
+        && request.resource.data.seasonPoints == 0
+        && ownsCodeAfter(request.resource.data.shortName, uid);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'shortName', 'slogan'])
+        && validTeamInfo(request.resource.data)
+        && beforeOpeningDay()
+        && ownsCodeAfter(request.resource.data.shortName, uid);
+      allow delete: if false;
+    }
+
+    // teamCodes/{CODE} = { uid }: reserves a short name. A doc can only be created once,
+    // so two teams can never hold the same code. Released when the owner changes code.
+    match /teamCodes/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(teamPath(request.auth.uid)).data.shortName == code;
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && getAfter(teamPath(request.auth.uid)).data.shortName != code;
+      allow update: if false;
+    }
+
     // Users may only check their own admin flag. Nobody writes from the client.
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

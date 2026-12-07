@@ -42,6 +42,7 @@ Most Swedish players both pitch and bat. A player has no fixed fantasy role: whe
 - Roles are locked from opening day. They can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
 
 ## Rosters
+- Each user has one team with a name, a unique 3-letter short name (shown in standings) and an optional slogan. These can be edited until opening day.
 - 6 players: **2 pitchers (P) + 4 batters (B)**.
 - Unique ownership: a player belongs to at most one fantasy team.
 - Rosters are locked from opening day.

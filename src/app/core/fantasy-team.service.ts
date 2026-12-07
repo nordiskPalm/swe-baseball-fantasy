@@ -1,0 +1,139 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import type { Timestamp } from 'firebase/firestore';
+import { FantasyTeam, TeamInfo } from '../models/fantasy-team';
+import { StringKey } from '../i18n/strings';
+import { FirestoreLoader } from './firebase';
+import { normalizeTeamInfo, validateTeamInfo } from './fantasy-team';
+
+/** A save failed for a reason the user can act on. */
+export class TeamSaveError extends Error {
+  constructor(readonly key: StringKey) {
+    super(key);
+  }
+}
+
+/**
+ * The signed-in user's own fantasy team, stored at `fantasyTeams/{uid}`.
+ * Short names are reserved in `teamCodes/{CODE}` in the same batch, so they stay unique.
+ */
+@Injectable({ providedIn: 'root' })
+export class FantasyTeamService {
+  private readonly firestore = inject(FirestoreLoader);
+  private loadedFor?: string;
+
+  /** undefined = not loaded yet, null = the user has no team. */
+  readonly myTeam = signal<FantasyTeam | null | undefined>(undefined);
+  /** From `config/season.openingDay`; null = not set. */
+  readonly openingDay = signal<number | null>(null);
+  /** Team details can be changed until opening day. */
+  readonly editable = computed(() => {
+    const day = this.openingDay();
+    return day === null || Date.now() < day;
+  });
+
+  /** Loads the user's team and the opening day (2 reads), once per user. */
+  async loadMine(uid: string, force = false): Promise<void> {
+    if (!force && this.loadedFor === uid) return;
+    this.loadedFor = undefined;
+    this.myTeam.set(undefined);
+    const { db, sdk } = await this.firestore.load();
+    const [team, season] = await Promise.all([
+      sdk.getDoc(sdk.doc(db, 'fantasyTeams', uid)),
+      sdk.getDoc(sdk.doc(db, 'config', 'season')),
+    ]);
+    const openingDay = season.get('openingDay') as Timestamp | null | undefined;
+    this.openingDay.set(openingDay ? openingDay.toMillis() : null);
+    this.myTeam.set(team.exists() ? fromDoc(team.data()) : null);
+    this.loadedFor = uid;
+  }
+
+  /** True if another user already holds this short name. */
+  async isCodeTaken(code: string, uid: string): Promise<boolean> {
+    const { db, sdk } = await this.firestore.load();
+    const snap = await sdk.getDoc(sdk.doc(db, 'teamCodes', code));
+    return snap.exists() && snap.get('uid') !== uid;
+  }
+
+  async create(uid: string, input: TeamInfo): Promise<void> {
+    const info = this.check(input);
+    await this.write(uid, info.shortName, async ({ db, sdk }) => {
+      const batch = sdk.writeBatch(db);
+      batch.set(sdk.doc(db, 'teamCodes', info.shortName), { uid });
+      batch.set(sdk.doc(db, 'fantasyTeams', uid), {
+        ownerUid: uid,
+        ...info,
+        createdAt: sdk.serverTimestamp(),
+        rosterV1: null,
+        rosterV2: null,
+        transfersUsed: 0,
+        seasonPoints: 0,
+      });
+      await batch.commit();
+    });
+    this.myTeam.set({
+      ownerUid: uid,
+      ...info,
+      createdAt: Date.now(),
+      rosterV1: null,
+      rosterV2: null,
+      transfersUsed: 0,
+      seasonPoints: 0,
+    });
+  }
+
+  async update(uid: string, input: TeamInfo): Promise<void> {
+    const current = this.myTeam();
+    if (!current) throw new TeamSaveError('team.error.generic');
+    if (!this.editable()) throw new TeamSaveError('team.error.locked');
+    const info = this.check(input);
+    await this.write(uid, info.shortName, async ({ db, sdk }) => {
+      const batch = sdk.writeBatch(db);
+      if (info.shortName !== current.shortName) {
+        batch.set(sdk.doc(db, 'teamCodes', info.shortName), { uid });
+        batch.delete(sdk.doc(db, 'teamCodes', current.shortName));
+      }
+      batch.update(sdk.doc(db, 'fantasyTeams', uid), { ...info });
+      await batch.commit();
+    });
+    this.myTeam.set({ ...current, ...info });
+  }
+
+  private check(input: TeamInfo): TeamInfo {
+    const info = normalizeTeamInfo(input);
+    const [first] = validateTeamInfo(info);
+    if (first) throw new TeamSaveError(first);
+    return info;
+  }
+
+  /** Runs a write; checks the code first so a taken code gets a clear message. */
+  private async write(
+    uid: string,
+    code: string,
+    work: (fs: Awaited<ReturnType<FirestoreLoader['load']>>) => Promise<void>,
+  ): Promise<void> {
+    if (await this.isCodeTaken(code, uid)) throw new TeamSaveError('team.error.codeTaken');
+    const fs = await this.firestore.load();
+    try {
+      await work(fs);
+    } catch (err) {
+      // Someone may have taken the code between the check and the write.
+      if (await this.isCodeTaken(code, uid).catch(() => false)) {
+        throw new TeamSaveError('team.error.codeTaken');
+      }
+      console.error('Saving the team failed', err);
+      throw new TeamSaveError(
+        (err as { code?: string }).code === 'permission-denied'
+          ? 'team.error.locked'
+          : 'team.error.generic',
+      );
+    }
+  }
+}
+
+function fromDoc(data: Record<string, unknown>): FantasyTeam {
+  const createdAt = data['createdAt'] as Timestamp | null | undefined;
+  return {
+    ...(data as unknown as FantasyTeam),
+    createdAt: createdAt ? createdAt.toMillis() : null,
+  };
+}

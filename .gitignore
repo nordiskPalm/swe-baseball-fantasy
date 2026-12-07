@@ -47,3 +47,5 @@ Thumbs.db
 serviceAccount*.json
 *.local
 .env
+# Firebase emulator logs
+*-debug.log

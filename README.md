@@ -21,12 +21,12 @@ Status: ✅ done · 🚧 in progress · ⬜ planned
 - [x] Mobile-friendly layout and hash routing
 - [x] Done when: you can log in on the live URL
 
-### 🚧 Milestone 2: Player pool
+### ✅ Milestone 2: Player pool
 - [x] Collections `clubs` and `players` (name, club, positions, jersey, active), plus `meta/playerPool` so the list costs 1 read
 - [x] Admin import from CSV on `/admin` (preview, then apply; missing players become inactive)
 - [x] Player list with search and filters
 - [x] Two-way players: users pick pitching or batting per roster player (see [docs/rules.md](docs/rules.md))
-- [ ] Security rules: everyone reads, only admins write (written; run `npm run test:rules`, then deploy)
+- [x] Security rules: everyone reads, only admins write (tested in `tests/rules/` with `npm run test:rules`)
 
 ### ⬜ Milestone 3: Fantasy teams and rosters
 - [ ] Users create a fantasy team and pick a roster (salary cap or unique ownership, see [docs/rules.md](docs/rules.md)). No live draft in v1

@@ -1,0 +1,71 @@
+<h1>{{ 'players.title' | t }}</h1>
+
+@if (error()) {
+  <p class="error" role="alert">{{ 'players.error' | t }}</p>
+  <button type="button" class="btn" (click)="load()">{{ 'players.retry' | t }}</button>
+} @else if (!pool()) {
+  <p class="muted" aria-live="polite">{{ 'players.loading' | t }}</p>
+} @else if (pool()!.players.length === 0) {
+  <p class="muted">{{ 'players.empty' | t }}</p>
+} @else {
+  <div class="filters">
+    <input
+      type="search"
+      class="search"
+      [placeholder]="'players.search' | t"
+      [attr.aria-label]="'players.search' | t"
+      [value]="search()"
+      (input)="search.set(value($event))"
+    />
+    <select
+      [attr.aria-label]="'players.club' | t"
+      [value]="clubId()"
+      (change)="clubId.set(value($event))"
+    >
+      <option value="">{{ 'players.allClubs' | t }}</option>
+      @for (club of clubs(); track club.id) {
+        <option [value]="club.id">{{ club.name }}</option>
+      }
+    </select>
+    <select
+      [attr.aria-label]="'players.position' | t"
+      [value]="position()"
+      (change)="position.set(value($event))"
+    >
+      <option value="">{{ 'players.allPositions' | t }}</option>
+      @for (pos of positions(); track pos) {
+        <option [value]="pos">{{ pos }}</option>
+      }
+    </select>
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="showInactive()"
+        (change)="showInactive.set($any($event.target).checked)"
+      />
+      {{ 'players.showInactive' | t }}
+    </label>
+  </div>
+
+  <p class="muted count" aria-live="polite">{{ players().length }} {{ 'players.count' | t }}</p>
+
+  @if (players().length === 0) {
+    <p class="muted">{{ 'players.noMatch' | t }}</p>
+  } @else {
+    <ul class="list">
+      @for (p of players(); track p.id) {
+        <li class="row" [class.inactive]="!p.active">
+          <span class="jersey" [attr.aria-label]="'players.jersey' | t">{{ p.jersey ?? '–' }}</span>
+          <span class="name">
+            {{ p.name }}
+            @if (!p.active) {
+              <span class="tag">{{ 'players.inactive' | t }}</span>
+            }
+          </span>
+          <span class="club">{{ clubNames().get(p.clubId) ?? p.clubId }}</span>
+          <span class="positions">{{ p.positions.join(' / ') }}</span>
+        </li>
+      }
+    </ul>
+  }
+}

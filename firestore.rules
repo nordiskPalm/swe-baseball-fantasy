@@ -14,6 +14,41 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // Player pool: public read (the list works logged out), admin-only writes.
+    function validClub(d) {
+      return d.keys().hasOnly(['name', 'shortName'])
+        && d.name is string && d.name.size() > 0
+        && d.shortName is string && d.shortName.size() > 0;
+    }
+
+    function validPlayer(d) {
+      return d.keys().hasOnly(['name', 'clubId', 'positions', 'jersey', 'active'])
+        && d.name is string && d.name.size() > 0
+        && d.clubId is string && d.clubId.size() > 0
+        && d.positions is list
+        && (d.jersey == null || d.jersey is int)
+        && d.active is bool;
+    }
+
+    match /clubs/{clubId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validClub(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Never deleted, only set inactive, because stats reference players.
+    match /players/{playerId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validPlayer(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Denormalized copy of clubs + players, rewritten by the admin import.
+    match /meta/playerPool {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Users may only check their own admin flag. Nobody writes from the client.
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

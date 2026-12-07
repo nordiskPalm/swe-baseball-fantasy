@@ -3,6 +3,10 @@ import { adminGuard, authGuard } from './core/guards';
 
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
+  {
+    path: 'players',
+    loadComponent: () => import('./pages/players/players').then((m) => m.Players),
+  },
   { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
   {
     path: 'team',

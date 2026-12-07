@@ -29,6 +29,13 @@ Per player per game. TODO: set the values.
 - Games played (G) is shown next to points everywhere.
 - Postponed games: TODO (proposal: count in the round where they are actually played).
 
+## Two-way players
+Most Swedish players both pitch and bat. A player has no fixed fantasy role: when picking a player for the roster, the user chooses whether that player counts for **pitching (P)** or **batting (B)**.
+- Only the chosen role's stats score for that team. Pitching stats score with the pitching table above, everything else with the batting part.
+- A player can be on a roster in one role only (not both a pitcher and a batter slot on the same team).
+- Fielding positions on players are for display and filters only and never restrict picks.
+- TODO (Milestone 3): whether a player's role can be changed in the transfer window, and whether that counts as a transfer.
+
 ## Rosters
 - TODO: roster size and positions (e.g. pitchers, catcher, infielders, outfielders, flex).
 - TODO: unique ownership or salary cap, and whether several teams may own the same player.

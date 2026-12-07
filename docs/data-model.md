@@ -7,12 +7,14 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 - `config/scoring`: point value per stat, optional `gamesCapPerRound` (null = off).
 - `config/season`: `season`, `transferWindowOpensAt`, `transferWindowClosesAt`, `transferRound`, `maxTransfers`.
 - `clubs/{clubId}`: name, short name.
-- `players/{playerId}`: name, clubId, position, jersey, active.
+- `clubs/{clubId}` and `players/{playerId}` use stable IDs derived from the data (`clubId` = slug of the short name, `playerId` = `{clubId}-{slug of name}`), so re-importing updates instead of duplicating.
+- `players/{playerId}`: name, clubId, `positions` (list such as `["P", "SS"]`, display and filters only), jersey (number or null), active. Players are never deleted, only set inactive.
+- `meta/playerPool`: denormalized copy of all clubs and players (`clubs`, `players`, `updatedAt`), rewritten by the admin import. The player list reads only this doc (1 read).
 - `rounds/{roundId}`: season, roundNumber, startDate, endDate, status (`open` | `scored`).
 - `games/{gameId}`: roundId, date, homeClubId, awayClubId, status. Each game of a doubleheader is its own record.
-- `playerGameStats/{gameId_playerId}`: gameId, roundId, playerId, raw batting/pitching stats, `fantasyPoints`.
-- `playerRoundPoints/{roundId_playerId}`: `points`, `gamesPlayed`.
-- `fantasyTeams/{teamId}`: ownerUid, name, `rosterV1` (playerIds, effective from round 1), `rosterV2` (playerIds or null, effective from `transferRound`), `transfersUsed`, `seasonPoints`.
+- `playerGameStats/{gameId_playerId}`: gameId, roundId, playerId, raw batting/pitching stats, `battingPoints`, `pitchingPoints`.
+- `playerRoundPoints/{roundId_playerId}`: `battingPoints`, `pitchingPoints`, `gamesPlayed`.
+- `fantasyTeams/{teamId}`: ownerUid, name, `rosterV1` (list of `{ playerId, role }` where role is `P` (pitching) or `B` (batting), effective from round 1), `rosterV2` (same shape or null, effective from `transferRound`), `transfersUsed`, `seasonPoints`.
 - `roundScores/{roundId_teamId}`: points for that round and a snapshot of the roster used.
 
 ## Rounds
@@ -22,7 +24,7 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 
 ## Publish round (full recompute)
 1. Sum `playerGameStats` for the round into `playerRoundPoints` (apply the games cap if enabled).
-2. For each fantasy team, choose `rosterV2` if roundNumber >= `transferRound` and `rosterV2` is set, otherwise `rosterV1`. Sum its players' round points into `roundScores`.
+2. For each fantasy team, choose `rosterV2` if roundNumber >= `transferRound` and `rosterV2` is set, otherwise `rosterV1`. Sum each roster entry's round points for its role (`pitchingPoints` for `P`, `battingPoints` for `B`) into `roundScores`.
 3. Recompute `fantasyTeams.seasonPoints` from all `roundScores`.
 Use batched writes (max 500 per batch). Re-running Publish must give the same result.
 

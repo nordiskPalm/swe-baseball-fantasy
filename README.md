@@ -21,11 +21,12 @@ Status: ✅ done · 🚧 in progress · ⬜ planned
 - [x] Mobile-friendly layout and hash routing
 - [x] Done when: you can log in on the live URL
 
-### ⬜ Milestone 2: Player pool
-- [ ] Collections `clubs` and `players` (name, club, position, jersey, active)
-- [ ] Seed script from CSV/JSON
-- [ ] Player list with search and filters
-- [ ] Security rules: everyone reads, only admins write
+### 🚧 Milestone 2: Player pool
+- [x] Collections `clubs` and `players` (name, club, positions, jersey, active), plus `meta/playerPool` so the list costs 1 read
+- [x] Admin import from CSV on `/admin` (preview, then apply; missing players become inactive)
+- [x] Player list with search and filters
+- [x] Two-way players: users pick pitching or batting per roster player (see [docs/rules.md](docs/rules.md))
+- [ ] Security rules: everyone reads, only admins write (written; run `npm run test:rules`, then deploy)
 
 ### ⬜ Milestone 3: Fantasy teams and rosters
 - [ ] Users create a fantasy team and pick a roster (salary cap or unique ownership, see [docs/rules.md](docs/rules.md)). No live draft in v1
@@ -63,6 +64,10 @@ Private leagues with invite codes, live snake draft, trades and waivers, automat
 2. Authentication → Settings → Authorized domains: add `nordiskpalm.github.io` (`localhost` is there by default).
 3. Deploy the Firestore security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
 4. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
+
+## Testing security rules
+
+`npm run test:rules` runs `tests/rules/` against the Firestore emulator. It needs Java 21+ (`brew install openjdk@21`).
 
 ## Angular CLI
 

@@ -4,6 +4,7 @@
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{
       'nav.home' | t
     }}</a>
+    <a routerLink="/players" routerLinkActive="active">{{ 'nav.players' | t }}</a>
     @if (auth.isLoggedIn()) {
       <a routerLink="/team" routerLinkActive="active">{{ 'nav.team' | t }}</a>
     }

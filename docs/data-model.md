@@ -5,8 +5,8 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 ## Collections
 - `admins/{uid}`: existence means admin. Checked by security rules.
 - `config/scoring`: point value per stat, optional `gamesCapPerRound` (null = off).
-- `config/season`: `season`, `transferWindowOpensAt`, `transferWindowClosesAt`, `transferRound`, `maxTransfers`.
-- `clubs/{clubId}`: name, short name.
+- `config/season`: `season`, `rosterSize` (6), `pitcherSlots` (2), `batterSlots` (4), `transferWindowOpensAt`, `transferWindowClosesAt`, `transferRound`, `maxTransfers` (2).
+- `clubs/{clubId}`: name, shortName.
 - `clubs/{clubId}` and `players/{playerId}` use stable IDs derived from the data (`clubId` = slug of the short name, `playerId` = `{clubId}-{slug of name}`), so re-importing updates instead of duplicating.
 - `players/{playerId}`: name, clubId, `positions` (list such as `["P", "SS"]`, display and filters only), jersey (number or null), active. Players are never deleted, only set inactive.
 - `meta/playerPool`: denormalized copy of all clubs and players (`clubs`, `players`, `updatedAt`), rewritten by the admin import. The player list reads only this doc (1 read).
@@ -14,7 +14,8 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 - `games/{gameId}`: roundId, date, homeClubId, awayClubId, status. Each game of a doubleheader is its own record.
 - `playerGameStats/{gameId_playerId}`: gameId, roundId, playerId, raw batting/pitching stats, `battingPoints`, `pitchingPoints`.
 - `playerRoundPoints/{roundId_playerId}`: `battingPoints`, `pitchingPoints`, `gamesPlayed`.
-- `fantasyTeams/{teamId}`: ownerUid, name, `rosterV1` (list of `{ playerId, role }` where role is `P` (pitching) or `B` (batting), effective from round 1), `rosterV2` (same shape or null, effective from `transferRound`), `transfersUsed`, `seasonPoints`.
+- `fantasyTeams/{teamId}`: ownerUid, name, `rosterV1` (list of `{ playerId, role }` where role is `P` (pitching) or `B` (batting), effective from round 1), `rosterV2` (same shape or null, effective from `transferRound`), `transfersUsed`, `seasonPoints`. Each roster holds exactly `pitcherSlots` `P` and `batterSlots` `B` entries. `transfersUsed` = number of players in `rosterV2` who are not in `rosterV1` (role changes don't count), at most `maxTransfers`.
+- Ownership needs no extra collection: the admin draft page reads all `fantasyTeams` (a few docs) to see who is taken and refuses duplicates.
 - `roundScores/{roundId_teamId}`: points for that round and a snapshot of the roster used.
 
 ## Rounds
@@ -28,11 +29,12 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 3. Recompute `fantasyTeams.seasonPoints` from all `roundScores`.
 Use batched writes (max 500 per batch). Re-running Publish must give the same result.
 
-## Transfer window
-- Users can edit `rosterV2` only between `transferWindowOpensAt` and `transferWindowClosesAt`, enforced in security rules with `request.time`.
+## Draft and transfer window
+- In v1 all roster writes are done by the admin: the draft (`rosterV1`), transfers and role changes (`rosterV2`). Users only create and name their team.
+- `rosterV2` is the full roster after the window: copy `rosterV1`, swap up to `maxTransfers` players, and change roles freely.
 - Past rounds never change, because they use the roster snapshot stored in `roundScores`.
 
 ## Security rules principles
-- Everyone signed in can read players, rounds, games, scores.
-- Only admins write players, rounds, games, stats, points and config.
-- Users can create and edit only their own fantasy team, and only roster fields within the allowed time windows.
+- Everyone can read clubs, players and `meta/playerPool` (also logged out). Everyone signed in can read rounds, games, fantasy teams and scores.
+- Only admins write clubs, players, rounds, games, stats, points and config.
+- Users can create one fantasy team (`ownerUid` = their uid) and change only its name. Only admins write `rosterV1`, `rosterV2` and `transfersUsed`.

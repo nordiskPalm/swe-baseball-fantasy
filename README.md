@@ -29,8 +29,12 @@ Status: ✅ done · 🚧 in progress · ⬜ planned
 - [x] Security rules: everyone reads, only admins write (tested in `tests/rules/` with `npm run test:rules`)
 
 ### ⬜ Milestone 3: Fantasy teams and rosters
-- [ ] Users create a fantasy team and pick a roster (salary cap or unique ownership, see [docs/rules.md](docs/rules.md)). No live draft in v1
-- [ ] Rosters locked from opening day, one mid-season transfer window (see [docs/data-model.md](docs/data-model.md))
+Rules: 6 players (2 P + 4 B), unique ownership, offline draft entered by the admin (see [docs/rules.md](docs/rules.md)).
+- [ ] Users create a fantasy team (name); one team per user
+- [ ] Admin draft page: enter each team's 6 picks (2 P + 4 B) from the offline draft, unique ownership enforced
+- [ ] Team page shows the roster with roles; public list of teams
+- [ ] Transfer window: admin enters up to 2 swaps per team in reverse standings order, plus free role changes, stored as `rosterV2` (see [docs/data-model.md](docs/data-model.md))
+- [ ] Security rules for `fantasyTeams` with emulator tests
 
 ### ⬜ Milestone 4: Stats and scoring (manual admin entry)
 - [ ] Admin creates rounds and games, and enters per-game player stat lines; points are calculated on save
@@ -43,6 +47,7 @@ Status: ✅ done · 🚧 in progress · ⬜ planned
 - [ ] Loading, empty and error states, accessibility
 
 ### ⬜ Milestone 6: Soft launch
+- [ ] Pilot season with players from one club (see [docs/rules.md](docs/rules.md#pilot-season))
 - [ ] Invite friends or a club's supporters
 - [ ] Watch Firestore usage, fix rules and bugs
 - [ ] Rules/FAQ page

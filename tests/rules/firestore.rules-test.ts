@@ -4,7 +4,17 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  Firestore,
+  Timestamp,
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
@@ -78,6 +88,133 @@ describe('player pool', () => {
   it('players and clubs cannot be deleted, even by admins', async () => {
     await assertFails(deleteDoc(doc(admin(), 'players/shk-anna-andersson')));
     await assertFails(deleteDoc(doc(admin(), 'clubs/shk')));
+  });
+});
+
+const newTeam = (uid: string, shortName = 'HAW') => ({
+  ownerUid: uid,
+  name: 'Hawks',
+  shortName,
+  slogan: 'Fly high',
+  createdAt: serverTimestamp(),
+  rosterV1: null,
+  rosterV2: null,
+  transfersUsed: 0,
+  seasonPoints: 0,
+});
+
+/** Creates the team and reserves its code in one batch, like the app does. */
+function createTeam(db: Firestore, uid: string, team: Record<string, unknown> = newTeam(uid)) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, `teamCodes/${team['shortName']}`), { uid });
+  batch.set(doc(db, `fantasyTeams/${uid}`), team);
+  return batch.commit();
+}
+
+/** Changes the code: reserve the new one, release the old one, update the team. */
+function changeCode(db: Firestore, uid: string, from: string, to: string) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, `teamCodes/${to}`), { uid });
+  batch.delete(doc(db, `teamCodes/${from}`));
+  batch.update(doc(db, `fantasyTeams/${uid}`), { shortName: to });
+  return batch.commit();
+}
+
+describe('fantasy teams', () => {
+  const u1 = () => env.authenticatedContext('user1').firestore();
+  const u2 = () => env.authenticatedContext('user2').firestore();
+  const setOpeningDay = (ms: number) =>
+    env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'config/season'), { openingDay: Timestamp.fromMillis(ms) }),
+    );
+
+  it('a user creates their own team with a reserved code', async () => {
+    await assertSucceeds(createTeam(u1(), 'user1'));
+    await assertSucceeds(getDoc(doc(u2(), 'fantasyTeams/user1')));
+    await assertFails(getDoc(doc(anon(), 'fantasyTeams/user1')));
+  });
+
+  it('accepts Å, Ä and Ö in the code and an empty slogan', async () => {
+    await assertSucceeds(createTeam(u1(), 'user1', { ...newTeam('user1', 'ÅÄÖ'), slogan: '' }));
+  });
+
+  it('cannot create a team for someone else or a second time', async () => {
+    await assertFails(createTeam(u1(), 'user2', newTeam('user2')));
+    await assertSucceeds(createTeam(u1(), 'user1'));
+    await assertFails(createTeam(u1(), 'user1', newTeam('user1', 'NEW')));
+  });
+
+  it('short names are unique', async () => {
+    await assertSucceeds(createTeam(u1(), 'user1'));
+    await assertFails(createTeam(u2(), 'user2'));
+    await assertSucceeds(createTeam(u2(), 'user2', newTeam('user2', 'FAL')));
+  });
+
+  it('needs the code reserved in the same batch', async () => {
+    await assertFails(setDoc(doc(u1(), 'fantasyTeams/user1'), newTeam('user1')));
+    await assertFails(setDoc(doc(u1(), 'teamCodes/HAW'), { uid: 'user1' }));
+  });
+
+  it('rejects bad fields and pre-filled rosters', async () => {
+    const bad = [
+      { shortName: 'HA' },
+      { shortName: 'haw' },
+      { shortName: 'H4W' },
+      { name: '' },
+      { name: ' Hawks' },
+      { name: 'x'.repeat(41) },
+      { slogan: 'x'.repeat(81) },
+      { rosterV1: [] },
+      { seasonPoints: 100 },
+      { extra: true },
+    ];
+    for (const change of bad) {
+      const team = { ...newTeam('user1'), ...change };
+      await assertFails(createTeam(u1(), 'user1', team));
+    }
+  });
+
+  it('the owner edits name, slogan and code before opening day', async () => {
+    await createTeam(u1(), 'user1');
+    await assertSucceeds(
+      updateDoc(doc(u1(), 'fantasyTeams/user1'), { name: 'Hawks II', slogan: '' }),
+    );
+    await assertSucceeds(changeCode(u1(), 'user1', 'HAW', 'HWK'));
+    // The old code is free again.
+    await assertSucceeds(createTeam(u2(), 'user2', newTeam('user2', 'HAW')));
+  });
+
+  it('nobody else edits the team, and users never edit rosters or points', async () => {
+    await createTeam(u1(), 'user1');
+    await assertFails(updateDoc(doc(u2(), 'fantasyTeams/user1'), { name: 'Mine now' }));
+    await assertFails(updateDoc(doc(u1(), 'fantasyTeams/user1'), { rosterV1: [] }));
+    await assertFails(updateDoc(doc(u1(), 'fantasyTeams/user1'), { seasonPoints: 9 }));
+    await assertFails(deleteDoc(doc(u1(), 'fantasyTeams/user1')));
+  });
+
+  it('a code in use cannot be released or taken over', async () => {
+    await createTeam(u1(), 'user1');
+    await assertFails(deleteDoc(doc(u1(), 'teamCodes/HAW')));
+    await assertFails(deleteDoc(doc(u2(), 'teamCodes/HAW')));
+    await assertFails(setDoc(doc(u2(), 'teamCodes/HAW'), { uid: 'user2' }));
+    // Switching to a code without reserving it fails.
+    await assertFails(updateDoc(doc(u1(), 'fantasyTeams/user1'), { shortName: 'HWK' }));
+  });
+
+  it('team details are locked from opening day', async () => {
+    await createTeam(u1(), 'user1');
+    await setOpeningDay(Date.now() + 86_400_000);
+    await assertSucceeds(updateDoc(doc(u1(), 'fantasyTeams/user1'), { slogan: 'Still open' }));
+    await setOpeningDay(0);
+    await assertFails(updateDoc(doc(u1(), 'fantasyTeams/user1'), { slogan: 'Too late' }));
+    await assertFails(changeCode(u1(), 'user1', 'HAW', 'HWK'));
+  });
+
+  it('config is public to read and admin-only to write', async () => {
+    await setOpeningDay(0);
+    await assertSucceeds(getDoc(doc(anon(), 'config/season')));
+    await assertFails(setDoc(doc(u1(), 'config/season'), { openingDay: null }));
+    await assertSucceeds(setDoc(doc(admin(), 'config/season'), { openingDay: null }));
   });
 });
 

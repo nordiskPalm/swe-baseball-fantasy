@@ -1,0 +1,93 @@
+@if (loadError()) {
+  <h1>{{ 'team.title' | t }}</h1>
+  <p class="error" role="alert">{{ 'team.loadError' | t }}</p>
+  <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+} @else if (team() === undefined) {
+  <h1>{{ 'team.title' | t }}</h1>
+  <p class="muted" aria-live="polite">{{ 'team.loading' | t }}</p>
+} @else if (showForm()) {
+  <h1>{{ (team() ? 'team.editTitle' : 'team.createTitle') | t }}</h1>
+  @if (!team()) {
+    <p class="muted">{{ 'team.createIntro' | t }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label>
+      {{ 'team.name' | t }}
+      <input type="text" formControlName="name" [attr.maxlength]="nameMax" required />
+    </label>
+
+    <label>
+      {{ 'team.shortName' | t }}
+      <input
+        type="text"
+        class="code-input"
+        formControlName="shortName"
+        maxlength="3"
+        autocapitalize="characters"
+        autocomplete="off"
+        spellcheck="false"
+        required
+        [attr.aria-invalid]="codeTaken()"
+        aria-describedby="code-hint"
+        (input)="upperShortName()"
+        (blur)="checkShortName()"
+      />
+      <span id="code-hint" class="hint" [class.error]="codeTaken()">
+        {{ (codeTaken() ? 'team.error.codeTaken' : 'team.shortNameHint') | t }}
+      </span>
+    </label>
+
+    <label>
+      {{ 'team.slogan' | t }}
+      <input type="text" formControlName="slogan" [attr.maxlength]="sloganMax" />
+      <span class="hint">{{ form.controls.slogan.value.length }} / {{ sloganMax }}</span>
+    </label>
+
+    @if (error(); as e) {
+      <p class="error" role="alert">{{ e | t }}</p>
+    }
+
+    <div class="actions">
+      <button type="submit" class="btn" [disabled]="busy()">
+        {{ (busy() ? 'team.saving' : team() ? 'team.save' : 'team.create') | t }}
+      </button>
+      @if (team()) {
+        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancelEdit()">
+          {{ 'team.cancel' | t }}
+        </button>
+      }
+    </div>
+  </form>
+} @else {
+  @let t = team()!;
+  <div class="team-card">
+    <span class="badge" aria-hidden="true">{{ t.shortName }}</span>
+    <div>
+      <h1>
+        {{ t.name }} <span class="visually-hidden">({{ t.shortName }})</span>
+      </h1>
+      @if (t.slogan) {
+        <p class="slogan">“{{ t.slogan }}”</p>
+      }
+    </div>
+  </div>
+
+  @if (saved()) {
+    <p role="status">{{ 'team.saved' | t }}</p>
+  }
+
+  @if (teams.editable()) {
+    @if (teams.openingDay(); as day) {
+      <p class="muted">{{ 'team.editableUntil' | t }} {{ day | date: 'longDate' }}</p>
+    }
+    <button type="button" class="btn btn-secondary" (click)="startEdit()">
+      {{ 'team.edit' | t }}
+    </button>
+  } @else {
+    <p class="muted">{{ 'team.lockedInfo' | t }}</p>
+  }
+
+  <h2>{{ 'team.rosterTitle' | t }}</h2>
+  <p class="muted">{{ 'team.rosterEmpty' | t }}</p>
+}

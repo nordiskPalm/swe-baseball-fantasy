@@ -30,7 +30,7 @@ Status: ✅ done · 🚧 in progress · ⬜ planned
 
 ### ⬜ Milestone 3: Fantasy teams and rosters
 Rules: 6 players (2 P + 4 B), unique ownership, offline draft entered by the admin (see [docs/rules.md](docs/rules.md)).
-- [ ] Users create a fantasy team (name); one team per user
+- [x] Users create a fantasy team (name, unique 3-letter short name, optional slogan); one team per user, editable until opening day
 - [ ] Admin draft page: enter each team's 6 picks (2 P + 4 B) from the offline draft, unique ownership enforced
 - [ ] Team page shows the roster with roles; public list of teams
 - [ ] Transfer window: admin enters up to 2 swaps per team in reverse standings order, plus free role changes, stored as `rosterV2` (see [docs/data-model.md](docs/data-model.md))
@@ -68,7 +68,8 @@ Private leagues with invite codes, live snake draft, trades and waivers, automat
 1. Firebase console → Authentication → Sign-in method: enable **Google** and **Email/Password**.
 2. Authentication → Settings → Authorized domains: add `nordiskpalm.github.io` (`localhost` is there by default).
 3. Deploy the Firestore security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
-4. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
+4. Optional: create `config/season` with a Timestamp field `openingDay`. Team details lock from that moment (unset = always editable).
+5. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
 
 ## Testing security rules
 

@@ -1,0 +1,43 @@
+name: Release notes check
+
+# Required check on PRs into production: a major release must describe its
+# important changes in the PR's "## Release notes" section (see the release PR template).
+on:
+  pull_request:
+    branches: [production]
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  release-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Check release notes
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          notes=$(printf '%s' "$BODY" | .github/scripts/release-notes-section.sh)
+          # Text without headings, bullet markers and whitespace.
+          text=$(printf '%s\n' "$notes" | grep -v '^[[:space:]]*#' | tr -d ' \t\n*-' || true)
+          highlights=$(printf '%s\n' "$notes" |
+            awk '/^###[ \t]+[Hh]ighlights/ { on = 1; next } /^###?[ \t]/ { on = 0 } on' |
+            tr -d ' \t\n*-' || true)
+
+          if [[ ",$LABELS," == *",release:major,"* ]]; then
+            if [[ -z "$highlights" || ${#text} -lt 300 ]]; then
+              echo "::error::A major release needs a '## Release notes' section with a filled-in '### Highlights' and at least 300 characters of text (now ${#text}). Use the release PR template."
+              exit 1
+            fi
+            echo "Major release notes OK (${#text} characters)."
+          elif [[ -z "$text" ]]; then
+            echo "::notice::No release notes written. The release will only contain the generated changelog."
+          else
+            echo "Release notes OK (${#text} characters)."
+          fi

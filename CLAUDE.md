@@ -1,6 +1,6 @@
 # Swedish Baseball Fantasy League
 
-A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs/` for the plan, data model and rules.
+A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs/` for the data model and rules. The roadmap and progress live in `README.md`.
 
 ## Stack
 - Angular (standalone components, signals where sensible), TypeScript, SCSS. Client-side only, no SSR.
@@ -29,6 +29,9 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - `main` is the integration branch. `production` holds stable releases only.
 - Never push directly to `main` or `production`. Both are protected on GitHub: PR-only (admins included), no force-push, no deletion. Work on a feature branch and open a PR.
 - Merging a PR into `production` creates a GitHub Release with a new `vX.Y.Z` tag and deploys the live site (`.github/workflows/release.yml`).
+- Branch prefix sets the changelog group (auto-labelled): `feature/` → Features, `fix/` → Fixes, `docs/` → Documentation, `chore/` or `ci/` → Maintenance.
+- Release PRs (`main` → `production`) use `.github/PULL_REQUEST_TEMPLATE/release.md`. Its "Release notes" section tops the GitHub Release. Major releases must have thorough Highlights (enforced by the required `release-notes` check); minor releases should summarize what's new.
+- When a roadmap item is done, tick it in the README roadmap in the same PR.
 - Version bump comes from the PR label: `release:major`, `release:minor`, no label = patch. The version lives in git tags only; `package.json` is stamped at build time.
 - One feature branch per milestone or task, small commits with clear messages.
 - Before opening a PR, run `npx ng build` and make sure it passes.

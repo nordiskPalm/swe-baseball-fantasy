@@ -1,0 +1,40 @@
+name: PR labels
+
+# Adds a type label from the branch name, so release notes can group changes.
+# The label can still be changed by hand.
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          label=""
+          if [[ "$BASE" == "production" ]]; then
+            label=release
+          else
+            case "$HEAD" in
+              feature/*) label=enhancement ;;
+              fix/*) label=bug ;;
+              docs/*) label=documentation ;;
+              chore/* | ci/*) label=chore ;;
+            esac
+          fi
+          if [[ -n "$label" ]]; then
+            echo "Adding label: $label"
+            gh pr edit "$PR" --repo "$REPO" --add-label "$label"
+          else
+            echo "No label for branch $HEAD"
+          fi

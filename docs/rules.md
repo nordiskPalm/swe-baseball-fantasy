@@ -1,6 +1,6 @@
 # Game rules
 
-Items marked TODO are open decisions. Fill them in before Milestone 3/4.
+Items marked TODO are open decisions. Fill them in before Milestone 4.
 
 ## Scoring (points-based)
 Per player per game. TODO: set the values.
@@ -22,6 +22,11 @@ Per player per game. TODO: set the values.
 | Win | TODO |
 | Save | TODO |
 
+## Pilot season
+The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested.
+- The admin imports only that club's players.
+- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (e.g. 24 players → 4 teams). The admin caps sign-ups accordingly.
+
 ## Rounds and uneven schedules
 - Admin assigns games to rounds manually. Season total is the main standing; round scores are a breakdown.
 - Default: plain sum of all games played in the round.
@@ -29,12 +34,26 @@ Per player per game. TODO: set the values.
 - Games played (G) is shown next to points everywhere.
 - Postponed games: TODO (proposal: count in the round where they are actually played).
 
+## Two-way players
+Most Swedish players both pitch and bat. A player has no fixed fantasy role: when picking a player for the roster, the user chooses whether that player counts for **pitching (P)** or **batting (B)**.
+- Only the chosen role's stats score for that team. Pitching stats score with the pitching table above, everything else with the batting part.
+- A player can be on a roster in one role only (not both a pitcher and a batter slot on the same team).
+- Fielding positions on players are for display and filters only and never restrict picks.
+- Roles are locked from opening day. They can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
+
 ## Rosters
-- TODO: roster size and positions (e.g. pitchers, catcher, infielders, outfielders, flex).
-- TODO: unique ownership or salary cap, and whether several teams may own the same player.
+- 6 players: **2 pitchers (P) + 4 batters (B)**.
+- Unique ownership: a player belongs to at most one fantasy team.
 - Rosters are locked from opening day.
+
+## Draft
+- Held before opening day, **offline** (in person or in a group chat). There is no in-app draft in v1.
+- The league decides the draft order (suggestion: random order, snake format).
+- The admin enters each team's 6 picks and their roles in the app.
 
 ## Transfer window
 - One window in the middle of the season. TODO: dates and `transferRound`.
-- TODO: transfer limit (e.g. 3 to 5 players). Unused transfers do not carry over.
+- At most **2 transfers** per team. A transfer is one player out and one free (unowned) player in. Unused transfers do not carry over.
+- Free players are picked in **reverse order of the standings** when the window opens (last place picks first). The admin enters the picks. A player dropped by a team earlier in the order can be picked by a team later in the order.
+- Role changes in the window are free (see Two-way players).
 - Anyone who does not transfer keeps `rosterV1` for the whole season.

@@ -1,6 +1,6 @@
 # Swedish Baseball Fantasy
 
-A free-to-host fantasy baseball game for the Swedish baseball league. See `docs/` for the data model and rules.
+A free-to-host fantasy baseball game for the Swedish baseball league, growing into a web app for many leagues, each with its own admin. See `docs/` for the data model and rules, and [docs/multi-league.md](docs/multi-league.md) for the target architecture.
 
 Live: https://nordiskpalm.github.io/swe-baseball-fantasy/
 
@@ -11,7 +11,7 @@ Goal: playable before the next Swedish season starts, hosted on GitHub Pages wit
 Status: ✅ done · 🚧 in progress · ⬜ planned
 
 ### 🚧 Milestone 0: Decisions and setup
-- [x] Points-based scoring (see [docs/rules.md](docs/rules.md)), one global league for v1
+- [x] Points-based scoring (see [docs/rules.md](docs/rules.md)); single league first, multiple leagues from Milestone 4 (see [docs/multi-league.md](docs/multi-league.md))
 - [x] GitHub repo, Firebase project and deploy pipeline
 - [ ] Note where the league's stats are published (manual entry is fine for v1)
 
@@ -36,24 +36,40 @@ Rules: 6 players (2 P + 4 B), unique ownership, offline draft entered by the adm
 - [ ] Transfer window: admin enters up to 2 swaps per team in reverse standings order, plus free role changes, stored as `rosterV2` (see [docs/data-model.md](docs/data-model.md))
 - [ ] Security rules for `fantasyTeams` with emulator tests
 
-### ⬜ Milestone 4: Stats and scoring (manual admin entry)
-- [ ] Admin creates rounds and games, and enters per-game player stat lines; points are calculated on save
-- [ ] "Publish round" recomputes `playerRoundPoints`, `roundScores` and season totals
-- [ ] Done when: entering one game's stats updates the standings
+### ⬜ Milestone 4: Multi-league foundation
+Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring, so scoring is built league-aware.
+- [ ] League-scoped data: `leagues/{leagueId}` with settings, teams, team codes and ownership under it; real-world season facts in `seasons/{year}`
+- [ ] Admin-triggered migration of the current data into a `default` league
+- [ ] Platform admins (shared data) and per-league admins (`adminUids`), with guards and security rules plus emulator tests
+- [ ] League id in the routes (`#/l/:leagueId/...`), a `LeagueService`, and a league switcher; `users/{uid}.leagueIds` for "my leagues"
+- [ ] Anyone signed in can create a league and invite others with a join code
+- [ ] Done when: two leagues run side by side with their own admins, teams and settings
 
-### ⬜ Milestone 5: Standings and polish
+### ⬜ Milestone 5: Stats and scoring (manual admin entry)
+- [ ] Platform admin creates rounds and games, and enters per-game player stat lines; points are calculated on save
+- [ ] "Publish round" recomputes `playerRoundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
+- [ ] Done when: entering one game's stats updates the standings in every league
+
+### ⬜ Milestone 6: Standings and polish
 - [ ] League table, team page, player page with points history and games played
 - [ ] Swedish/English toggle
 - [ ] Loading, empty and error states, accessibility
 
-### ⬜ Milestone 6: Soft launch
-- [ ] Pilot season with players from one club (see [docs/rules.md](docs/rules.md#pilot-season))
+### ⬜ Milestone 7: Soft launch
+- [ ] Pilot season with players from one club, in the `default` league (see [docs/rules.md](docs/rules.md#pilot-season))
 - [ ] Invite friends or a club's supporters
-- [ ] Watch Firestore usage, fix rules and bugs
+- [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [ ] Rules/FAQ page
 
+### ⬜ Milestone 8: Live draft
+Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-8).
+- [ ] Per-league draft type: `offline` (today's draft board) or `live`
+- [ ] Live snake draft with `onSnapshot` updates, turn order and pick deadline enforced by security rules
+- [ ] Unique ownership enforced in rules (`leagues/{id}/ownership/{playerId}`)
+- [ ] Done when: a league drafts live from several browsers and rosters land in `rosterV1`
+
 ### Later (v2)
-Private leagues with invite codes, live snake draft, trades and waivers, automated stats import, head-to-head matchups, notifications.
+Trades and waivers, automated stats import, head-to-head matchups, notifications.
 
 ## Releases
 

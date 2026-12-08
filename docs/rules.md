@@ -1,6 +1,8 @@
 # Game rules
 
-Items marked TODO are open decisions. Fill them in before Milestone 4.
+Items marked TODO are open decisions. Fill them in before Milestone 5.
+
+The scoring table is **shared by all leagues**. Roster lock, roster size, transfers and the draft type become **per-league settings** with Milestone 4 (see [multi-league.md](multi-league.md)); the values below are the defaults.
 
 ## Scoring (points-based)
 Per player per game. TODO: set the values.
@@ -23,7 +25,7 @@ Per player per game. TODO: set the values.
 | Save | TODO |
 
 ## Pilot season
-The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested.
+The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested. It runs as the `default` league.
 - The admin imports only that club's players.
 - Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (e.g. 24 players → 4 teams). The admin caps sign-ups accordingly.
 

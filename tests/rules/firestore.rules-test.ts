@@ -218,6 +218,59 @@ describe('fantasy teams', () => {
   });
 });
 
+describe('draft rosters', () => {
+  const u1 = () => env.authenticatedContext('user1').firestore();
+  const roster = (ids = ['a', 'b', 'c', 'd', 'e', 'f']) =>
+    ids.map((playerId, i) => ({ playerId, role: i < 2 ? 'P' : 'B' }));
+  const setRoster = (db: Firestore, rosterV1: unknown) =>
+    updateDoc(doc(db, 'fantasyTeams/user1'), { rosterV1 });
+
+  beforeEach(() => createTeam(u1(), 'user1'));
+
+  it('the admin sets and replaces a valid roster', async () => {
+    await assertSucceeds(setRoster(admin(), roster()));
+    await assertSucceeds(setRoster(admin(), roster(['a', 'b', 'c', 'd', 'e', 'g'])));
+  });
+
+  it('owners and other users cannot set rosters', async () => {
+    await assertFails(setRoster(u1(), roster()));
+    await assertFails(setRoster(user(), roster()));
+  });
+
+  it('the admin writes only rosterV1', async () => {
+    await assertFails(
+      updateDoc(doc(admin(), 'fantasyTeams/user1'), { rosterV1: roster(), seasonPoints: 5 }),
+    );
+    await assertFails(updateDoc(doc(admin(), 'fantasyTeams/user1'), { name: 'Admin was here' }));
+    await assertFails(updateDoc(doc(admin(), 'fantasyTeams/user1'), { rosterV2: roster() }));
+  });
+
+  it('rejects rosters with the wrong shape', async () => {
+    const r = roster();
+    const bad = [
+      null,
+      r.slice(0, 5),
+      [...r, { playerId: 'g', role: 'B' }],
+      [{ ...r[0], role: 'B' }, ...r.slice(1)],
+      [...r.slice(0, 5), { ...r[5], role: 'P' }],
+      [...r.slice(0, 5), { ...r[5], role: 'X' }],
+      [...r.slice(0, 5), { ...r[5], playerId: '' }],
+      [...r.slice(0, 5), { ...r[5], extra: 1 }],
+      roster(['a', 'b', 'c', 'd', 'e', 'a']),
+    ];
+    for (const rosterV1 of bad) {
+      await assertFails(setRoster(admin(), rosterV1));
+    }
+  });
+
+  it('rosters lock on opening day', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'config/season'), { openingDay: Timestamp.fromMillis(0) }),
+    );
+    await assertFails(setRoster(admin(), roster()));
+  });
+});
+
 describe('admins', () => {
   it('users read only their own admin flag and nobody writes it', async () => {
     await assertSucceeds(getDoc(doc(user(), 'admins/user1')));

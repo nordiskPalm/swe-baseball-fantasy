@@ -1,0 +1,107 @@
+<section class="card">
+  <h2>{{ 'admin.draft.title' | t }}</h2>
+  <p class="muted">{{ 'admin.draft.help' | t }}</p>
+
+  @if (loadError()) {
+    <p class="error" role="alert">{{ 'admin.draft.loadError' | t }}</p>
+    <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+  } @else if (!teams()) {
+    <p class="muted" aria-live="polite">{{ 'admin.draft.loading' | t }}</p>
+  } @else if (teams()!.length === 0) {
+    <p class="muted">{{ 'admin.draft.noTeams' | t }}</p>
+  } @else {
+    @if (!editable()) {
+      <p class="error">{{ 'admin.draft.error.locked' | t }}</p>
+    }
+
+    <ul class="teams">
+      @for (team of teams(); track team.id) {
+        <li>
+          <button
+            type="button"
+            class="team"
+            [class.active]="team.id === selectedId()"
+            [attr.aria-pressed]="team.id === selectedId()"
+            (click)="select(team)"
+          >
+            <strong>{{ team.shortName }}</strong>
+            <span>{{ team.name }}</span>
+            <span class="count" [class.done]="picks(team) === roles.length">
+              {{ picks(team) }}/{{ roles.length }}
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (selected(); as team) {
+      <h3>{{ team.shortName }} – {{ team.name }}</h3>
+
+      <ol class="slots">
+        @for (role of roles; track $index; let i = $index) {
+          @let id = slots()[i];
+          <li class="slot" [class.active]="i === activeSlot()">
+            <span class="role" [title]="(role === 'P' ? 'admin.draft.pitcher' : 'admin.draft.batter') | t">
+              {{ role }}
+            </span>
+            <button type="button" class="link name" (click)="activeSlot.set(i)">
+              {{ id ? playerName(id) : ('admin.draft.empty' | t) }}
+            </button>
+            @if (id && editable()) {
+              <button type="button" class="link" (click)="clear(i)">
+                {{ 'admin.draft.remove' | t }}
+              </button>
+            }
+          </li>
+        }
+      </ol>
+
+      @if (editable()) {
+        <label>
+          {{ 'admin.draft.searchFor' | t }} {{ roles[activeSlot()] }}{{ activeSlot() + 1 }}
+          <input
+            type="search"
+            [placeholder]="'players.search' | t"
+            [value]="search()"
+            (input)="search.set(value($event))"
+          />
+        </label>
+        <ul class="matches">
+          @for (p of matches(); track p.id) {
+            @let owner = blocked(p.id);
+            <li>
+              <button type="button" class="match" [disabled]="owner !== null" (click)="pick(p.id)">
+                <span>{{ p.name }}</span>
+                <span class="muted">{{ clubNames().get(p.clubId) ?? p.clubId }}</span>
+                <span class="muted">{{ p.positions.join(' / ') }}</span>
+                @if (owner !== null) {
+                  <span class="tag">{{ owner }}</span>
+                }
+              </button>
+            </li>
+          } @empty {
+            <li class="muted">{{ 'players.noMatch' | t }}</li>
+          }
+        </ul>
+
+        @for (e of errors(); track e) {
+          @if (e !== 'admin.draft.error.incomplete') {
+            <p class="error">{{ e | t }}</p>
+          }
+        }
+        <button
+          type="button"
+          class="btn"
+          [disabled]="busy() || errors().length > 0 || !dirty()"
+          (click)="save()"
+        >
+          {{ (busy() ? 'team.saving' : 'admin.draft.save') | t }}
+        </button>
+      }
+
+      @if (message(); as m) {
+        <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+      }
+    }
+  }
+</section>

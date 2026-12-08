@@ -56,8 +56,8 @@ service cloud.firestore {
     }
 
     // Fantasy teams: the doc id is the owner's uid, so each user has at most one team.
-    // Users set only name, shortName and slogan, and only before opening day. Rosters and
-    // points are written by the admin (later milestones).
+    // Users set only name, shortName and slogan, and only before opening day. The admin
+    // writes rosterV1 (draft); transfers and points come in later milestones.
     function teamPath(uid) {
       return /databases/$(database)/documents/fantasyTeams/$(uid);
     }
@@ -86,6 +86,24 @@ service cloud.firestore {
       return existsAfter(codePath(code)) && getAfter(codePath(code)).data.uid == uid;
     }
 
+    // Rosters are always stored as 2 pitchers then 4 batters, so the shape is checked
+    // without loops. Unique ownership across teams is checked by the admin page, since
+    // rules cannot query other teams.
+    function validEntry(e, role) {
+      return e is map && e.keys().hasOnly(['playerId', 'role'])
+        && e.playerId is string && e.playerId.size() > 0
+        && e.role == role;
+    }
+
+    function validRoster(r) {
+      return r is list && r.size() == 6
+        && validEntry(r[0], 'P') && validEntry(r[1], 'P')
+        && validEntry(r[2], 'B') && validEntry(r[3], 'B')
+        && validEntry(r[4], 'B') && validEntry(r[5], 'B')
+        && [r[0].playerId, r[1].playerId, r[2].playerId,
+            r[3].playerId, r[4].playerId, r[5].playerId].toSet().size() == 6;
+    }
+
     match /fantasyTeams/{uid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == uid
@@ -104,6 +122,11 @@ service cloud.firestore {
         && validTeamInfo(request.resource.data)
         && beforeOpeningDay()
         && ownsCodeAfter(request.resource.data.shortName, uid);
+      // The admin enters the draft picks, until opening day.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rosterV1'])
+        && validRoster(request.resource.data.rosterV1)
+        && beforeOpeningDay();
       allow delete: if false;
     }
 

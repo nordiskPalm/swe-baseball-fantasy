@@ -17,6 +17,7 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 - `fantasyTeams/{uid}`: the doc id is the owner's uid (one team per user). ownerUid, name (1–40 chars), `shortName` (3 letters A–Ö, uppercase, unique), `slogan` (0–80 chars, `''` = none), `createdAt`, `rosterV1` (list of `{ playerId, role }` where role is `P` (pitching) or `B` (batting), effective from round 1), `rosterV2` (same shape or null, effective from `transferRound`), `transfersUsed`, `seasonPoints`. Each roster holds exactly `pitcherSlots` `P` and `batterSlots` `B` entries. `transfersUsed` = number of players in `rosterV2` who are not in `rosterV1` (role changes don't count), at most `maxTransfers`.
 - `teamCodes/{CODE}`: `{ uid }`. Reserves a team short name. Written in the same batch as the team, so two teams can never share a code; the old code is deleted when a team changes it.
 - Ownership needs no extra collection: the admin draft page reads all `fantasyTeams` (a few docs) to see who is taken and refuses duplicates.
+- Rosters are stored in slot order: the 2 `P` entries first, then the 4 `B` entries. Security rules check this shape (6 entries, roles in order, 6 distinct player ids). Unique ownership across teams and active players are checked by the admin page only, since rules cannot query other teams.
 - `roundScores/{roundId_teamId}`: points for that round and a snapshot of the roster used.
 
 ## Rounds

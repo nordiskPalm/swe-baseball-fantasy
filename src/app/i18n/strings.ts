@@ -112,6 +112,25 @@ const en = {
   'admin.import.nothing': 'Nothing to import.',
   'admin.import.done': 'Import done. The player list is updated.',
   'admin.import.failed': 'The import failed. Nothing is lost: run it again to finish.',
+  'admin.draft.title': 'Draft',
+  'admin.draft.help':
+    'Enter each team\'s picks from the offline draft: 2 pitchers (P) and 4 batters (B). A player can be on one team only. Rosters lock on opening day.',
+  'admin.draft.loading': 'Loading teams…',
+  'admin.draft.loadError': 'Could not load the teams. Check your connection and try again.',
+  'admin.draft.noTeams': 'No teams yet.',
+  'admin.draft.pitcher': 'Pitcher',
+  'admin.draft.batter': 'Batter',
+  'admin.draft.empty': 'Empty',
+  'admin.draft.remove': 'Remove',
+  'admin.draft.searchFor': 'Pick player for slot',
+  'admin.draft.save': 'Save roster',
+  'admin.draft.saved': 'Roster saved.',
+  'admin.draft.error.incomplete': 'Fill all 6 slots.',
+  'admin.draft.error.duplicate': 'A player can only be picked once.',
+  'admin.draft.error.inactive': 'Only active players can be picked.',
+  'admin.draft.error.taken': 'A player is already on another team.',
+  'admin.draft.error.locked': 'The season has started, so rosters are locked.',
+  'admin.draft.error.saveFailed': 'Could not save the roster. Please try again.',
 } as const;
 
 export type StringKey = keyof typeof en;

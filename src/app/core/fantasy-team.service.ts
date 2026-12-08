@@ -1,9 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Timestamp } from 'firebase/firestore';
-import { FantasyTeam, TeamInfo } from '../models/fantasy-team';
+import { FantasyTeam, RosterEntry, TeamInfo } from '../models/fantasy-team';
 import { StringKey } from '../i18n/strings';
 import { FirestoreLoader } from './firebase';
 import { normalizeTeamInfo, validateTeamInfo } from './fantasy-team';
+import { TeamWithId } from './roster';
 
 /** A save failed for a reason the user can act on. */
 export class TeamSaveError extends Error {
@@ -96,6 +97,35 @@ export class FantasyTeamService {
       await batch.commit();
     });
     this.myTeam.set({ ...current, ...info });
+  }
+
+  /**
+   * Admin draft: reads every team (one read per team, a few docs) and the opening day.
+   * Unique ownership is checked against this list, since rules cannot query other teams.
+   */
+  async loadAll(): Promise<TeamWithId[]> {
+    const { db, sdk } = await this.firestore.load();
+    const [teams, season] = await Promise.all([
+      sdk.getDocs(sdk.collection(db, 'fantasyTeams')),
+      sdk.getDoc(sdk.doc(db, 'config', 'season')),
+    ]);
+    const openingDay = season.get('openingDay') as Timestamp | null | undefined;
+    this.openingDay.set(openingDay ? openingDay.toMillis() : null);
+    return teams.docs
+      .map((d) => ({ ...fromDoc(d.data()), id: d.id }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Admin only: writes a team's draft picks. The caller validates the roster first. */
+  async setRosterV1(teamId: string, roster: RosterEntry[]): Promise<void> {
+    if (!this.editable()) throw new TeamSaveError('admin.draft.error.locked');
+    const { db, sdk } = await this.firestore.load();
+    try {
+      await sdk.updateDoc(sdk.doc(db, 'fantasyTeams', teamId), { rosterV1: roster });
+    } catch (err) {
+      console.error('Saving the roster failed', err);
+      throw new TeamSaveError('admin.draft.error.saveFailed');
+    }
   }
 
   private check(input: TeamInfo): TeamInfo {

@@ -88,6 +88,5 @@
     <p class="muted">{{ 'team.lockedInfo' | t }}</p>
   }
 
-  <h2>{{ 'team.rosterTitle' | t }}</h2>
-  <p class="muted">{{ 'team.rosterEmpty' | t }}</p>
+  <app-roster [uid]="uid" />
 }

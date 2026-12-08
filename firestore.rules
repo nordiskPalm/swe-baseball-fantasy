@@ -56,8 +56,9 @@ service cloud.firestore {
     }
 
     // Fantasy teams: the doc id is the owner's uid, so each user has at most one team.
-    // Users set only name, shortName and slogan, and only before opening day. The admin
-    // writes rosterV1 (draft); transfers and points come in later milestones.
+    // Users set name, shortName and slogan, and the roles of their drafted players, only
+    // before opening day. The admin writes rosterV1 (draft); transfers and points come in
+    // later milestones.
     function teamPath(uid) {
       return /databases/$(database)/documents/fantasyTeams/$(uid);
     }
@@ -86,22 +87,47 @@ service cloud.firestore {
       return existsAfter(codePath(code)) && getAfter(codePath(code)).data.uid == uid;
     }
 
-    // Rosters are always stored as 2 pitchers then 4 batters, so the shape is checked
-    // without loops. Unique ownership across teams is checked by the admin page, since
-    // rules cannot query other teams.
-    function validEntry(e, role) {
+    // Rosters: 6 entries { playerId, role } in draft order. The admin drafts the players,
+    // the owner sets the roles (2 P + 4 B) until opening day. role null = not set yet.
+    // Unique ownership across teams is checked by the admin page, since rules cannot
+    // query other teams.
+    function validEntry(e) {
       return e is map && e.keys().hasOnly(['playerId', 'role'])
         && e.playerId is string && e.playerId.size() > 0
-        && e.role == role;
+        && (e.role == null || e.role == 'P' || e.role == 'B');
+    }
+
+    function rosterIds(r) {
+      return [r[0].playerId, r[1].playerId, r[2].playerId,
+              r[3].playerId, r[4].playerId, r[5].playerId];
+    }
+
+    function rosterRoles(r) {
+      return [r[0].role, r[1].role, r[2].role, r[3].role, r[4].role, r[5].role];
     }
 
     function validRoster(r) {
       return r is list && r.size() == 6
-        && validEntry(r[0], 'P') && validEntry(r[1], 'P')
-        && validEntry(r[2], 'B') && validEntry(r[3], 'B')
-        && validEntry(r[4], 'B') && validEntry(r[5], 'B')
-        && [r[0].playerId, r[1].playerId, r[2].playerId,
-            r[3].playerId, r[4].playerId, r[5].playerId].toSet().size() == 6;
+        && validEntry(r[0]) && validEntry(r[1]) && validEntry(r[2])
+        && validEntry(r[3]) && validEntry(r[4]) && validEntry(r[5])
+        && rosterIds(r).toSet().size() == 6
+        && rosterRoles(r).removeAll(['B', null]).size() <= 2
+        && rosterRoles(r).removeAll(['P', null]).size() <= 4;
+    }
+
+    function rolesComplete(r) {
+      return r is list && r.size() == 6
+        && rosterRoles(r).hasOnly(['P', 'B'])
+        && rosterRoles(r).removeAll(['B']).size() == 2;
+    }
+
+    // Same players in the same order: only roles may differ.
+    function samePlayers(a, b) {
+      return a is list && b is list && rosterIds(a) == rosterIds(b);
+    }
+
+    function onlyRosterV1Changes() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rosterV1']);
     }
 
     match /fantasyTeams/{uid} {
@@ -122,11 +148,22 @@ service cloud.firestore {
         && validTeamInfo(request.resource.data)
         && beforeOpeningDay()
         && ownsCodeAfter(request.resource.data.shortName, uid);
-      // The admin enters the draft picks, until opening day.
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rosterV1'])
-        && validRoster(request.resource.data.rosterV1)
+      // The owner chooses roles for the drafted players, until opening day.
+      allow update: if signedIn() && request.auth.uid == uid
+        && onlyRosterV1Changes()
+        && validRoster(resource.data.rosterV1)
+        && samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
+        && rolesComplete(request.resource.data.rosterV1)
         && beforeOpeningDay();
+      // The admin enters the draft picks until opening day. After that, only roles that
+      // an owner never set, and only all at once.
+      allow update: if isAdmin()
+        && onlyRosterV1Changes()
+        && validRoster(request.resource.data.rosterV1)
+        && (beforeOpeningDay()
+          || (samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
+            && !rolesComplete(resource.data.rosterV1)
+            && rolesComplete(request.resource.data.rosterV1)));
       allow delete: if false;
     }
 

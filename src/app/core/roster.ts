@@ -2,34 +2,66 @@ import { FantasyTeam, RosterEntry } from '../models/fantasy-team';
 import { FantasyRole, Player } from '../models/player';
 import { StringKey } from '../i18n/strings';
 
-/**
- * The fixed roster slots: 2 pitchers then 4 batters. Rosters are always stored in this
- * order, which lets the security rules check the shape without loops.
- */
-export const SLOT_ROLES: readonly FantasyRole[] = ['P', 'P', 'B', 'B', 'B', 'B'];
+/** A roster holds 6 players: 2 count for pitching (P) and 4 for batting (B). */
+export const ROSTER_SIZE = 6;
+export const PITCHERS = 2;
+export const BATTERS = 4;
 
-/** One player id (or null = empty) per entry of `SLOT_ROLES`. */
+/**
+ * The draft board's 6 slots: player ids (null = empty), no roles. The admin drafts
+ * players; the owner chooses their roles afterwards on My team.
+ */
 export type Slots = (string | null)[];
 
 export type TeamWithId = FantasyTeam & { id: string };
 
 export function emptySlots(): Slots {
-  return SLOT_ROLES.map(() => null);
+  return Array.from({ length: ROSTER_SIZE }, () => null);
 }
 
-/** Puts a stored roster into slots: pitchers into P slots, batters into B slots, in order. */
+/** A stored roster's player ids, in stored (draft) order. */
 export function rosterToSlots(roster: RosterEntry[] | null): Slots {
   const slots = emptySlots();
-  for (const entry of roster ?? []) {
-    const free = SLOT_ROLES.findIndex((role, i) => role === entry.role && slots[i] === null);
-    if (free >= 0) slots[free] = entry.playerId;
-  }
+  (roster ?? []).slice(0, ROSTER_SIZE).forEach((e, i) => (slots[i] = e.playerId));
   return slots;
 }
 
-/** Only for complete slots (see `validateRoster`). */
-export function slotsToRoster(slots: Slots): RosterEntry[] {
-  return SLOT_ROLES.map((role, i) => ({ playerId: slots[i] as string, role }));
+/**
+ * Only for complete slots (see `validateRoster`). Players already on `previous` keep
+ * their role; new players have none until the owner (or admin) sets it.
+ */
+export function slotsToRoster(slots: Slots, previous: RosterEntry[] | null = null): RosterEntry[] {
+  const roles = new Map((previous ?? []).map((e) => [e.playerId, e.role]));
+  const roster = slots.map((id) => ({ playerId: id as string, role: roles.get(id as string) ?? null }));
+  // A re-draft could otherwise keep 3 pitchers from an older roster.
+  const counts = { P: 0, B: 0 };
+  return roster.map((e) => {
+    if (!e.role) return e;
+    counts[e.role]++;
+    return counts[e.role] > (e.role === 'P' ? PITCHERS : BATTERS) ? { ...e, role: null } : e;
+  });
+}
+
+export function roleCounts(roster: RosterEntry[]): Record<FantasyRole, number> {
+  return {
+    P: roster.filter((e) => e.role === 'P').length,
+    B: roster.filter((e) => e.role === 'B').length,
+  };
+}
+
+/** Exactly 2 pitchers and 4 batters. */
+export function rolesComplete(roster: RosterEntry[] | null): boolean {
+  if (!roster || roster.length !== ROSTER_SIZE) return false;
+  const { P, B } = roleCounts(roster);
+  return P === PITCHERS && B === BATTERS;
+}
+
+export function setRole(
+  roster: RosterEntry[],
+  playerId: string,
+  role: FantasyRole | null,
+): RosterEntry[] {
+  return roster.map((e) => (e.playerId === playerId ? { ...e, role } : e));
 }
 
 /** Unsaved roster slots per team id. */
@@ -72,7 +104,7 @@ export function validateRoster(
 ): StringKey[] {
   const errors = new Set<StringKey>();
   const ids = slots.filter((id): id is string => id !== null);
-  if (slots.length !== SLOT_ROLES.length || ids.length !== SLOT_ROLES.length) {
+  if (slots.length !== ROSTER_SIZE || ids.length !== ROSTER_SIZE) {
     errors.add('admin.draft.error.incomplete');
   }
   if (new Set(ids).size !== ids.length) errors.add('admin.draft.error.duplicate');

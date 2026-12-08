@@ -4,10 +4,14 @@ import {
   emptySlots,
   isChanged,
   ownedPlayers,
+  roleCounts,
+  rolesComplete,
   rosterToSlots,
+  setRole,
   slotsToRoster,
   validateRoster,
 } from './roster';
+import { RosterEntry } from '../models/fantasy-team';
 
 const player = (id: string, active = true): Player => ({
   id,
@@ -29,21 +33,42 @@ const team = (id: string, shortName: string, v1: string[] | null, v2: string[] |
     rosterV2: v2 && slotsToRoster(v2),
   }) as TeamWithId;
 
+const withRoles = (roles: string): RosterEntry[] =>
+  ids.map((playerId, i) => ({ playerId, role: (roles[i] === '-' ? null : roles[i]) as 'P' | 'B' | null }));
+
 describe('roster slots', () => {
-  it('round-trips through the stored shape with 2 P then 4 B', () => {
+  it('round-trips through the stored shape in draft order, with no roles', () => {
     const roster = slotsToRoster(ids);
-    expect(roster.map((e) => e.role)).toEqual(['P', 'P', 'B', 'B', 'B', 'B']);
+    expect(roster.map((e) => e.role)).toEqual([null, null, null, null, null, null]);
     expect(rosterToSlots(roster)).toEqual(ids);
+    expect(rosterToSlots(null)).toEqual(emptySlots());
   });
 
-  it('puts entries in the slots of their role, whatever the stored order', () => {
-    expect(
-      rosterToSlots([
-        { playerId: 'x', role: 'B' },
-        { playerId: 'y', role: 'P' },
-      ]),
-    ).toEqual(['y', null, 'x', null, null, null]);
-    expect(rosterToSlots(null)).toEqual(emptySlots());
+  it('keeps the roles of players who stay on a re-draft', () => {
+    const previous = withRoles('PPBBBB');
+    const roster = slotsToRoster(['a', 'b', 'c', 'd', 'e', 'g'], previous);
+    expect(roster.map((e) => e.role)).toEqual(['P', 'P', 'B', 'B', 'B', null]);
+  });
+
+  it('never keeps more than 2 pitchers or 4 batters', () => {
+    const previous = [...withRoles('PPBBBB'), { playerId: 'g', role: 'P' as const }];
+    const roster = slotsToRoster(['g', 'a', 'b', 'c', 'd', 'e'], previous);
+    expect(roleCounts(roster)).toEqual({ P: 2, B: 3 });
+  });
+});
+
+describe('roles', () => {
+  it('are complete with exactly 2 P and 4 B', () => {
+    expect(rolesComplete(withRoles('PPBBBB'))).toBe(true);
+    expect(rolesComplete(withRoles('BPBPBB'))).toBe(true);
+    expect(rolesComplete(withRoles('PPPBBB'))).toBe(false);
+    expect(rolesComplete(withRoles('PPBBB-'))).toBe(false);
+    expect(rolesComplete(null)).toBe(false);
+  });
+
+  it('setRole changes one player only', () => {
+    const roster = setRole(withRoles('------'), 'c', 'P');
+    expect(roster.map((e) => e.role)).toEqual([null, null, 'P', null, null, null]);
   });
 });
 

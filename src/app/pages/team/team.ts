@@ -5,10 +5,11 @@ import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService, TeamSaveError } from '../../core/fantasy-team.service';
 import { TEAM_NAME_MAX, TEAM_SLOGAN_MAX, normalizeTeamInfo } from '../../core/fantasy-team';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { Roster } from './roster/roster';
 
 @Component({
   selector: 'app-team',
-  imports: [ReactiveFormsModule, TranslatePipe, DatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, DatePipe, Roster],
   templateUrl: './team.html',
   styleUrl: './team.scss',
 })
@@ -40,7 +41,7 @@ export class Team {
     void this.load();
   }
 
-  private get uid(): string {
+  protected get uid(): string {
     return this.auth.user()!.uid; // authGuard guarantees a user.
   }
 

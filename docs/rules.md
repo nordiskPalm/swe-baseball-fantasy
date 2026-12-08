@@ -35,11 +35,11 @@ The first season is a pilot with players from **one club only**, so the game sch
 - Postponed games: TODO (proposal: count in the round where they are actually played).
 
 ## Two-way players
-Most Swedish players both pitch and bat. A player has no fixed fantasy role: when picking a player for the roster, the user chooses whether that player counts for **pitching (P)** or **batting (B)**.
+Most Swedish players both pitch and bat. A player has no fixed fantasy role. The draft picks players only; afterwards the owner chooses on **My team** whether each player counts for **pitching (P)** or **batting (B)**.
 - Only the chosen role's stats score for that team. Pitching stats score with the pitching table above, everything else with the batting part.
 - A player can be on a roster in one role only (not both a pitcher and a batter slot on the same team).
 - Fielding positions on players are for display and filters only and never restrict picks.
-- Roles are locked from opening day. They can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
+- Roles are set by the owner until opening day, then locked. If an owner never sets them, the admin sets them. After that they can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
 
 ## Rosters
 - Each user has one team with a name, a unique 3-letter short name (shown in standings) and an optional slogan. These can be edited until opening day.
@@ -50,7 +50,7 @@ Most Swedish players both pitch and bat. A player has no fixed fantasy role: whe
 ## Draft
 - Held before opening day, **offline** (in person or in a group chat). There is no in-app draft in v1.
 - The league decides the draft order (suggestion: random order, snake format).
-- The admin enters each team's 6 picks and their roles in the app.
+- The admin enters each team's 6 picks in the app. Picks have no role: the owner chooses roles on My team before opening day.
 
 ## Transfer window
 - One window in the middle of the season. TODO: dates and `transferRound`.

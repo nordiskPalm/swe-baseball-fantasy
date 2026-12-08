@@ -50,15 +50,18 @@ service cloud.firestore {
     }
 
     // Season settings (opening day, transfer window). Public read, admin-only writes.
+    // rosterLock, if set, is one of the modes `rostersOpen()` understands.
     match /config/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+        && (!('rosterLock' in request.resource.data)
+          || request.resource.data.rosterLock in ['auto', 'locked', 'open']);
     }
 
     // Fantasy teams: the doc id is the owner's uid, so each user has at most one team.
-    // Users set name, shortName and slogan, and the roles of their drafted players, only
-    // before opening day. The admin writes rosterV1 (draft); transfers and points come in
-    // later milestones.
+    // Users set name, shortName and slogan before opening day, and the roles of their
+    // drafted players while rosters are open (see rostersOpen). The admin writes rosterV1
+    // (draft); transfers and points come in later milestones.
     function teamPath(uid) {
       return /databases/$(database)/documents/fantasyTeams/$(uid);
     }
@@ -80,6 +83,14 @@ service cloud.firestore {
       return !exists(season)
         || !('openingDay' in get(season).data)
         || request.time < get(season).data.openingDay;
+    }
+
+    // Draft picks and roles: config/season.rosterLock is 'open' (always), 'locked'
+    // (never) or 'auto' / unset (until opening day). Team details always follow opening day.
+    function rostersOpen() {
+      let season = /databases/$(database)/documents/config/season;
+      let lock = exists(season) ? get(season).data.get('rosterLock', 'auto') : 'auto';
+      return lock == 'open' || (lock != 'locked' && beforeOpeningDay());
     }
 
     // The team's short name must be reserved by this user in the same batch.
@@ -148,19 +159,19 @@ service cloud.firestore {
         && validTeamInfo(request.resource.data)
         && beforeOpeningDay()
         && ownsCodeAfter(request.resource.data.shortName, uid);
-      // The owner chooses roles for the drafted players, until opening day.
+      // The owner chooses roles for the drafted players, while rosters are open.
       allow update: if signedIn() && request.auth.uid == uid
         && onlyRosterV1Changes()
         && validRoster(resource.data.rosterV1)
         && samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
         && rolesComplete(request.resource.data.rosterV1)
-        && beforeOpeningDay();
-      // The admin enters the draft picks until opening day. After that, only roles that
-      // an owner never set, and only all at once.
+        && rostersOpen();
+      // The admin enters the draft picks while rosters are open. When locked, only roles
+      // that an owner never set, and only all at once.
       allow update: if isAdmin()
         && onlyRosterV1Changes()
         && validRoster(request.resource.data.rosterV1)
-        && (beforeOpeningDay()
+        && (rostersOpen()
           || (samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
             && !rolesComplete(resource.data.rosterV1)
             && rolesComplete(request.resource.data.rosterV1)));

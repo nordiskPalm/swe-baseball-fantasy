@@ -5,6 +5,7 @@ import { Club } from '../../models/club';
 import { Player } from '../../models/player';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 import { Draft } from './draft/draft';
+import { Season } from './season/season';
 
 interface Preview {
   parsed: ParsedImport;
@@ -14,7 +15,7 @@ interface Preview {
 
 @Component({
   selector: 'app-admin',
-  imports: [TranslatePipe, Draft],
+  imports: [TranslatePipe, Draft, Season],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
 })

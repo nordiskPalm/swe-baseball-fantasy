@@ -2,7 +2,12 @@
 
 @if (roster(); as roster) {
   @if (editable()) {
-    <p class="muted">{{ 'team.roster.help' | t }}</p>
+    <p class="muted">
+      {{ 'team.roster.help' | t }}
+      @if (lock() === 'auto') {
+        {{ 'team.roster.lockAtOpeningDay' | t }}
+      }
+    </p>
   } @else if (!complete()) {
     <p class="muted">{{ 'team.roster.missingLocked' | t }}</p>
   }

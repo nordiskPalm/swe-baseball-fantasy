@@ -123,3 +123,16 @@ export function rosterStatus(roster: RosterEntry[] | null): RosterStatus {
   if (!roster?.length) return 'empty';
   return rolesComplete(roster) ? 'complete' : 'rolesMissing';
 }
+
+/**
+ * Player id → the team that has them now: each team's current roster (`rosterV2` once
+ * set, else `rosterV1`). Unlike `ownedPlayers`, a player dropped in the transfer window
+ * counts as a free agent.
+ */
+export function currentOwners(teams: TeamWithId[]): Map<string, TeamWithId> {
+  const owners = new Map<string, TeamWithId>();
+  for (const team of teams) {
+    for (const entry of team.rosterV2 ?? team.rosterV1 ?? []) owners.set(entry.playerId, team);
+  }
+  return owners;
+}

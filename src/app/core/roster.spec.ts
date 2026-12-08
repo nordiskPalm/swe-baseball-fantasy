@@ -1,6 +1,7 @@
 import { Player } from '../models/player';
 import {
   TeamWithId,
+  currentOwners,
   emptySlots,
   isChanged,
   ownedPlayers,
@@ -138,5 +139,17 @@ describe('rosterStatus', () => {
     expect(rosterStatus([])).toBe('empty');
     expect(rosterStatus(withRoles('PPBBB-'))).toBe('rolesMissing');
     expect(rosterStatus(withRoles('PPBBBB'))).toBe('complete');
+  });
+});
+
+describe('currentOwners', () => {
+  it('uses rosterV2 once set, so dropped players are free agents', () => {
+    const owners = currentOwners([
+      team('t1', 'HAW', ['a', 'b', 'c', 'd', 'e', 'f'], ['g', 'b', 'c', 'd', 'e', 'f']),
+      team('t2', 'FAL', null),
+    ]);
+    expect(owners.get('g')?.shortName).toBe('HAW');
+    expect(owners.has('a')).toBe(false);
+    expect(owners.size).toBe(6);
   });
 });

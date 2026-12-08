@@ -2,6 +2,8 @@
 
 A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs/` for the data model and rules. The roadmap and progress live in `README.md`.
 
+**End goal: many leagues**, each with its own admin, plus a live draft. Today's code is single-league; the target design is in `docs/multi-league.md` (migration is Milestone 4).
+
 ## Stack
 - Angular (standalone components, signals where sensible), TypeScript, SCSS. Client-side only, no SSR.
 - Firebase JS SDK (modular, Auth + Firestore) wrapped in Angular services in `src/app/core/`, Firebase **Spark (free) plan**. Not AngularFire: it doesn't support our Angular/TypeScript versions yet.
@@ -17,11 +19,18 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Firebase web config in `src/environments/` is public by design and may be committed. Never commit service-account keys, `.env` files or admin credentials.
 - Keep reads low: precompute scores into Firestore so pages need few reads (free quota is 50k reads / 20k writes per day).
 
+## Multi-league (design for it now)
+- Real-world data is **global** and written by the platform admin: clubs, players, `meta/playerPool`, seasons, scoring, rounds, games, stats, player points.
+- Everything about a fantasy league (settings, teams, team codes, ownership, draft, scores, standings) belongs **per league**, under `leagues/{leagueId}/...`. New league collections go there from the start.
+- Don't add new global singletons for league state. Services take ids (a `leagueId` from Milestone 4); keep pure logic free of Firestore paths (like `src/app/core/roster.ts`).
+- The free quota is shared by all leagues: league pages read summary docs (1 read), not one doc per team or player.
+- Rules enforce what users can do in a league (members, league admins, platform admins); don't rely on page checks when users act concurrently (e.g. the live draft).
+
 ## Domain rules (summary, details in docs/)
 - Stats are entered manually on an admin page, per game. Rounds group games (about a week) and are assigned manually by the admin, not derived from dates.
 - Keep raw stats separate from calculated points so scoring can be recomputed.
 - "Publish round" is a full recompute for that round (never incremental), so corrections cannot double-count.
-- Rosters are locked from opening day. There is one transfer window mid-season. Rosters are versioned (`rosterV1`, `rosterV2`) and `transferRound` decides which applies.
+- Rosters (draft picks and roles) lock by the `rosterLock` setting, by default at opening day. There is one transfer window mid-season. Rosters are versioned (`rosterV1`, `rosterV2`) and `transferRound` decides which applies.
 - Show games played (G) next to points wherever points are shown.
 
 ## Git workflow
@@ -38,6 +47,6 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 
 ## Conventions
 - Standalone components, lazy-loaded routes, typed Firestore models in `src/app/models/`.
-- Route guards for `/admin` and `/team`. Admin rights come from an `admins/{uid}` collection checked in security rules.
-- All UI strings go in `src/app/i18n/strings.ts` and are used with the `t` pipe (Swedish/English toggle planned in Milestone 5).
+- Route guards for `/admin`, `/team` and `/teams`. Admin rights come from an `admins/{uid}` collection checked in security rules (becomes `platformAdmins` plus per-league `adminUids` in Milestone 4).
+- All UI strings go in `src/app/i18n/strings.ts` and are used with the `t` pipe (Swedish/English toggle planned in Milestone 6).
 - Security rules live in `firestore.rules`, deployed manually with `npm run deploy:rules`.

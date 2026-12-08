@@ -1,22 +1,37 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
+import { FantasyTeamService } from '../../core/fantasy-team.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
-import { filterPlayers, positionsIn } from '../../core/player-filter';
-import { TranslatePipe } from '../../i18n/strings';
+import {
+  PlayerSort,
+  SortKey,
+  filterPlayers,
+  positionsIn,
+  sortPlayers,
+} from '../../core/player-filter';
+import { currentOwners } from '../../core/roster';
+import { StringKey, TranslatePipe } from '../../i18n/strings';
 
 @Component({
   selector: 'app-players',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: './players.html',
   styleUrl: './players.scss',
 })
 export class Players {
   private readonly poolService = inject(PlayerPoolService);
+  private readonly teamService = inject(FantasyTeamService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly search = signal('');
   protected readonly clubId = signal('');
   protected readonly position = signal('');
+  protected readonly owner = signal('');
   protected readonly showInactive = signal(false);
+  protected readonly sort = signal<PlayerSort>({ key: 'name', dir: 'asc' });
   protected readonly error = signal(false);
+  protected readonly teamsError = signal(false);
 
   protected readonly pool = this.poolService.pool;
   protected readonly clubs = computed(() => this.pool()?.clubs ?? []);
@@ -24,17 +39,58 @@ export class Players {
   protected readonly clubNames = computed(
     () => new Map(this.clubs().map((c) => [c.id, c.shortName])),
   );
-  protected readonly players = computed(() =>
-    filterPlayers(this.pool()?.players ?? [], {
-      search: this.search(),
-      clubId: this.clubId(),
-      position: this.position(),
-      showInactive: this.showInactive(),
-    }),
+  /** Fantasy teams are only readable when signed in; null = not shown. */
+  protected readonly teams = computed(() =>
+    this.auth.isLoggedIn() ? this.teamService.allTeams() : null,
   );
+  protected readonly owners = computed(() => {
+    const teams = this.teams();
+    return teams ? currentOwners(teams) : undefined;
+  });
+  protected readonly players = computed(() => {
+    const owners = this.owners();
+    const filtered = filterPlayers(
+      this.pool()?.players ?? [],
+      {
+        search: this.search(),
+        clubId: this.clubId(),
+        position: this.position(),
+        showInactive: this.showInactive(),
+        owner: this.owner(),
+      },
+      owners,
+    );
+    return sortPlayers(filtered, this.sort(), { clubNames: this.clubNames(), owners });
+  });
+
+  protected readonly columns = computed(() => {
+    const cols: { key: SortKey; label: StringKey }[] = [
+      { key: 'jersey', label: 'players.jersey' },
+      { key: 'name', label: 'players.name' },
+      { key: 'club', label: 'players.club' },
+      { key: 'positions', label: 'players.position' },
+    ];
+    if (this.teams()) cols.push({ key: 'team', label: 'players.team' });
+    return cols;
+  });
 
   constructor() {
     void this.load();
+    // Load fantasy teams once signed in (reuses the Teams page cache).
+    effect(() => {
+      if (this.auth.isLoggedIn() && !this.teamService.allTeams()) {
+        untracked(() => void this.loadTeams());
+      }
+    });
+    // A team filter makes no sense without teams (e.g. after logging out).
+    effect(() => {
+      if (!this.teams()) {
+        untracked(() => {
+          this.owner.set('');
+          if (this.sort().key === 'team') this.sort.set({ key: 'name', dir: 'asc' });
+        });
+      }
+    });
   }
 
   protected async load(): Promise<void> {
@@ -45,6 +101,29 @@ export class Players {
       console.error('Could not load the player pool', err);
       this.error.set(true);
     }
+  }
+
+  protected async loadTeams(): Promise<void> {
+    this.teamsError.set(false);
+    try {
+      await this.teamService.loadAll();
+    } catch (err) {
+      console.error('Could not load the fantasy teams', err);
+      this.teamsError.set(true);
+    }
+  }
+
+  /** Same column flips the direction; a new column starts ascending. */
+  protected sortBy(key: SortKey): void {
+    const s = this.sort();
+    this.sort.set({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' });
+  }
+
+  /** Spoken sort state for a column button. */
+  protected ariaSort(key: SortKey): StringKey {
+    const s = this.sort();
+    if (s.key !== key) return 'players.sortNone';
+    return s.dir === 'asc' ? 'players.sortAsc' : 'players.sortDesc';
   }
 
   protected value(event: Event): string {

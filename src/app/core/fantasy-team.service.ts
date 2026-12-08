@@ -1,9 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Timestamp } from 'firebase/firestore';
-import { FantasyTeam, TeamInfo } from '../models/fantasy-team';
+import { FantasyTeam, RosterEntry, TeamInfo } from '../models/fantasy-team';
 import { StringKey } from '../i18n/strings';
 import { FirestoreLoader } from './firebase';
 import { normalizeTeamInfo, validateTeamInfo } from './fantasy-team';
+import { TeamWithId } from './roster';
 
 /** A save failed for a reason the user can act on. */
 export class TeamSaveError extends Error {
@@ -96,6 +97,61 @@ export class FantasyTeamService {
       await batch.commit();
     });
     this.myTeam.set({ ...current, ...info });
+  }
+
+  /**
+   * Admin draft: reads every team (one read per team, a few docs) and the opening day.
+   * Unique ownership is checked against this list, since rules cannot query other teams.
+   */
+  async loadAll(): Promise<TeamWithId[]> {
+    const { db, sdk } = await this.firestore.load();
+    const [teams, season] = await Promise.all([
+      sdk.getDocs(sdk.collection(db, 'fantasyTeams')),
+      sdk.getDoc(sdk.doc(db, 'config', 'season')),
+    ]);
+    const openingDay = season.get('openingDay') as Timestamp | null | undefined;
+    this.openingDay.set(openingDay ? openingDay.toMillis() : null);
+    return teams.docs
+      .map((d) => ({ ...fromDoc(d.data()), id: d.id }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /**
+   * Admin only: writes the draft picks of several teams in one batch, so either all or
+   * none are saved. The caller validates the rosters first. After opening day the rules
+   * allow only roles for teams whose owner never set them.
+   */
+  async setRosters(rosters: Map<string, RosterEntry[]>): Promise<void> {
+    const { db, sdk } = await this.firestore.load();
+    const batch = sdk.writeBatch(db);
+    for (const [teamId, rosterV1] of rosters) {
+      batch.update(sdk.doc(db, 'fantasyTeams', teamId), { rosterV1 });
+    }
+    try {
+      await batch.commit();
+    } catch (err) {
+      console.error('Saving the rosters failed', err);
+      throw new TeamSaveError('admin.draft.error.saveFailed');
+    }
+  }
+
+  /** The owner sets the roles of their drafted players (same players, 2 P + 4 B). */
+  async setRoles(uid: string, rosterV1: RosterEntry[]): Promise<void> {
+    const current = this.myTeam();
+    if (!current?.rosterV1) throw new TeamSaveError('team.error.generic');
+    if (!this.editable()) throw new TeamSaveError('team.roster.locked');
+    const { db, sdk } = await this.firestore.load();
+    try {
+      await sdk.updateDoc(sdk.doc(db, 'fantasyTeams', uid), { rosterV1 });
+    } catch (err) {
+      console.error('Saving the roles failed', err);
+      throw new TeamSaveError(
+        (err as { code?: string }).code === 'permission-denied'
+          ? 'team.roster.locked'
+          : 'team.error.generic',
+      );
+    }
+    this.myTeam.set({ ...current, rosterV1 });
   }
 
   private check(input: TeamInfo): TeamInfo {

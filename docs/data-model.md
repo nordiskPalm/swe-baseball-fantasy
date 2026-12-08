@@ -14,9 +14,10 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 - `games/{gameId}`: roundId, date, homeClubId, awayClubId, status. Each game of a doubleheader is its own record.
 - `playerGameStats/{gameId_playerId}`: gameId, roundId, playerId, raw batting/pitching stats, `battingPoints`, `pitchingPoints`.
 - `playerRoundPoints/{roundId_playerId}`: `battingPoints`, `pitchingPoints`, `gamesPlayed`.
-- `fantasyTeams/{uid}`: the doc id is the owner's uid (one team per user). ownerUid, name (1–40 chars), `shortName` (3 letters A–Ö, uppercase, unique), `slogan` (0–80 chars, `''` = none), `createdAt`, `rosterV1` (list of `{ playerId, role }` where role is `P` (pitching) or `B` (batting), effective from round 1), `rosterV2` (same shape or null, effective from `transferRound`), `transfersUsed`, `seasonPoints`. Each roster holds exactly `pitcherSlots` `P` and `batterSlots` `B` entries. `transfersUsed` = number of players in `rosterV2` who are not in `rosterV1` (role changes don't count), at most `maxTransfers`.
+- `fantasyTeams/{uid}`: the doc id is the owner's uid (one team per user). ownerUid, name (1–40 chars), `shortName` (3 letters A–Ö, uppercase, unique), `slogan` (0–80 chars, `''` = none), `createdAt`, `rosterV1` (list of 6 `{ playerId, role }` in draft order, where role is `P` (pitching), `B` (batting) or `null` (not chosen yet), effective from round 1), `rosterV2` (same shape or null, effective from `transferRound`), `transfersUsed`, `seasonPoints`. A roster's roles are complete with exactly `pitcherSlots` `P` and `batterSlots` `B` entries; scoring needs complete roles. `transfersUsed` = number of players in `rosterV2` who are not in `rosterV1` (role changes don't count), at most `maxTransfers`.
 - `teamCodes/{CODE}`: `{ uid }`. Reserves a team short name. Written in the same batch as the team, so two teams can never share a code; the old code is deleted when a team changes it.
 - Ownership needs no extra collection: the admin draft page reads all `fantasyTeams` (a few docs) to see who is taken and refuses duplicates.
+- Security rules check the roster shape: 6 entries, 6 distinct player ids, roles `P`/`B`/`null` with at most 2 `P` and 4 `B`. Unique ownership across teams and active players are checked by the admin page only, since rules cannot query other teams.
 - `roundScores/{roundId_teamId}`: points for that round and a snapshot of the roster used.
 
 ## Rounds
@@ -31,11 +32,14 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 Use batched writes (max 500 per batch). Re-running Publish must give the same result.
 
 ## Draft and transfer window
-- In v1 all roster writes are done by the admin: the draft (`rosterV1`), transfers and role changes (`rosterV2`). Users only create and name their team.
+- The admin enters the draft (`rosterV1`, players only) until opening day. A re-draft keeps the roles of players who stay; new players get `null`.
+- The owner then sets the roles of their own `rosterV1` until opening day: same players in the same order, exactly 2 `P` and 4 `B`.
+- After opening day the admin can set roles only for a team whose roles are not complete (same players, complete roles). Nothing else changes `rosterV1` after opening day.
+- Transfers and role changes in the window (`rosterV2`) are written by the admin.
 - `rosterV2` is the full roster after the window: copy `rosterV1`, swap up to `maxTransfers` players, and change roles freely.
 - Past rounds never change, because they use the roster snapshot stored in `roundScores`.
 
 ## Security rules principles
 - Everyone can read clubs, players and `meta/playerPool` (also logged out). Everyone signed in can read rounds, games, fantasy teams and scores.
 - Only admins write clubs, players, rounds, games, stats, points and config.
-- Users can create one fantasy team (doc id and `ownerUid` = their uid) and change only its name, short name and slogan, until `config/season.openingDay`. Signed-in users read all teams and team codes. Only admins write `rosterV1`, `rosterV2` and `transfersUsed`.
+- Users can create one fantasy team (doc id and `ownerUid` = their uid) and change only its name, short name and slogan, until `config/season.openingDay`. Signed-in users read all teams and team codes. Owners may only change the roles in their `rosterV1` (until opening day). Only admins write the players of `rosterV1`, and `rosterV2` and `transfersUsed`.

@@ -2,7 +2,8 @@ import { FantasyRole } from './player';
 
 export interface RosterEntry {
   playerId: string;
-  role: FantasyRole;
+  /** Chosen by the owner after the draft; null = not set yet. */
+  role: FantasyRole | null;
 }
 
 /** `fantasyTeams/{uid}`: the doc id is the owner's uid, so each user has at most one team. */
@@ -15,7 +16,7 @@ export interface FantasyTeam {
   slogan: string;
   /** Milliseconds since epoch (Firestore Timestamp in the doc). */
   createdAt: number | null;
-  /** Set by the admin after the draft. */
+  /** Players set by the admin after the draft, roles by the owner. Stored in draft order. */
   rosterV1: RosterEntry[] | null;
   rosterV2: RosterEntry[] | null;
   transfersUsed: number;

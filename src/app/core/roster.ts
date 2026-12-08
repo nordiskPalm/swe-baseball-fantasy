@@ -1,0 +1,114 @@
+import { FantasyTeam, RosterEntry } from '../models/fantasy-team';
+import { FantasyRole, Player } from '../models/player';
+import { StringKey } from '../i18n/strings';
+
+/** A roster holds 6 players: 2 count for pitching (P) and 4 for batting (B). */
+export const ROSTER_SIZE = 6;
+export const PITCHERS = 2;
+export const BATTERS = 4;
+
+/**
+ * The draft board's 6 slots: player ids (null = empty), no roles. The admin drafts
+ * players; the owner chooses their roles afterwards on My team.
+ */
+export type Slots = (string | null)[];
+
+export type TeamWithId = FantasyTeam & { id: string };
+
+export function emptySlots(): Slots {
+  return Array.from({ length: ROSTER_SIZE }, () => null);
+}
+
+/** A stored roster's player ids, in stored (draft) order. */
+export function rosterToSlots(roster: RosterEntry[] | null): Slots {
+  const slots = emptySlots();
+  (roster ?? []).slice(0, ROSTER_SIZE).forEach((e, i) => (slots[i] = e.playerId));
+  return slots;
+}
+
+/**
+ * Only for complete slots (see `validateRoster`). Players already on `previous` keep
+ * their role; new players have none until the owner (or admin) sets it.
+ */
+export function slotsToRoster(slots: Slots, previous: RosterEntry[] | null = null): RosterEntry[] {
+  const roles = new Map((previous ?? []).map((e) => [e.playerId, e.role]));
+  const roster = slots.map((id) => ({ playerId: id as string, role: roles.get(id as string) ?? null }));
+  // A re-draft could otherwise keep 3 pitchers from an older roster.
+  const counts = { P: 0, B: 0 };
+  return roster.map((e) => {
+    if (!e.role) return e;
+    counts[e.role]++;
+    return counts[e.role] > (e.role === 'P' ? PITCHERS : BATTERS) ? { ...e, role: null } : e;
+  });
+}
+
+export function roleCounts(roster: RosterEntry[]): Record<FantasyRole, number> {
+  return {
+    P: roster.filter((e) => e.role === 'P').length,
+    B: roster.filter((e) => e.role === 'B').length,
+  };
+}
+
+/** Exactly 2 pitchers and 4 batters. */
+export function rolesComplete(roster: RosterEntry[] | null): boolean {
+  if (!roster || roster.length !== ROSTER_SIZE) return false;
+  const { P, B } = roleCounts(roster);
+  return P === PITCHERS && B === BATTERS;
+}
+
+export function setRole(
+  roster: RosterEntry[],
+  playerId: string,
+  role: FantasyRole | null,
+): RosterEntry[] {
+  return roster.map((e) => (e.playerId === playerId ? { ...e, role } : e));
+}
+
+/** Unsaved roster slots per team id. */
+export type Drafts = Record<string, Slots>;
+
+/**
+ * Player id → the team that has them: each team's draft (unsaved slots, else its saved
+ * `rosterV1`) plus its saved `rosterV2`. `exceptTeamId` leaves out the team being checked.
+ */
+export function ownedPlayers(
+  teams: TeamWithId[],
+  drafts: Drafts = {},
+  exceptTeamId?: string,
+): Map<string, TeamWithId> {
+  const owned = new Map<string, TeamWithId>();
+  for (const team of teams) {
+    if (team.id === exceptTeamId) continue;
+    const v1 = drafts[team.id] ?? rosterToSlots(team.rosterV1);
+    const ids = [...v1, ...(team.rosterV2 ?? []).map((e) => e.playerId)];
+    for (const id of ids) {
+      if (id !== null) owned.set(id, team);
+    }
+  }
+  return owned;
+}
+
+/** True if the draft differs from the team's saved `rosterV1`. */
+export function isChanged(team: TeamWithId, slots: Slots): boolean {
+  return rosterToSlots(team.rosterV1).join() !== slots.join();
+}
+
+/**
+ * Errors for a roster, empty if it can be saved. `owned` comes from `ownedPlayers` without
+ * the team being edited. Fielding positions never restrict picks.
+ */
+export function validateRoster(
+  slots: Slots,
+  players: Map<string, Player>,
+  owned: Map<string, unknown>,
+): StringKey[] {
+  const errors = new Set<StringKey>();
+  const ids = slots.filter((id): id is string => id !== null);
+  if (slots.length !== ROSTER_SIZE || ids.length !== ROSTER_SIZE) {
+    errors.add('admin.draft.error.incomplete');
+  }
+  if (new Set(ids).size !== ids.length) errors.add('admin.draft.error.duplicate');
+  if (ids.some((id) => !players.get(id)?.active)) errors.add('admin.draft.error.inactive');
+  if (ids.some((id) => owned.has(id))) errors.add('admin.draft.error.taken');
+  return [...errors];
+}

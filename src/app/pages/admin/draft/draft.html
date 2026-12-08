@@ -23,10 +23,17 @@
             <span class="team-name">{{ s.team.name }}</span>
             <span class="status" [class.error]="s.changed && s.errors.length">
               @if (!s.changed) {
-                {{ (s.team.rosterV1 ? 'admin.draft.status.saved' : 'admin.draft.status.empty') | t }}
+                {{
+                  (s.team.rosterV1 ? 'admin.draft.status.saved' : 'admin.draft.status.empty') | t
+                }}
                 @if (s.team.rosterV1) {
                   ·
-                  {{ (s.fixRoles || !rolesSet(s) ? 'admin.draft.rolesMissing' : 'admin.draft.rolesSet') | t }}
+                  {{
+                    (s.fixRoles || !rolesSet(s)
+                      ? 'admin.draft.rolesMissing'
+                      : 'admin.draft.rolesSet'
+                    ) | t
+                  }}
                 }
               } @else if (s.errors.length) {
                 {{ 'admin.draft.status.incomplete' | t }}

@@ -1,7 +1,11 @@
 import { RosterLock } from '../models/season';
 
 /** Same logic as `rostersOpen()` in firestore.rules. `openingDay` null = not set. */
-export function rostersOpen(lock: RosterLock, openingDay: number | null, now = Date.now()): boolean {
+export function rostersOpen(
+  lock: RosterLock,
+  openingDay: number | null,
+  now = Date.now(),
+): boolean {
   if (lock === 'open') return true;
   if (lock === 'locked') return false;
   return openingDay === null || now < openingDay;

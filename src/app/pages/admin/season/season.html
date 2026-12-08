@@ -1,0 +1,37 @@
+<section class="card">
+  <h2>{{ 'admin.season.title' | t }}</h2>
+
+  <fieldset [disabled]="busy() || !teams.seasonLoaded()">
+    <legend>{{ 'admin.season.lock' | t }}</legend>
+    @for (o of options; track o.value) {
+      <label class="option">
+        <input
+          type="radio"
+          name="rosterLock"
+          [value]="o.value"
+          [checked]="teams.rosterLock() === o.value"
+          (change)="choose(o.value)"
+        />
+        <span>
+          <strong>{{ o.label | t }}</strong>
+          <span class="muted">{{ o.help | t }}</span>
+        </span>
+      </label>
+    }
+  </fieldset>
+
+  <p class="muted">
+    @if (teams.openingDay(); as day) {
+      {{ 'admin.season.openingDay' | t }} {{ day | date: 'longDate' }}.
+    } @else {
+      {{ 'admin.season.noOpeningDay' | t }}
+    }
+    <strong>
+      {{ (teams.rostersEditable() ? 'admin.season.nowOpen' : 'admin.season.nowLocked') | t }}
+    </strong>
+  </p>
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  }
+</section>

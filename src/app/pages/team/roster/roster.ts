@@ -24,7 +24,9 @@ export class Roster {
 
   protected readonly pitchers = PITCHERS;
   protected readonly batters = BATTERS;
-  protected readonly editable = this.teams.editable;
+  /** Roles can change (see `config/season.rosterLock`). */
+  protected readonly editable = this.teams.rostersEditable;
+  protected readonly lock = this.teams.rosterLock;
   protected readonly saved = computed(() => this.teams.myTeam()?.rosterV1 ?? null);
   /** Unsaved roles; null = same as saved. */
   protected readonly draft = signal<RosterEntry[] | null>(null);

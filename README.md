@@ -68,7 +68,7 @@ Private leagues with invite codes, live snake draft, trades and waivers, automat
 1. Firebase console → Authentication → Sign-in method: enable **Google** and **Email/Password**.
 2. Authentication → Settings → Authorized domains: add `nordiskpalm.github.io` (`localhost` is there by default).
 3. Deploy the Firestore security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
-4. Optional: create `config/season` with a Timestamp field `openingDay`. Team details lock from that moment (unset = always editable).
+4. Optional: create `config/season` with a Timestamp field `openingDay`. Team details lock from that moment (unset = always editable). Rosters and roles lock then too, unless the admin page's Season settings say otherwise (`rosterLock`).
 5. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
 
 ## Testing security rules

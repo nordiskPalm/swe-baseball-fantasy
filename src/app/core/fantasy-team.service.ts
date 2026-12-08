@@ -1,10 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { Timestamp } from 'firebase/firestore';
+import type { DocumentSnapshot, Timestamp } from 'firebase/firestore';
 import { FantasyTeam, RosterEntry, TeamInfo } from '../models/fantasy-team';
 import { StringKey } from '../i18n/strings';
 import { FirestoreLoader } from './firebase';
 import { normalizeTeamInfo, validateTeamInfo } from './fantasy-team';
 import { TeamWithId } from './roster';
+import { RosterLock } from '../models/season';
+import { parseRosterLock, rostersOpen } from './season';
 
 /** A save failed for a reason the user can act on. */
 export class TeamSaveError extends Error {
@@ -31,6 +33,12 @@ export class FantasyTeamService {
     const day = this.openingDay();
     return day === null || Date.now() < day;
   });
+  /** From `config/season.rosterLock`; missing = `auto`. */
+  readonly rosterLock = signal<RosterLock>('auto');
+  /** True once `config/season` has been read, so settings are not saved from defaults. */
+  readonly seasonLoaded = signal(false);
+  /** Draft picks and roles can be changed (see `rostersOpen`). */
+  readonly rostersEditable = computed(() => rostersOpen(this.rosterLock(), this.openingDay()));
 
   /** Loads the user's team and the opening day (2 reads), once per user. */
   async loadMine(uid: string, force = false): Promise<void> {
@@ -42,8 +50,7 @@ export class FantasyTeamService {
       sdk.getDoc(sdk.doc(db, 'fantasyTeams', uid)),
       sdk.getDoc(sdk.doc(db, 'config', 'season')),
     ]);
-    const openingDay = season.get('openingDay') as Timestamp | null | undefined;
-    this.openingDay.set(openingDay ? openingDay.toMillis() : null);
+    this.readSeason(season);
     this.myTeam.set(team.exists() ? fromDoc(team.data()) : null);
     this.loadedFor = uid;
   }
@@ -109,8 +116,7 @@ export class FantasyTeamService {
       sdk.getDocs(sdk.collection(db, 'fantasyTeams')),
       sdk.getDoc(sdk.doc(db, 'config', 'season')),
     ]);
-    const openingDay = season.get('openingDay') as Timestamp | null | undefined;
-    this.openingDay.set(openingDay ? openingDay.toMillis() : null);
+    this.readSeason(season);
     return teams.docs
       .map((d) => ({ ...fromDoc(d.data()), id: d.id }))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -135,11 +141,18 @@ export class FantasyTeamService {
     }
   }
 
+  /** Admin only: sets when rosters can change. Merged into `config/season`. */
+  async setRosterLock(rosterLock: RosterLock): Promise<void> {
+    const { db, sdk } = await this.firestore.load();
+    await sdk.setDoc(sdk.doc(db, 'config', 'season'), { rosterLock }, { merge: true });
+    this.rosterLock.set(rosterLock);
+  }
+
   /** The owner sets the roles of their drafted players (same players, 2 P + 4 B). */
   async setRoles(uid: string, rosterV1: RosterEntry[]): Promise<void> {
     const current = this.myTeam();
     if (!current?.rosterV1) throw new TeamSaveError('team.error.generic');
-    if (!this.editable()) throw new TeamSaveError('team.roster.locked');
+    if (!this.rostersEditable()) throw new TeamSaveError('team.roster.locked');
     const { db, sdk } = await this.firestore.load();
     try {
       await sdk.updateDoc(sdk.doc(db, 'fantasyTeams', uid), { rosterV1 });
@@ -152,6 +165,13 @@ export class FantasyTeamService {
       );
     }
     this.myTeam.set({ ...current, rosterV1 });
+  }
+
+  private readSeason(season: DocumentSnapshot): void {
+    const openingDay = season.get('openingDay') as Timestamp | null | undefined;
+    this.openingDay.set(openingDay ? openingDay.toMillis() : null);
+    this.rosterLock.set(parseRosterLock(season.get('rosterLock')));
+    this.seasonLoaded.set(true);
   }
 
   private check(input: TeamInfo): TeamInfo {

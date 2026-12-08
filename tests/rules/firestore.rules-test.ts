@@ -319,6 +319,68 @@ describe('draft rosters and roles', () => {
   });
 });
 
+describe('roster lock setting', () => {
+  const u1 = () => env.authenticatedContext('user1').firestore();
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const roster = (roles = '------', playerIds = ids) =>
+    playerIds.map((playerId, i) => ({ playerId, role: roles[i] === '-' ? null : roles[i] }));
+  const setRoster = (db: Firestore, rosterV1: unknown) =>
+    updateDoc(doc(db, 'fantasyTeams/user1'), { rosterV1 });
+  const setSeason = (season: Record<string, unknown>) =>
+    env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config/season'), season));
+  const past = Timestamp.fromMillis(0);
+  const future = Timestamp.fromMillis(Date.now() + 86_400_000);
+
+  beforeEach(async () => {
+    await createTeam(u1(), 'user1');
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), 'fantasyTeams/user1'), { rosterV1: roster('PPBBBB') }),
+    );
+  });
+
+  it('open: rosters and roles change after opening day', async () => {
+    await setSeason({ openingDay: past, rosterLock: 'open' });
+    await assertSucceeds(setRoster(u1(), roster('BBPPBB')));
+    await assertSucceeds(setRoster(admin(), roster('------', ['a', 'b', 'c', 'd', 'e', 'g'])));
+  });
+
+  it('open: team details still lock at opening day', async () => {
+    await setSeason({ openingDay: past, rosterLock: 'open' });
+    await assertFails(updateDoc(doc(u1(), 'fantasyTeams/user1'), { slogan: 'Too late' }));
+  });
+
+  it('locked: no roster or role changes before opening day', async () => {
+    await setSeason({ openingDay: future, rosterLock: 'locked' });
+    await assertFails(setRoster(u1(), roster('BBPPBB')));
+    await assertFails(setRoster(admin(), roster('PPBBBB', ['a', 'b', 'c', 'd', 'e', 'g'])));
+    // Team details follow opening day, not the roster lock.
+    await assertSucceeds(updateDoc(doc(u1(), 'fantasyTeams/user1'), { slogan: 'Still open' }));
+  });
+
+  it('locked: the admin can still fill in missing roles', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), 'fantasyTeams/user1'), { rosterV1: roster() }),
+    );
+    await setSeason({ rosterLock: 'locked' });
+    await assertSucceeds(setRoster(admin(), roster('PPBBBB')));
+  });
+
+  it('auto (or unset) follows opening day', async () => {
+    await setSeason({ openingDay: future, rosterLock: 'auto' });
+    await assertSucceeds(setRoster(u1(), roster('BBPPBB')));
+    await setSeason({ openingDay: past });
+    await assertFails(setRoster(u1(), roster('PPBBBB')));
+  });
+
+  it('only admins set it, and only to a known mode', async () => {
+    await assertFails(setDoc(doc(u1(), 'config/season'), { rosterLock: 'open' }));
+    await assertFails(setDoc(doc(admin(), 'config/season'), { rosterLock: 'sometimes' }));
+    await assertSucceeds(
+      setDoc(doc(admin(), 'config/season'), { rosterLock: 'open' }, { merge: true }),
+    );
+  });
+});
+
 describe('admins', () => {
   it('users read only their own admin flag and nobody writes it', async () => {
     await assertSucceeds(getDoc(doc(user(), 'admins/user1')));

@@ -39,18 +39,18 @@ Most Swedish players both pitch and bat. A player has no fixed fantasy role. The
 - Only the chosen role's stats score for that team. Pitching stats score with the pitching table above, everything else with the batting part.
 - A player can be on a roster in one role only (not both a pitcher and a batter slot on the same team).
 - Fielding positions on players are for display and filters only and never restrict picks.
-- Roles are set by the owner until opening day, then locked. If an owner never sets them, the admin sets them. After that they can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
+- Roles are set by the owner until rosters lock (by default on opening day; see Rosters). If an owner never sets them, the admin sets them. After that they can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
 
 ## Rosters
 - Each user has one team with a name, a unique 3-letter short name (shown in standings) and an optional slogan. These can be edited until opening day.
 - 6 players: **2 pitchers (P) + 4 batters (B)**.
 - Unique ownership: a player belongs to at most one fantasy team.
-- Rosters are locked from opening day.
+- Rosters are locked from opening day by default. The admin can change this per league on the admin page: lock now, or keep rosters open all season (for custom leagues).
 
 ## Draft
 - Held before opening day, **offline** (in person or in a group chat). There is no in-app draft in v1.
 - The league decides the draft order (suggestion: random order, snake format).
-- The admin enters each team's 6 picks in the app. Picks have no role: the owner chooses roles on My team before opening day.
+- The admin enters each team's 6 picks in the app. Picks have no role: the owner chooses roles on My team before rosters lock.
 
 ## Transfer window
 - One window in the middle of the season. TODO: dates and `transferRound`.

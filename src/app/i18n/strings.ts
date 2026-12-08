@@ -66,7 +66,8 @@ const en = {
   'team.rosterEmpty':
     'The admin enters your 6 players after the pre-season draft. Then you choose which 2 count as pitchers and which 4 as batters.',
   'team.roster.help':
-    'Choose which 2 players count for pitching (P) and which 4 for batting (B). Only the chosen role\'s stats score. Roles lock on opening day.',
+    'Choose which 2 players count for pitching (P) and which 4 for batting (B). Only the chosen role\'s stats score.',
+  'team.roster.lockAtOpeningDay': 'Roles lock on opening day.',
   'team.roster.role': 'Role',
   'team.roster.pitching': 'Pitching: scores pitching stats',
   'team.roster.batting': 'Batting: scores batting stats',
@@ -74,8 +75,8 @@ const en = {
   'team.roster.batters': 'Batters',
   'team.roster.save': 'Save roles',
   'team.roster.saved': 'Your roles are saved.',
-  'team.roster.missing': 'Choose roles for your players before opening day.',
-  'team.roster.missingLocked': 'Roles were not set before opening day. The admin will set them.',
+  'team.roster.missing': 'Choose roles for your players before rosters lock.',
+  'team.roster.missingLocked': 'Roles were not set before rosters locked. The admin will set them.',
   'team.roster.locked': 'Roles can no longer be changed.',
   'team.error.nameRequired': 'Enter a team name.',
   'team.error.nameTooLong': 'The team name can be at most 40 characters.',
@@ -142,7 +143,7 @@ const en = {
   'admin.draft.rolesSet': 'Roles set',
   'admin.draft.rolesMissing': 'Roles not set yet',
   'admin.draft.rolesHelp':
-    'The season has started. For teams whose owner never set roles, choose 2 pitchers (P) and 4 batters (B).',
+    'For teams whose owner never set roles, choose 2 pitchers (P) and 4 batters (B).',
   'admin.draft.error.roles': 'Choose 2 pitchers and 4 batters.',
   'admin.draft.saveAll': 'Save all',
   'admin.draft.saved': 'rosters saved.',
@@ -150,7 +151,22 @@ const en = {
   'admin.draft.error.duplicate': 'A player can only be picked once.',
   'admin.draft.error.inactive': 'Only active players can be picked.',
   'admin.draft.error.taken': 'A player is already on another team.',
-  'admin.draft.error.locked': 'The season has started, so rosters are locked.',
+  'admin.draft.error.locked': 'Rosters are locked. Change this under Season settings.',
+  'admin.season.title': 'Season settings',
+  'admin.season.lock': 'When can rosters and roles change?',
+  'admin.season.lock.auto': 'Until opening day',
+  'admin.season.lock.autoHelp': 'Default. Draft picks and roles lock automatically on opening day.',
+  'admin.season.lock.locked': 'Locked',
+  'admin.season.lock.lockedHelp': 'Locked now, whatever the date.',
+  'admin.season.lock.open': 'Open',
+  'admin.season.lock.openHelp':
+    'Never locked: the admin can change picks and owners can change roles all season.',
+  'admin.season.openingDay': 'Opening day:',
+  'admin.season.noOpeningDay': 'No opening day is set.',
+  'admin.season.nowOpen': 'Rosters are open now.',
+  'admin.season.nowLocked': 'Rosters are locked now.',
+  'admin.season.saved': 'Saved.',
+  'admin.season.failed': 'Could not save the setting. Please try again.',
   'admin.draft.error.saveFailed': 'Could not save the roster. Please try again.',
 } as const;
 

@@ -55,7 +55,8 @@ export class Draft {
 
   protected readonly slotNumbers = Array.from({ length: ROSTER_SIZE }, (_, i) => i);
   protected readonly roleOptions: FantasyRole[] = ['P', 'B'];
-  protected readonly editable = this.teamService.editable;
+  /** Rosters can change (see `config/season.rosterLock`). */
+  protected readonly editable = this.teamService.rostersEditable;
 
   protected readonly teams = signal<TeamWithId[] | null>(null);
   protected readonly drafts = signal<Drafts>({});

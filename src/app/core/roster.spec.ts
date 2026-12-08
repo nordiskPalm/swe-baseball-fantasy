@@ -2,6 +2,7 @@ import { Player } from '../models/player';
 import {
   TeamWithId,
   emptySlots,
+  isChanged,
   ownedPlayers,
   rosterToSlots,
   slotsToRoster,
@@ -47,15 +48,31 @@ describe('roster slots', () => {
 });
 
 describe('ownedPlayers', () => {
-  it('collects both roster versions and skips the team being edited', () => {
-    const teams = [
-      team('t1', 'HAW', ['a', 'b', 'c', 'd', 'e', 'f']),
-      team('t2', 'FAL', null, ['g', 'b', 'c', 'd', 'e', 'f']),
-    ];
-    const owned = ownedPlayers(teams, 't1');
-    expect(owned.get('g')).toBe('FAL');
+  const teams = [
+    team('t1', 'HAW', ['a', 'b', 'c', 'd', 'e', 'f']),
+    team('t2', 'FAL', null, ['g', 'b', 'c', 'd', 'e', 'f']),
+  ];
+
+  it('collects both roster versions and skips the team being checked', () => {
+    const owned = ownedPlayers(teams, {}, 't1');
+    expect(owned.get('g')?.shortName).toBe('FAL');
     expect(owned.has('a')).toBe(false);
-    expect(ownedPlayers(teams).get('a')).toBe('HAW');
+    expect(ownedPlayers(teams).get('a')?.shortName).toBe('HAW');
+  });
+
+  it('uses unsaved drafts instead of the saved rosterV1', () => {
+    const owned = ownedPlayers(teams, { t1: ['x', null, null, null, null, null] });
+    expect(owned.get('x')?.shortName).toBe('HAW');
+    expect(owned.has('a')).toBe(false);
+  });
+});
+
+describe('isChanged', () => {
+  it('compares the draft with the saved roster', () => {
+    const t = team('t1', 'HAW', ids);
+    expect(isChanged(t, ids)).toBe(false);
+    expect(isChanged(t, [...ids.slice(0, 5), null])).toBe(true);
+    expect(isChanged(team('t2', 'FAL', null), emptySlots())).toBe(false);
   });
 });
 

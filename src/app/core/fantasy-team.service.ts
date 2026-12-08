@@ -116,14 +116,21 @@ export class FantasyTeamService {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** Admin only: writes a team's draft picks. The caller validates the roster first. */
-  async setRosterV1(teamId: string, roster: RosterEntry[]): Promise<void> {
+  /**
+   * Admin only: writes the draft picks of several teams in one batch, so either all or
+   * none are saved. The caller validates the rosters first.
+   */
+  async setRosters(rosters: Map<string, RosterEntry[]>): Promise<void> {
     if (!this.editable()) throw new TeamSaveError('admin.draft.error.locked');
     const { db, sdk } = await this.firestore.load();
+    const batch = sdk.writeBatch(db);
+    for (const [teamId, rosterV1] of rosters) {
+      batch.update(sdk.doc(db, 'fantasyTeams', teamId), { rosterV1 });
+    }
     try {
-      await sdk.updateDoc(sdk.doc(db, 'fantasyTeams', teamId), { rosterV1: roster });
+      await batch.commit();
     } catch (err) {
-      console.error('Saving the roster failed', err);
+      console.error('Saving the rosters failed', err);
       throw new TeamSaveError('admin.draft.error.saveFailed');
     }
   }

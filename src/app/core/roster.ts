@@ -32,19 +32,33 @@ export function slotsToRoster(slots: Slots): RosterEntry[] {
   return SLOT_ROLES.map((role, i) => ({ playerId: slots[i] as string, role }));
 }
 
+/** Unsaved roster slots per team id. */
+export type Drafts = Record<string, Slots>;
+
 /**
- * Player id → short name of the team that owns it, from every team's `rosterV1` and
- * `rosterV2`. `exceptTeamId` leaves out the team being edited.
+ * Player id → the team that has them: each team's draft (unsaved slots, else its saved
+ * `rosterV1`) plus its saved `rosterV2`. `exceptTeamId` leaves out the team being checked.
  */
-export function ownedPlayers(teams: TeamWithId[], exceptTeamId?: string): Map<string, string> {
-  const owned = new Map<string, string>();
+export function ownedPlayers(
+  teams: TeamWithId[],
+  drafts: Drafts = {},
+  exceptTeamId?: string,
+): Map<string, TeamWithId> {
+  const owned = new Map<string, TeamWithId>();
   for (const team of teams) {
     if (team.id === exceptTeamId) continue;
-    for (const entry of [...(team.rosterV1 ?? []), ...(team.rosterV2 ?? [])]) {
-      owned.set(entry.playerId, team.shortName);
+    const v1 = drafts[team.id] ?? rosterToSlots(team.rosterV1);
+    const ids = [...v1, ...(team.rosterV2 ?? []).map((e) => e.playerId)];
+    for (const id of ids) {
+      if (id !== null) owned.set(id, team);
     }
   }
   return owned;
+}
+
+/** True if the draft differs from the team's saved `rosterV1`. */
+export function isChanged(team: TeamWithId, slots: Slots): boolean {
+  return rosterToSlots(team.rosterV1).join() !== slots.join();
 }
 
 /**
@@ -54,7 +68,7 @@ export function ownedPlayers(teams: TeamWithId[], exceptTeamId?: string): Map<st
 export function validateRoster(
   slots: Slots,
   players: Map<string, Player>,
-  owned: Map<string, string>,
+  owned: Map<string, unknown>,
 ): StringKey[] {
   const errors = new Set<StringKey>();
   const ids = slots.filter((id): id is string => id !== null);

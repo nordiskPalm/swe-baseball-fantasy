@@ -1,0 +1,31 @@
+@if (error()) {
+  <p class="error" role="alert">{{ 'players.error' | t }}</p>
+}
+<ul class="roster">
+  @for (e of roster(); track e.playerId) {
+    @let p = players().get(e.playerId);
+    <li class="row">
+      <span class="name">
+        {{ p?.name ?? e.playerId }}
+        <span class="muted">{{ p ? (clubNames().get(p.clubId) ?? p.clubId) : '' }}</span>
+        @if (p?.positions?.length) {
+          <span class="muted positions">{{ p!.positions.join(' / ') }}</span>
+        }
+      </span>
+      <span
+        class="role"
+        [class.unset]="!e.role"
+        [title]="
+          (e.role === 'P'
+            ? 'team.roster.pitching'
+            : e.role === 'B'
+              ? 'team.roster.batting'
+              : 'teams.roleNotSet'
+          ) | t
+        "
+      >
+        {{ e.role ?? '–' }}
+      </span>
+    </li>
+  }
+</ul>

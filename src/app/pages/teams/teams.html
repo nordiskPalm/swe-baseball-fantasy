@@ -1,0 +1,31 @@
+<h1>{{ 'teams.title' | t }}</h1>
+
+@if (error()) {
+  <p class="error" role="alert">{{ 'teams.error' | t }}</p>
+  <button type="button" class="btn" (click)="load()">{{ 'players.retry' | t }}</button>
+} @else if (!teams()) {
+  <p class="muted" aria-live="polite">{{ 'teams.loading' | t }}</p>
+} @else if (teams()!.length === 0) {
+  <p class="muted">{{ 'teams.empty' | t }}</p>
+} @else {
+  <p class="muted">{{ teams()!.length }} {{ 'teams.count' | t }}</p>
+  <ul class="list">
+    @for (team of teams(); track team.id) {
+      <li>
+        <a class="row" [routerLink]="['/teams', team.id]">
+          <span class="badge" aria-hidden="true">{{ team.shortName }}</span>
+          <span class="info">
+            <strong>{{ team.name }}</strong>
+            @if (team.id === auth.user()?.uid) {
+              <span class="tag">{{ 'teams.yours' | t }}</span>
+            }
+            @if (team.slogan) {
+              <span class="slogan">“{{ team.slogan }}”</span>
+            }
+          </span>
+          <span class="status muted">{{ status(team) | t }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+}

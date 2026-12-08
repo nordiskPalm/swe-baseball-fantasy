@@ -5,6 +5,7 @@ import { BATTERS, PITCHERS, roleCounts, rolesComplete, setRole } from '../../../
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
+import { RosterList } from '../../../shared/roster-list/roster-list';
 
 /**
  * The owner's drafted players. Until opening day the owner chooses which 2 count for
@@ -12,7 +13,7 @@ import { StringKey, TranslatePipe } from '../../../i18n/strings';
  */
 @Component({
   selector: 'app-roster',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RosterList],
   templateUrl: './roster.html',
   styleUrl: './roster.scss',
 })

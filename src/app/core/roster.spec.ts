@@ -6,6 +6,7 @@ import {
   ownedPlayers,
   roleCounts,
   rolesComplete,
+  rosterStatus,
   rosterToSlots,
   setRole,
   slotsToRoster,
@@ -34,7 +35,10 @@ const team = (id: string, shortName: string, v1: string[] | null, v2: string[] |
   }) as TeamWithId;
 
 const withRoles = (roles: string): RosterEntry[] =>
-  ids.map((playerId, i) => ({ playerId, role: (roles[i] === '-' ? null : roles[i]) as 'P' | 'B' | null }));
+  ids.map((playerId, i) => ({
+    playerId,
+    role: (roles[i] === '-' ? null : roles[i]) as 'P' | 'B' | null,
+  }));
 
 describe('roster slots', () => {
   it('round-trips through the stored shape in draft order, with no roles', () => {
@@ -125,5 +129,14 @@ describe('validateRoster', () => {
     expect(validateRoster(ids, players, new Map([['c', 'FAL']]))).toEqual([
       'admin.draft.error.taken',
     ]);
+  });
+});
+
+describe('rosterStatus', () => {
+  it('tells empty, missing roles and complete apart', () => {
+    expect(rosterStatus(null)).toBe('empty');
+    expect(rosterStatus([])).toBe('empty');
+    expect(rosterStatus(withRoles('PPBBB-'))).toBe('rolesMissing');
+    expect(rosterStatus(withRoles('PPBBBB'))).toBe('complete');
   });
 });

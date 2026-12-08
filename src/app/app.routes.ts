@@ -14,6 +14,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/team/team').then((m) => m.Team),
   },
   {
+    path: 'teams',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams),
+  },
+  {
+    path: 'teams/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/teams/team-detail').then((m) => m.TeamDetail),
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./pages/admin/admin').then((m) => m.Admin),

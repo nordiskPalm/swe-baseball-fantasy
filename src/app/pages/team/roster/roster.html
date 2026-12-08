@@ -15,18 +15,18 @@
     <p class="error" role="alert">{{ 'players.error' | t }}</p>
   }
 
-  <ul class="roster">
-    @for (e of roster; track e.playerId) {
-      @let p = players().get(e.playerId);
-      <li class="row">
-        <span class="name">
-          {{ p?.name ?? e.playerId }}
-          <span class="muted">{{ p ? (clubNames().get(p.clubId) ?? p.clubId) : '' }}</span>
-          @if (p?.positions?.length) {
-            <span class="muted positions">{{ p!.positions.join(' / ') }}</span>
-          }
-        </span>
-        @if (editable()) {
+  @if (editable()) {
+    <ul class="roster">
+      @for (e of roster; track e.playerId) {
+        @let p = players().get(e.playerId);
+        <li class="row">
+          <span class="name">
+            {{ p?.name ?? e.playerId }}
+            <span class="muted">{{ p ? (clubNames().get(p.clubId) ?? p.clubId) : '' }}</span>
+            @if (p?.positions?.length) {
+              <span class="muted positions">{{ p!.positions.join(' / ') }}</span>
+            }
+          </span>
           <span class="roles" role="group" [attr.aria-label]="'team.roster.role' | t">
             @for (role of ['P', 'B']; track role) {
               <button
@@ -42,12 +42,12 @@
               </button>
             }
           </span>
-        } @else {
-          <span class="role on" [class.unset]="!e.role">{{ e.role ?? '–' }}</span>
-        }
-      </li>
-    }
-  </ul>
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-roster-list [roster]="roster" />
+  }
 
   @if (editable()) {
     <p class="muted" aria-live="polite">

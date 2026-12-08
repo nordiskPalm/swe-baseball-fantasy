@@ -32,7 +32,10 @@ export function rosterToSlots(roster: RosterEntry[] | null): Slots {
  */
 export function slotsToRoster(slots: Slots, previous: RosterEntry[] | null = null): RosterEntry[] {
   const roles = new Map((previous ?? []).map((e) => [e.playerId, e.role]));
-  const roster = slots.map((id) => ({ playerId: id as string, role: roles.get(id as string) ?? null }));
+  const roster = slots.map((id) => ({
+    playerId: id as string,
+    role: roles.get(id as string) ?? null,
+  }));
   // A re-draft could otherwise keep 3 pitchers from an older roster.
   const counts = { P: 0, B: 0 };
   return roster.map((e) => {
@@ -111,4 +114,12 @@ export function validateRoster(
   if (ids.some((id) => !players.get(id)?.active)) errors.add('admin.draft.error.inactive');
   if (ids.some((id) => owned.has(id))) errors.add('admin.draft.error.taken');
   return [...errors];
+}
+
+export type RosterStatus = 'empty' | 'rolesMissing' | 'complete';
+
+/** For lists: not drafted yet, drafted but roles missing, or ready to score. */
+export function rosterStatus(roster: RosterEntry[] | null): RosterStatus {
+  if (!roster?.length) return 'empty';
+  return rolesComplete(roster) ? 'complete' : 'rolesMissing';
 }

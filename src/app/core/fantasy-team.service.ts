@@ -35,6 +35,8 @@ export class FantasyTeamService {
   });
   /** From `config/season.rosterLock`; missing = `auto`. */
   readonly rosterLock = signal<RosterLock>('auto');
+  /** Every team, from the last `loadAll()`; null = not loaded yet. Saves reads on the team pages. */
+  readonly allTeams = signal<TeamWithId[] | null>(null);
   /** True once `config/season` has been read, so settings are not saved from defaults. */
   readonly seasonLoaded = signal(false);
   /** Draft picks and roles can be changed (see `rostersOpen`). */
@@ -87,6 +89,7 @@ export class FantasyTeamService {
       transfersUsed: 0,
       seasonPoints: 0,
     });
+    this.allTeams.set(null); // A new team: reload the list next time.
   }
 
   async update(uid: string, input: TeamInfo): Promise<void> {
@@ -104,6 +107,7 @@ export class FantasyTeamService {
       await batch.commit();
     });
     this.myTeam.set({ ...current, ...info });
+    this.allTeams.set(null); // Name or code changed: reload the list next time.
   }
 
   /**
@@ -117,9 +121,20 @@ export class FantasyTeamService {
       sdk.getDoc(sdk.doc(db, 'config', 'season')),
     ]);
     this.readSeason(season);
-    return teams.docs
+    const all = teams.docs
       .map((d) => ({ ...fromDoc(d.data()), id: d.id }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+    this.allTeams.set(all);
+    return all;
+  }
+
+  /** One team: from the cached list if loaded, else 1 read. null = no such team. */
+  async loadTeam(id: string): Promise<TeamWithId | null> {
+    const cached = this.allTeams()?.find((t) => t.id === id);
+    if (cached) return cached;
+    const { db, sdk } = await this.firestore.load();
+    const snap = await sdk.getDoc(sdk.doc(db, 'fantasyTeams', id));
+    return snap.exists() ? { ...fromDoc(snap.data()), id } : null;
   }
 
   /**
@@ -139,6 +154,10 @@ export class FantasyTeamService {
       console.error('Saving the rosters failed', err);
       throw new TeamSaveError('admin.draft.error.saveFailed');
     }
+    this.allTeams.update(
+      (teams) =>
+        teams?.map((t) => (rosters.has(t.id) ? { ...t, rosterV1: rosters.get(t.id)! } : t)) ?? null,
+    );
   }
 
   /** Admin only: sets when rosters can change. Merged into `config/season`. */
@@ -165,6 +184,9 @@ export class FantasyTeamService {
       );
     }
     this.myTeam.set({ ...current, rosterV1 });
+    this.allTeams.update(
+      (teams) => teams?.map((t) => (t.id === uid ? { ...t, rosterV1 } : t)) ?? null,
+    );
   }
 
   private readSeason(season: DocumentSnapshot): void {

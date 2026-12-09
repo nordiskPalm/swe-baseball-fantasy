@@ -8,7 +8,7 @@ Live: https://nordiskpalm.github.io/swe-baseball-fantasy/
 
 Goal: playable before the next Swedish season starts, hosted on GitHub Pages with only the free Firebase Spark plan. Tick items here as they are done (same PR as the work).
 
-Status: ✅ done · 🚧 in progress · ⬜ planned
+Status: ✅ done · 🚧 in progress · ⬜ planned. A finished milestone shows the release it shipped in, e.g. (v0.3.0); add it in the PR that finishes the milestone.
 
 ### 🚧 Milestone 0: Decisions and setup
 - [x] Points-based scoring (see [docs/rules.md](docs/rules.md)); single league first, multiple leagues from Milestone 4 (see [docs/multi-league.md](docs/multi-league.md))
@@ -21,14 +21,14 @@ Status: ✅ done · 🚧 in progress · ⬜ planned
 - [x] Mobile-friendly layout and hash routing
 - [x] Done when: you can log in on the live URL
 
-### ✅ Milestone 2: Player pool
+### ✅ Milestone 2: Player pool (v0.2.0)
 - [x] Collections `clubs` and `players` (name, club, positions, jersey, active), plus `meta/playerPool` so the list costs 1 read
 - [x] Admin import from CSV on `/admin` (preview, then apply; missing players become inactive)
 - [x] Player list with search and filters
 - [x] Two-way players: users pick pitching or batting per roster player (see [docs/rules.md](docs/rules.md))
 - [x] Security rules: everyone reads, only admins write (tested in `tests/rules/` with `npm run test:rules`)
 
-### ✅ Milestone 3: Fantasy teams and rosters
+### ✅ Milestone 3: Fantasy teams and rosters (v0.3.0)
 Rules: 6 players (2 P + 4 B), unique ownership, offline draft entered by the admin (see [docs/rules.md](docs/rules.md)).
 - [x] Users create a fantasy team (name, unique 3-letter short name, optional slogan); one team per user, editable until opening day
 - [x] Admin draft page: enter each team's 6 picks (2 P + 4 B) from the offline draft, unique ownership enforced
@@ -150,3 +150,10 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+### Release history
+| Release | Milestone |
+|---------|-----------|
+| [v0.3.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.3.0) | Milestone 3: Fantasy teams and rosters |
+| [v0.2.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.2.0) | Milestone 2: Player pool |
+| [v0.1.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.1.0) | Milestone 1: Live and login |

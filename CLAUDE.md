@@ -2,6 +2,8 @@
 
 A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs/` for the data model and rules. The roadmap and progress live in `README.md`.
 
+**End goal: many leagues**, each with its own admin, plus a live draft. Today's code is single-league; the target design is in `docs/multi-league.md` (migration is Milestone 4).
+
 ## Stack
 - Angular (standalone components, signals where sensible), TypeScript, SCSS. Client-side only, no SSR.
 - Firebase JS SDK (modular, Auth + Firestore) wrapped in Angular services in `src/app/core/`, Firebase **Spark (free) plan**. Not AngularFire: it doesn't support our Angular/TypeScript versions yet.
@@ -17,11 +19,18 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Firebase web config in `src/environments/` is public by design and may be committed. Never commit service-account keys, `.env` files or admin credentials.
 - Keep reads low: precompute scores into Firestore so pages need few reads (free quota is 50k reads / 20k writes per day).
 
+## Multi-league (design for it now)
+- Real-world data is **global** and written by the platform admin: clubs, players, `meta/playerPool`, seasons, scoring, rounds, games, stats, player points.
+- Everything about a fantasy league (settings, teams, team codes, ownership, draft, scores, standings) belongs **per league**, under `leagues/{leagueId}/...`. New league collections go there from the start.
+- Don't add new global singletons for league state. Services take ids (a `leagueId` from Milestone 4); keep pure logic free of Firestore paths (like `src/app/core/roster.ts`).
+- The free quota is shared by all leagues: league pages read summary docs (1 read), not one doc per team or player.
+- Rules enforce what users can do in a league (members, league admins, platform admins); don't rely on page checks when users act concurrently (e.g. the live draft).
+
 ## Domain rules (summary, details in docs/)
 - Stats are entered manually on an admin page, per game. Rounds group games (about a week) and are assigned manually by the admin, not derived from dates.
 - Keep raw stats separate from calculated points so scoring can be recomputed.
 - "Publish round" is a full recompute for that round (never incremental), so corrections cannot double-count.
-- Rosters are locked from opening day. There is one transfer window mid-season. Rosters are versioned (`rosterV1`, `rosterV2`) and `transferRound` decides which applies.
+- Rosters (draft picks and roles) lock by the `rosterLock` setting, by default at opening day. There is one transfer window mid-season, run by the owners (pre-window reservations, then free swaps); `ownership/{playerId}` enforces one team per player in the rules. Rosters are versioned (`rosterV1`, `rosterV2`) and `transferRound` decides which applies.
 - Show games played (G) next to points wherever points are shown.
 
 ## Git workflow
@@ -31,13 +40,13 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Merging a PR into `production` creates a GitHub Release with a new `vX.Y.Z` tag and deploys the live site (`.github/workflows/release.yml`).
 - Branch prefix sets the changelog group (auto-labelled): `feature/` → Features, `fix/` → Fixes, `docs/` → Documentation, `chore/` or `ci/` → Maintenance.
 - Release PRs (`main` → `production`) use `.github/PULL_REQUEST_TEMPLATE/release.md`. Its "Release notes" section tops the GitHub Release. Major releases must have thorough Highlights (enforced by the required `release-notes` check); minor releases should summarize what's new.
-- When a roadmap item is done, tick it in the README roadmap in the same PR.
+- When a roadmap item is done, tick it in the README roadmap in the same PR. When a milestone is released, add its version to its heading (e.g. "(v0.3.0)") and to "Release history" in the README.
 - Version bump comes from the PR label: `release:major`, `release:minor`, no label = patch. The version lives in git tags only; `package.json` is stamped at build time.
 - One feature branch per milestone or task, small commits with clear messages.
 - Before opening a PR, run `npx ng build` and make sure it passes.
 
 ## Conventions
 - Standalone components, lazy-loaded routes, typed Firestore models in `src/app/models/`.
-- Route guards for `/admin` and `/team`. Admin rights come from an `admins/{uid}` collection checked in security rules.
-- All UI strings go in `src/app/i18n/strings.ts` and are used with the `t` pipe (Swedish/English toggle planned in Milestone 5).
+- Route guards for `/admin`, `/team` and `/teams`. Admin rights come from an `admins/{uid}` collection checked in security rules (becomes `platformAdmins` plus per-league `adminUids` in Milestone 4).
+- All UI strings go in `src/app/i18n/strings.ts` and are used with the `t` pipe (Swedish/English toggle planned in Milestone 6).
 - Security rules live in `firestore.rules`, deployed manually with `npm run deploy:rules`.

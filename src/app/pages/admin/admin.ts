@@ -4,6 +4,9 @@ import { ImportDiff, ParsedImport, diffImport, parsePlayerCsv } from '../../core
 import { Club } from '../../models/club';
 import { Player } from '../../models/player';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { Draft } from './draft/draft';
+import { Season } from './season/season';
+import { Transfers } from './transfers/transfers';
 
 interface Preview {
   parsed: ParsedImport;
@@ -13,7 +16,7 @@ interface Preview {
 
 @Component({
   selector: 'app-admin',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Draft, Season, Transfers],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
 })

@@ -6,6 +6,7 @@
     }}</a>
     <a routerLink="/players" routerLinkActive="active">{{ 'nav.players' | t }}</a>
     @if (auth.isLoggedIn()) {
+      <a routerLink="/teams" routerLinkActive="active">{{ 'nav.teams' | t }}</a>
       <a routerLink="/team" routerLinkActive="active">{{ 'nav.team' | t }}</a>
     }
     @if (auth.isAdmin()) {

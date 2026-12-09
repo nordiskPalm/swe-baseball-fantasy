@@ -1,6 +1,8 @@
 # Game rules
 
-Items marked TODO are open decisions. Fill them in before Milestone 4.
+Items marked TODO are open decisions. Fill them in before Milestone 5.
+
+The scoring table is **shared by all leagues**. Roster lock, roster size, transfers and the draft type become **per-league settings** with Milestone 4 (see [multi-league.md](multi-league.md)); the values below are the defaults.
 
 ## Scoring (points-based)
 Per player per game. TODO: set the values.
@@ -23,7 +25,7 @@ Per player per game. TODO: set the values.
 | Save | TODO |
 
 ## Pilot season
-The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested.
+The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested. It runs as the `default` league.
 - The admin imports only that club's players.
 - Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (e.g. 24 players → 4 teams). The admin caps sign-ups accordingly.
 
@@ -35,25 +37,39 @@ The first season is a pilot with players from **one club only**, so the game sch
 - Postponed games: TODO (proposal: count in the round where they are actually played).
 
 ## Two-way players
-Most Swedish players both pitch and bat. A player has no fixed fantasy role: when picking a player for the roster, the user chooses whether that player counts for **pitching (P)** or **batting (B)**.
+Most Swedish players both pitch and bat. A player has no fixed fantasy role. The draft picks players only; afterwards the owner chooses on **My team** whether each player counts for **pitching (P)** or **batting (B)**.
 - Only the chosen role's stats score for that team. Pitching stats score with the pitching table above, everything else with the batting part.
 - A player can be on a roster in one role only (not both a pitcher and a batter slot on the same team).
 - Fielding positions on players are for display and filters only and never restrict picks.
-- Roles are locked from opening day. They can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
+- Roles are set by the owner until rosters lock (by default on opening day; see Rosters). If an owner never sets them, the admin sets them. After that they can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
 
 ## Rosters
+- Each user has one team with a name, a unique 3-letter short name (shown in standings) and an optional slogan. These can be edited until opening day.
 - 6 players: **2 pitchers (P) + 4 batters (B)**.
 - Unique ownership: a player belongs to at most one fantasy team.
-- Rosters are locked from opening day.
+- Rosters are locked from opening day by default. The admin can change this per league on the admin page: lock now, or keep rosters open all season (for custom leagues).
 
 ## Draft
 - Held before opening day, **offline** (in person or in a group chat). There is no in-app draft in v1.
 - The league decides the draft order (suggestion: random order, snake format).
-- The admin enters each team's 6 picks and their roles in the app.
+- The admin enters each team's 6 picks in the app. Picks have no role: the owner chooses roles on My team before rosters lock.
 
 ## Transfer window
-- One window in the middle of the season. TODO: dates and `transferRound`.
-- At most **2 transfers** per team. A transfer is one player out and one free (unowned) player in. Unused transfers do not carry over.
-- Free players are picked in **reverse order of the standings** when the window opens (last place picks first). The admin enters the picks. A player dropped by a team earlier in the order can be picked by a team later in the order.
-- Role changes in the window are free (see Two-way players).
+One window in the middle of the season, in two phases. The admin moves between them on the admin page (Transfer window) and sets the round the new rosters count from (`transferRound`, under Season settings). Earlier rounds are scored with the draft rosters.
+
+**1. Pre-window (reservations)**
+- Teams take turns in **reverse order of the standings** (last place first; ties by name). On its turn a team reserves **1 free agent**, or skips.
+- The app enforces the turn. The admin can skip a team that doesn't respond.
+- A reservation is final for the team. Only the reserving team can pick up the player once the window opens.
+
+**2. Transfer window (open)**
+- Owners make their own transfers on My team. A transfer is one player out and one free agent (or their own reserved player) in. **There is no limit** on transfers.
+- First come, first served. A dropped player is a free agent at once, and any team can pick them up.
+- Role changes are free (see Two-way players). The roster must be 2 P + 4 B after each save.
+- The admin can remove a reservation that was never picked up. The player then becomes a free agent for everyone.
+- When the admin closes the window, the rosters after transfers are final.
+
+**Other**
 - Anyone who does not transfer keeps `rosterV1` for the whole season.
+- Once a team's transfers are saved, its draft roster and roles are final.
+- Trades between teams are planned for v2.

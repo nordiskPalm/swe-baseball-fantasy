@@ -1,0 +1,64 @@
+<section class="card">
+  <h2>{{ 'admin.season.title' | t }}</h2>
+
+  <fieldset [disabled]="busy() || !teams.seasonLoaded()">
+    <legend>{{ 'admin.season.lock' | t }}</legend>
+    @for (o of lockOptions; track o.value) {
+      <label class="option">
+        <input
+          type="radio"
+          name="rosterLock"
+          [value]="o.value"
+          [checked]="teams.rosterLock() === o.value"
+          (change)="chooseLock(o.value)"
+        />
+        <span>
+          <strong>{{ o.label | t }}</strong>
+          <span class="muted">{{ o.help | t }}</span>
+        </span>
+      </label>
+    }
+  </fieldset>
+
+  <p class="muted">
+    @if (teams.openingDay(); as day) {
+      {{ 'admin.season.openingDay' | t }} {{ day | date: 'longDate' }}.
+    } @else {
+      {{ 'admin.season.noOpeningDay' | t }}
+    }
+    <strong>
+      {{ (teams.rostersEditable() ? 'admin.season.nowOpen' : 'admin.season.nowLocked') | t }}
+    </strong>
+  </p>
+
+  <form class="round" (submit)="saveRound($event)">
+    <label>
+      {{ 'admin.season.round' | t }}
+      <span class="muted">{{ 'admin.season.roundHelp' | t }}</span>
+      <input
+        type="number"
+        min="1"
+        step="1"
+        inputmode="numeric"
+        [value]="round()"
+        [disabled]="busy() || !teams.seasonLoaded()"
+        [attr.aria-invalid]="!roundValid()"
+        (input)="round.set(value($event))"
+      />
+    </label>
+    <button
+      type="submit"
+      class="btn"
+      [disabled]="busy() || !teams.seasonLoaded() || !roundValid() || !roundChanged()"
+    >
+      {{ 'admin.season.saveRound' | t }}
+    </button>
+  </form>
+  @if (!roundValid()) {
+    <p class="error">{{ 'admin.season.roundInvalid' | t }}</p>
+  }
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  }
+</section>

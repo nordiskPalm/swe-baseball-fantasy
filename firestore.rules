@@ -49,6 +49,299 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Season settings (opening day, transfer window). Public read, admin-only writes.
+    // rosterLock, if set, is one of the modes `rostersOpen()` understands.
+    // transferPhase ('closed' | 'reservations' | 'open') and transferRound (int >= 1 or
+    // null) likewise.
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && (!('rosterLock' in request.resource.data)
+          || request.resource.data.rosterLock in ['auto', 'locked', 'open'])
+        && (!('transferPhase' in request.resource.data)
+          || request.resource.data.transferPhase in ['closed', 'reservations', 'open'])
+        && (!('transferRound' in request.resource.data)
+          || request.resource.data.transferRound == null
+          || (request.resource.data.transferRound is int && request.resource.data.transferRound >= 1));
+    }
+
+    // Fantasy teams: the doc id is the owner's uid, so each user has at most one team.
+    // Users set name, shortName and slogan before opening day, and the roles of their
+    // drafted players while rosters are open (see rostersOpen). The admin writes rosterV1
+    // (draft); owners write rosterV2 in the transfer window; points come in a later milestone.
+    function teamPath(uid) {
+      return /databases/$(database)/documents/fantasyTeams/$(uid);
+    }
+
+    function codePath(code) {
+      return /databases/$(database)/documents/teamCodes/$(code);
+    }
+
+    function validTeamInfo(d) {
+      return d.name is string && d.name.size() >= 1 && d.name.size() <= 40
+        && d.name == d.name.trim()
+        && d.shortName is string && d.shortName.matches('^[A-ZÅÄÖ]{3}$')
+        && d.slogan is string && d.slogan.size() <= 80
+        && d.slogan == d.slogan.trim();
+    }
+
+    function beforeOpeningDay() {
+      let season = /databases/$(database)/documents/config/season;
+      return !exists(season)
+        || !('openingDay' in get(season).data)
+        || request.time < get(season).data.openingDay;
+    }
+
+    // Draft picks and roles: config/season.rosterLock is 'open' (always), 'locked'
+    // (never) or 'auto' / unset (until opening day). Team details always follow opening day.
+    function rostersOpen() {
+      let season = /databases/$(database)/documents/config/season;
+      let lock = exists(season) ? get(season).data.get('rosterLock', 'auto') : 'auto';
+      return lock == 'open' || (lock != 'locked' && beforeOpeningDay());
+    }
+
+    // Transfer window phases, set by the admin: 'closed' (default), 'reservations' (the
+    // pre-window: teams reserve 1 free agent each, in turn) and 'open' (owners transfer).
+    function transferPhase() {
+      let season = /databases/$(database)/documents/config/season;
+      return exists(season) ? get(season).data.get('transferPhase', 'closed') : 'closed';
+    }
+
+    // The team's short name must be reserved by this user in the same batch.
+    function ownsCodeAfter(code, uid) {
+      return existsAfter(codePath(code)) && getAfter(codePath(code)).data.uid == uid;
+    }
+
+    // Rosters: 6 entries { playerId, role } in draft order. The admin drafts the players,
+    // the owner sets the roles (2 P + 4 B) until opening day. role null = not set yet.
+    // Unique ownership across teams is checked by the admin page, since rules cannot
+    // query other teams.
+    function validEntry(e) {
+      return e is map && e.keys().hasOnly(['playerId', 'role'])
+        && e.playerId is string && e.playerId.size() > 0
+        && (e.role == null || e.role == 'P' || e.role == 'B');
+    }
+
+    function rosterIds(r) {
+      return [r[0].playerId, r[1].playerId, r[2].playerId,
+              r[3].playerId, r[4].playerId, r[5].playerId];
+    }
+
+    function rosterRoles(r) {
+      return [r[0].role, r[1].role, r[2].role, r[3].role, r[4].role, r[5].role];
+    }
+
+    function validRoster(r) {
+      return r is list && r.size() == 6
+        && validEntry(r[0]) && validEntry(r[1]) && validEntry(r[2])
+        && validEntry(r[3]) && validEntry(r[4]) && validEntry(r[5])
+        && rosterIds(r).toSet().size() == 6
+        && rosterRoles(r).removeAll(['B', null]).size() <= 2
+        && rosterRoles(r).removeAll(['P', null]).size() <= 4;
+    }
+
+    function rolesComplete(r) {
+      return r is list && r.size() == 6
+        && rosterRoles(r).hasOnly(['P', 'B'])
+        && rosterRoles(r).removeAll(['B']).size() == 2;
+    }
+
+    // Same players in the same order: only roles may differ.
+    function samePlayers(a, b) {
+      return a is list && b is list && rosterIds(a) == rosterIds(b);
+    }
+
+    // Players in the transfer roster who were not drafted. Role changes don't count.
+    function transfersIn(v1, v2) {
+      return rosterIds(v2).toSet().difference(rosterIds(v1).toSet()).size();
+    }
+
+    function ownershipPath(playerId) {
+      return /databases/$(database)/documents/ownership/$(playerId);
+    }
+
+    function reservationsPath() {
+      return /databases/$(database)/documents/config/reservations;
+    }
+
+    // The player is on the signed-in user's roster in /ownership after this batch.
+    // (getAfter of a missing doc is an error, which denies.) Kept small: rules may
+    // evaluate at most 1000 expressions per request, batch included.
+    function ownsAfter(playerId) {
+      return getAfter(ownershipPath(playerId)).data == { 'uid': request.auth.uid, 'reserved': false };
+    }
+
+    function ownsAllAfter(r) {
+      return ownsAfter(r[0].playerId) && ownsAfter(r[1].playerId) && ownsAfter(r[2].playerId)
+        && ownsAfter(r[3].playerId) && ownsAfter(r[4].playerId) && ownsAfter(r[5].playerId);
+    }
+
+    // A transfer roster: 6 distinct players with 2 P + 4 B. Each player must also be
+    // owned (ownsAllAfter), so the ids are real. Cheaper than validRoster.
+    function transferRoster(r) {
+      return r is list && rolesComplete(r) && rosterIds(r).toSet().size() == 6;
+    }
+
+    function reservedByMeAfter(playerId) {
+      return existsAfter(ownershipPath(playerId))
+        && getAfter(ownershipPath(playerId)).data == { 'uid': request.auth.uid, 'reserved': true };
+    }
+
+    // Pre-window turn order: config/reservations = { order: [uid], turn }.
+    function myTurn() {
+      let r = get(reservationsPath()).data;
+      return r.turn < r.order.size() && r.order[r.turn] == request.auth.uid;
+    }
+
+    function turnAdvancedAfter() {
+      return getAfter(reservationsPath()).data.turn == get(reservationsPath()).data.turn + 1;
+    }
+
+    function activePlayer(playerId) {
+      let p = /databases/$(database)/documents/players/$(playerId);
+      return exists(p) && get(p).data.active == true;
+    }
+
+    // The player is on the signed-in user's rosterV2 after this batch.
+    function onMyRosterAfter(playerId) {
+      let team = getAfter(teamPath(request.auth.uid)).data;
+      return team.get('rosterV2', null) != null && rosterIds(team.rosterV2).hasAny([playerId]);
+    }
+
+    function onlyRosterV1Changes() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rosterV1']);
+    }
+
+    match /fantasyTeams/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'shortName', 'slogan',
+          'createdAt', 'rosterV1', 'rosterV2', 'transfersUsed', 'seasonPoints'])
+        && request.resource.data.ownerUid == uid
+        && validTeamInfo(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.rosterV1 == null
+        && request.resource.data.rosterV2 == null
+        && request.resource.data.transfersUsed == 0
+        && request.resource.data.seasonPoints == 0
+        && ownsCodeAfter(request.resource.data.shortName, uid);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'shortName', 'slogan'])
+        && validTeamInfo(request.resource.data)
+        && beforeOpeningDay()
+        && ownsCodeAfter(request.resource.data.shortName, uid);
+      // The owner chooses roles for the drafted players, while rosters are open.
+      allow update: if signedIn() && request.auth.uid == uid
+        && onlyRosterV1Changes()
+        && validRoster(resource.data.rosterV1)
+        && samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
+        && rolesComplete(request.resource.data.rosterV1)
+        && resource.data.get('rosterV2', null) == null
+        && rostersOpen();
+      // The admin enters the draft picks while rosters are open. When locked, only roles
+      // that an owner never set, and only all at once. Once transfers are saved the drafted
+      // players are final, so transfersUsed stays right.
+      allow update: if isAdmin()
+        && onlyRosterV1Changes()
+        && validRoster(request.resource.data.rosterV1)
+        && (resource.data.get('rosterV2', null) == null
+          || samePlayers(request.resource.data.rosterV1, resource.data.rosterV1))
+        && (rostersOpen()
+          || (samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
+            && !rolesComplete(resource.data.rosterV1)
+            && rolesComplete(request.resource.data.rosterV1)));
+      // Pre-window: on their turn, the owner reserves 1 free agent (see /ownership). Final.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reservation'])
+        && resource.data.get('reservation', null) == null
+        && request.resource.data.reservation is string
+        && transferPhase() == 'reservations'
+        && reservedByMeAfter(request.resource.data.reservation);
+      // Transfer window: the owner swaps players freely (no limit) and changes roles.
+      // Every player on rosterV2 must be theirs in /ownership after the batch, so no two
+      // teams can have the same player. A claimed reservation is cleared.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['rosterV2', 'transfersUsed', 'reservation'])
+        && transferPhase() == 'open'
+        && transferRoster(request.resource.data.rosterV2)
+        && request.resource.data.transfersUsed
+          == transfersIn(resource.data.rosterV1, request.resource.data.rosterV2)
+        && ownsAllAfter(request.resource.data.rosterV2)
+        && (request.resource.data.get('reservation', null) == resource.data.get('reservation', null)
+          || (request.resource.data.reservation == null
+            && ownsAfter(resource.data.reservation)));
+      // The admin removes a reservation that was never picked up.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reservation'])
+        && request.resource.data.reservation == null;
+      allow delete: if false;
+    }
+
+    // ownership/{playerId} = { uid, reserved }: the player is on uid's roster (reserved
+    // false) or reserved by uid in the pre-window (true). No doc = free agent. A doc can be
+    // created only once, so two teams never get the same player. The admin syncs it from
+    // the rosters when the pre-window starts and when the window opens.
+    match /ownership/{playerId} {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && (request.resource == null
+          || (request.resource.data.keys().hasOnly(['uid', 'reserved'])
+            && request.resource.data.uid is string
+            && request.resource.data.reserved is bool));
+      // Pre-window: reserve on your turn, advancing the turn and setting the team's
+      // reservation in the same batch.
+      allow create: if signedIn()
+        && request.resource.data == { 'uid': request.auth.uid, 'reserved': true }
+        && transferPhase() == 'reservations'
+        && myTurn()
+        && turnAdvancedAfter()
+        && getAfter(teamPath(request.auth.uid)).data.get('reservation', null) == playerId
+        && activePlayer(playerId);
+      // Window open: pick up a free agent onto your rosterV2.
+      allow create: if signedIn()
+        && request.resource.data == { 'uid': request.auth.uid, 'reserved': false }
+        && transferPhase() == 'open'
+        && activePlayer(playerId)
+        && onMyRosterAfter(playerId);
+      // Window open: pick up the player you reserved.
+      allow update: if signedIn()
+        && resource.data == { 'uid': request.auth.uid, 'reserved': true }
+        && request.resource.data == { 'uid': request.auth.uid, 'reserved': false }
+        && transferPhase() == 'open'
+        && onMyRosterAfter(playerId);
+      // Window open: drop a player from your roster; they are a free agent at once.
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.reserved == false
+        && transferPhase() == 'open'
+        && !onMyRosterAfter(playerId);
+    }
+
+    // Pre-window turn: the team whose turn it is moves it on by one, alone (skip) or in
+    // the batch that reserves a player. The admin writes the order (config/{docId} above).
+    match /config/reservations {
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turn'])
+        && request.resource.data.turn == resource.data.turn + 1
+        && transferPhase() == 'reservations'
+        && myTurn();
+    }
+
+    // teamCodes/{CODE} = { uid }: reserves a short name. A doc can only be created once,
+    // so two teams can never hold the same code. Released when the owner changes code.
+    match /teamCodes/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(teamPath(request.auth.uid)).data.shortName == code;
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && getAfter(teamPath(request.auth.uid)).data.shortName != code;
+      allow update: if false;
+    }
+
     // Users may only check their own admin flag. Nobody writes from the client.
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

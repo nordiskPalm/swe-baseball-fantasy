@@ -1,0 +1,26 @@
+<label>
+  {{ label() }}
+  <input
+    type="search"
+    [placeholder]="'players.search' | t"
+    [value]="search()"
+    (input)="search.set(value($event))"
+  />
+</label>
+<ul class="matches">
+  @for (p of matches(); track p.id) {
+    @let owner = owners().get(p.id);
+    <li>
+      <button type="button" class="match" [disabled]="!!owner" (click)="pick(p.id)">
+        <span>{{ p.name }}</span>
+        <span class="muted">{{ clubNames().get(p.clubId) ?? p.clubId }}</span>
+        <span class="muted">{{ p.positions.join(' / ') }}</span>
+        @if (owner) {
+          <span class="owner" [title]="owner.name">{{ owner.shortName }}</span>
+        }
+      </button>
+    </li>
+  } @empty {
+    <li class="muted">{{ 'players.noMatch' | t }}</li>
+  }
+</ul>

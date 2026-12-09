@@ -1,5 +1,5 @@
 import { Player } from '../models/player';
-import { filterPlayers, positionsIn } from './player-filter';
+import { filterPlayers, positionsIn, sortPlayers } from './player-filter';
 
 const p = (name: string, clubId: string, positions: string[], active = true): Player => ({
   id: name,
@@ -49,5 +49,67 @@ describe('positionsIn', () => {
       'SS',
       'ZZ',
     ]);
+  });
+});
+
+describe('filterPlayers by owner', () => {
+  const owners = new Map([
+    ['Anna Andersson', { id: 't1', shortName: 'HAW' }],
+    ['Greta Grön', { id: 't2', shortName: 'FAL' }],
+  ]);
+  const names = (owner: string) =>
+    filterPlayers(players, { ...all, owner }, owners).map((x) => x.name);
+
+  it('filters free agents, owned players or one team', () => {
+    expect(names('free')).toEqual(['Dana Öhman']);
+    expect(names('owned')).toEqual(['Anna Andersson', 'Greta Grön']);
+    expect(names('t2')).toEqual(['Greta Grön']);
+    expect(names('')).toHaveLength(3);
+  });
+
+  it('ignores the owner filter when teams are not known', () => {
+    expect(filterPlayers(players, { ...all, owner: 'free' })).toHaveLength(3);
+  });
+});
+
+describe('sortPlayers', () => {
+  const list = [
+    { ...p('Örjan Ek', 'fik', ['SS']), jersey: 7 },
+    { ...p('Anna Andersson', 'exe', ['P', 'SS']), jersey: 12 },
+    { ...p('Bo Berg', 'exe', []), jersey: null },
+    { ...p('Ärla Al', 'fik', ['C']), jersey: 3 },
+  ];
+  const clubNames = new Map([
+    ['exe', 'EXE'],
+    ['fik', 'FIK'],
+  ]);
+  const owners = new Map([
+    ['Bo Berg', { id: 't2', shortName: 'FAL' }],
+    ['Örjan Ek', { id: 't1', shortName: 'HAW' }],
+  ]);
+  const sorted = (key: Parameters<typeof sortPlayers>[1]['key'], dir: 'asc' | 'desc' = 'asc') =>
+    sortPlayers(list, { key, dir }, { clubNames, owners }).map((x) => x.name);
+
+  it('sorts names with Swedish letters after Z, both ways', () => {
+    expect(sorted('name')).toEqual(['Anna Andersson', 'Bo Berg', 'Ärla Al', 'Örjan Ek']);
+    expect(sorted('name', 'desc')).toEqual(['Örjan Ek', 'Ärla Al', 'Bo Berg', 'Anna Andersson']);
+  });
+
+  it('sorts jerseys as numbers, with no jersey last both ways', () => {
+    expect(sorted('jersey')).toEqual(['Ärla Al', 'Örjan Ek', 'Anna Andersson', 'Bo Berg']);
+    expect(sorted('jersey', 'desc')).toEqual(['Anna Andersson', 'Örjan Ek', 'Ärla Al', 'Bo Berg']);
+  });
+
+  it('sorts clubs by short name, then by name', () => {
+    expect(sorted('club')).toEqual(['Anna Andersson', 'Bo Berg', 'Ärla Al', 'Örjan Ek']);
+  });
+
+  it('sorts positions in baseball order by the first position', () => {
+    expect(sorted('positions')).toEqual(['Anna Andersson', 'Ärla Al', 'Örjan Ek', 'Bo Berg']);
+  });
+
+  it('sorts by fantasy team, with free agents last', () => {
+    expect(sorted('team')).toEqual(['Bo Berg', 'Örjan Ek', 'Anna Andersson', 'Ärla Al']);
+    expect(sorted('team', 'desc')).toEqual(['Örjan Ek', 'Bo Berg', 'Anna Andersson', 'Ärla Al']);
   });
 });

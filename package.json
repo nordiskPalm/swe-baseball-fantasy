@@ -8,7 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "deploy:rules": "npx -y firebase-tools@latest deploy --only firestore:rules",
-    "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-swe-baseball-fantasy \"vitest run --config vitest.rules.config.ts\""
+    "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-swe-baseball-fantasy \"vitest run --config vitest.rules.config.mts\""
   },
   "private": true,
   "packageManager": "npm@11.20.0",

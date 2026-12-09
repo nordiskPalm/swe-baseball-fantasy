@@ -37,6 +37,20 @@
         <option [value]="pos">{{ pos }}</option>
       }
     </select>
+    @if (teams(); as teams) {
+      <select
+        [attr.aria-label]="'players.owner' | t"
+        [value]="owner()"
+        (change)="owner.set(value($event))"
+      >
+        <option value="">{{ 'players.ownerAll' | t }}</option>
+        <option value="free">{{ 'players.ownerFree' | t }}</option>
+        <option value="owned">{{ 'players.ownerOwned' | t }}</option>
+        @for (team of teams; track team.id) {
+          <option [value]="team.id">{{ team.shortName }} – {{ team.name }}</option>
+        }
+      </select>
+    }
     <label class="check">
       <input
         type="checkbox"
@@ -47,12 +61,47 @@
     </label>
   </div>
 
+  @if (!auth.isLoggedIn() && auth.user() !== undefined) {
+    <p class="muted hint">
+      <a class="link" routerLink="/login">{{ 'nav.login' | t }}</a>
+      {{ 'players.loginForTeams' | t }}
+    </p>
+  } @else if (teamsError()) {
+    <p class="error hint">
+      {{ 'players.teamsError' | t }}
+      <button type="button" class="link" (click)="loadTeams()">{{ 'players.retry' | t }}</button>
+    </p>
+  }
+
   <p class="muted count" aria-live="polite">{{ players().length }} {{ 'players.count' | t }}</p>
 
   @if (players().length === 0) {
     <p class="muted">{{ 'players.noMatch' | t }}</p>
   } @else {
-    <ul class="list">
+    <div
+      class="sort"
+      [class.with-team]="!!teams()"
+      role="group"
+      [attr.aria-label]="'players.sortBy' | t"
+    >
+      <span class="sort-label muted">{{ 'players.sortBy' | t }}</span>
+      @for (col of columns(); track col.key) {
+        <button
+          type="button"
+          class="sort-btn col-{{ col.key }}"
+          [class.on]="sort().key === col.key"
+          [attr.aria-pressed]="sort().key === col.key"
+          [attr.aria-label]="(col.label | t) + ' ' + (ariaSort(col.key) | t)"
+          (click)="sortBy(col.key)"
+        >
+          {{ col.label | t }}
+          <span aria-hidden="true">{{
+            sort().key === col.key ? (sort().dir === 'asc' ? '▲' : '▼') : ''
+          }}</span>
+        </button>
+      }
+    </div>
+    <ul class="list" [class.with-team]="!!teams()">
       @for (p of players(); track p.id) {
         <li class="row" [class.inactive]="!p.active">
           <span class="jersey" [attr.aria-label]="'players.jersey' | t">{{ p.jersey ?? '–' }}</span>
@@ -64,6 +113,18 @@
           </span>
           <span class="club">{{ clubNames().get(p.clubId) ?? p.clubId }}</span>
           <span class="positions">{{ p.positions.join(' / ') }}</span>
+          @if (owners(); as owners) {
+            @let team = owners.get(p.id);
+            <span class="team">
+              @if (team) {
+                <a class="link" [routerLink]="['/teams', team.id]" [title]="team.name">{{
+                  team.shortName
+                }}</a>
+              } @else {
+                <span class="muted">{{ 'players.freeAgent' | t }}</span>
+              }
+            </span>
+          }
         </li>
       }
     </ul>

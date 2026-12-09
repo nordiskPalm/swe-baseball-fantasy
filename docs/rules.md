@@ -55,8 +55,9 @@ Most Swedish players both pitch and bat. A player has no fixed fantasy role. The
 - The admin enters each team's 6 picks in the app. Picks have no role: the owner chooses roles on My team before rosters lock.
 
 ## Transfer window
-- One window in the middle of the season. TODO: dates and `transferRound`.
+- One window in the middle of the season. The admin opens and closes it on the admin page (Season settings) and sets the round the new rosters count from (`transferRound`). Earlier rounds are scored with the draft rosters.
 - At most **2 transfers** per team. A transfer is one player out and one free (unowned) player in. Unused transfers do not carry over.
 - Free players are picked in **reverse order of the standings** when the window opens (last place picks first). The admin enters the picks. A player dropped by a team earlier in the order can be picked by a team later in the order.
 - Role changes in the window are free (see Two-way players).
 - Anyone who does not transfer keeps `rosterV1` for the whole season.
+- Once a team's transfers are saved, its draft roster and roles are final.

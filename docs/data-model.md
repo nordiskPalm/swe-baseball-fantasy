@@ -7,7 +7,7 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 ## Collections
 - `admins/{uid}` **(→ `platformAdmins` + per-league `adminUids`)**: existence means admin. Checked by security rules.
 - `config/scoring` **(global)**: point value per stat, optional `gamesCapPerRound` (null = off).
-- `config/season` **(→ split: `seasons/{year}` global, settings per league)**: `season`, `openingDay` (Timestamp; team details lock from then, unset = open), `rosterLock` (`auto` = draft picks and roles lock at `openingDay`, the default when unset; `locked`; `open` = never locked; set on the admin page), `rosterSize` (6), `pitcherSlots` (2), `batterSlots` (4), `transferWindowOpensAt`, `transferWindowClosesAt`, `transferRound`, `maxTransfers` (2).
+- `config/season` **(→ split: `seasons/{year}` global, settings per league)**: `season`, `openingDay` (Timestamp; team details lock from then, unset = open), `rosterLock` (`auto` = draft picks and roles lock at `openingDay`, the default when unset; `locked`; `open` = never locked; set on the admin page), `rosterSize` (6), `pitcherSlots` (2), `batterSlots` (4), `transferWindow` (`closed` = the default when unset, or `open`; set on the admin page), `transferRound` (int from 1 or null: `rosterV2` counts from this round; set on the admin page), `maxTransfers` (2, a constant in the code for now).
 - `clubs/{clubId}` **(global)**: name, shortName.
 - `clubs/{clubId}` and `players/{playerId}` use stable IDs derived from the data (`clubId` = slug of the short name, `playerId` = `{clubId}-{slug of name}`), so re-importing updates instead of duplicating.
 - `players/{playerId}` **(global)**: name, clubId, `positions` (list such as `["P", "SS"]`, display and filters only), jersey (number or null), active. Players are never deleted, only set inactive.
@@ -40,11 +40,13 @@ Use batched writes (max 500 per batch). Re-running Publish must give the same re
 - The admin enters the draft (`rosterV1`, players only) while rosters are open. A re-draft keeps the roles of players who stay; new players get `null`.
 - The owner then sets the roles of their own `rosterV1` while rosters are open: same players in the same order, exactly 2 `P` and 4 `B`.
 - While rosters are locked the admin can set roles only for a team whose roles are not complete (same players, complete roles). Nothing else changes `rosterV1` then.
-- Transfers and role changes in the window (`rosterV2`) are written by the admin.
-- `rosterV2` is the full roster after the window: copy `rosterV1`, swap up to `maxTransfers` players, and change roles freely.
+- Transfers and role changes in the window (`rosterV2`) are written by the admin, only while `transferWindow` is `open` and the team's `rosterV1` roles are complete.
+- `rosterV2` is the full roster after the window: copy `rosterV1`, swap up to `maxTransfers` players (the new player takes the dropped player's slot and role), and change roles freely. Roles must be complete. `null` = no transfers; a roster identical to `rosterV1` is saved as `null`.
+- `transfersUsed` is written with `rosterV2`, and the rules check that it equals the number of players in `rosterV2` who are not in `rosterV1`.
+- Once `rosterV2` is set, the players and roles of `rosterV1` are final.
 - Past rounds never change, because they use the roster snapshot stored in `roundScores`.
 
 ## Security rules principles
 - Everyone can read clubs, players and `meta/playerPool` (also logged out). Everyone signed in can read rounds, games, fantasy teams and scores.
 - Only admins write clubs, players, rounds, games, stats, points and config.
-- Users can create one fantasy team (doc id and `ownerUid` = their uid) and change only its name, short name and slogan, until `config/season.openingDay`. Signed-in users read all teams and team codes. Owners may only change the roles in their `rosterV1` (while rosters are open). Only admins write the players of `rosterV1`, and `rosterV2` and `transfersUsed`.
+- Users can create one fantasy team (doc id and `ownerUid` = their uid) and change only its name, short name and slogan, until `config/season.openingDay`. Signed-in users read all teams and team codes. Owners may only change the roles in their `rosterV1` (while rosters are open). Only admins write the players of `rosterV1`, and `rosterV2` and `transfersUsed` (only while the transfer window is open).

@@ -8,6 +8,9 @@
       <span class="name">
         {{ p?.name ?? e.playerId }}
         <span class="muted">{{ p ? (clubNames().get(p.clubId) ?? p.clubId) : '' }}</span>
+        @if (incoming().has(e.playerId)) {
+          <span class="tag">{{ 'team.roster.in' | t }}</span>
+        }
         @if (p?.positions?.length) {
           <span class="muted positions">{{ p!.positions.join(' / ') }}</span>
         }
@@ -29,3 +32,11 @@
     </li>
   }
 </ul>
+@if (outgoing().length) {
+  <p class="muted out">
+    {{ 'team.roster.out' | t }}:
+    @for (id of outgoing(); track id; let last = $last) {
+      {{ players().get(id)?.name ?? id }}{{ last ? '' : ', ' }}
+    }
+  </p>
+}

@@ -1,6 +1,22 @@
-<h2>{{ 'team.rosterTitle' | t }}</h2>
+@if (transfers(); as v2) {
+  <h2>
+    {{ 'team.roster.afterTransfers' | t }}
+    @if (transferRound(); as round) {
+      <span class="muted round">({{ 'team.roster.fromRound' | t }} {{ round }})</span>
+    }
+  </h2>
+  <app-roster-list [roster]="v2" [previous]="saved()" />
+  <details>
+    <summary>{{ 'team.roster.draftRoster' | t }}</summary>
+    <app-roster-list [roster]="saved() ?? []" />
+  </details>
+} @else {
+  <h2>{{ 'team.rosterTitle' | t }}</h2>
+}
 
-@if (roster(); as roster) {
+@if (transfers()) {
+  <!-- The draft roster is shown above; its roles are final. -->
+} @else if (roster(); as roster) {
   @if (editable()) {
     <p class="muted">
       {{ 'team.roster.help' | t }}

@@ -124,15 +124,69 @@ export function rosterStatus(roster: RosterEntry[] | null): RosterStatus {
   return rolesComplete(roster) ? 'complete' : 'rolesMissing';
 }
 
+/** Unsaved transfer rosters per team id; null = reset to the draft roster. */
+export type TransferDrafts = Record<string, RosterEntry[] | null>;
+
 /**
- * Player id → the team that has them now: each team's current roster (`rosterV2` once
- * set, else `rosterV1`). Unlike `ownedPlayers`, a player dropped in the transfer window
- * counts as a free agent.
+ * Player id → the team that has them now: each team's current roster (an unsaved transfer
+ * draft, else `rosterV2` once set, else `rosterV1`). Unlike `ownedPlayers`, a player
+ * dropped in the transfer window counts as a free agent. `exceptTeamId` leaves out the
+ * team being checked.
  */
-export function currentOwners(teams: TeamWithId[]): Map<string, TeamWithId> {
+export function currentOwners(
+  teams: TeamWithId[],
+  drafts: TransferDrafts = {},
+  exceptTeamId?: string,
+): Map<string, TeamWithId> {
   const owners = new Map<string, TeamWithId>();
   for (const team of teams) {
-    for (const entry of team.rosterV2 ?? team.rosterV1 ?? []) owners.set(entry.playerId, team);
+    if (team.id === exceptTeamId) continue;
+    for (const entry of currentRoster(team, drafts) ?? []) owners.set(entry.playerId, team);
   }
   return owners;
+}
+
+/** The roster that counts now: an unsaved transfer draft, else `rosterV2 ?? rosterV1`. */
+export function currentRoster(team: TeamWithId, drafts: TransferDrafts = {}): RosterEntry[] | null {
+  if (team.id in drafts) return drafts[team.id] ?? team.rosterV1;
+  return team.rosterV2 ?? team.rosterV1;
+}
+
+/** At most 2 players in, 2 out per team in the transfer window. Per league from Milestone 4. */
+export const MAX_TRANSFERS = 2;
+
+/** Players in `v2` who were not in `v1`. Role changes don't count. Same as the rules. */
+export function countTransfers(v1: RosterEntry[] | null, v2: RosterEntry[] | null): number {
+  if (!v2) return 0;
+  const before = new Set((v1 ?? []).map((e) => e.playerId));
+  return new Set(v2.map((e) => e.playerId).filter((id) => !before.has(id))).size;
+}
+
+/** The incoming player takes the dropped player's slot and role. */
+export function swapPlayer(roster: RosterEntry[], outId: string, inId: string): RosterEntry[] {
+  return roster.map((e) => (e.playerId === outId ? { ...e, playerId: inId } : e));
+}
+
+/**
+ * Errors for a transfer roster, empty if it can be saved. `owned` comes from
+ * `currentOwners` without the team being edited.
+ */
+export function validateTransfers(
+  v1: RosterEntry[] | null,
+  v2: RosterEntry[],
+  players: Map<string, Player>,
+  owned: Map<string, unknown>,
+): StringKey[] {
+  const errors = new Set<StringKey>();
+  const before = new Set((v1 ?? []).map((e) => e.playerId));
+  const ids = v2.map((e) => e.playerId);
+  const incoming = ids.filter((id) => !before.has(id));
+  if (new Set(ids).size !== ids.length) errors.add('admin.transfers.error.duplicate');
+  if (countTransfers(v1, v2) > MAX_TRANSFERS) errors.add('admin.transfers.error.tooMany');
+  if (!rolesComplete(v2)) errors.add('admin.transfers.error.roles');
+  if (incoming.some((id) => !players.get(id)?.active)) {
+    errors.add('admin.transfers.error.inactive');
+  }
+  if (incoming.some((id) => owned.has(id))) errors.add('admin.transfers.error.taken');
+  return [...errors];
 }

@@ -51,17 +51,23 @@ service cloud.firestore {
 
     // Season settings (opening day, transfer window). Public read, admin-only writes.
     // rosterLock, if set, is one of the modes `rostersOpen()` understands.
+    // transferWindow ('closed' | 'open') and transferRound (int >= 1 or null) likewise.
     match /config/{docId} {
       allow read: if true;
       allow write: if isAdmin()
         && (!('rosterLock' in request.resource.data)
-          || request.resource.data.rosterLock in ['auto', 'locked', 'open']);
+          || request.resource.data.rosterLock in ['auto', 'locked', 'open'])
+        && (!('transferWindow' in request.resource.data)
+          || request.resource.data.transferWindow in ['closed', 'open'])
+        && (!('transferRound' in request.resource.data)
+          || request.resource.data.transferRound == null
+          || (request.resource.data.transferRound is int && request.resource.data.transferRound >= 1));
     }
 
     // Fantasy teams: the doc id is the owner's uid, so each user has at most one team.
     // Users set name, shortName and slogan before opening day, and the roles of their
     // drafted players while rosters are open (see rostersOpen). The admin writes rosterV1
-    // (draft); transfers and points come in later milestones.
+    // (draft) and rosterV2 (transfers); points come in a later milestone.
     function teamPath(uid) {
       return /databases/$(database)/documents/fantasyTeams/$(uid);
     }
@@ -91,6 +97,12 @@ service cloud.firestore {
       let season = /databases/$(database)/documents/config/season;
       let lock = exists(season) ? get(season).data.get('rosterLock', 'auto') : 'auto';
       return lock == 'open' || (lock != 'locked' && beforeOpeningDay());
+    }
+
+    // Transfers (rosterV2) can be saved only while the admin has the window open.
+    function transferWindowOpen() {
+      let season = /databases/$(database)/documents/config/season;
+      return exists(season) && get(season).data.get('transferWindow', 'closed') == 'open';
     }
 
     // The team's short name must be reserved by this user in the same batch.
@@ -137,6 +149,11 @@ service cloud.firestore {
       return a is list && b is list && rosterIds(a) == rosterIds(b);
     }
 
+    // Players in the transfer roster who were not drafted. Role changes don't count.
+    function transfersIn(v1, v2) {
+      return rosterIds(v2).toSet().difference(rosterIds(v1).toSet()).size();
+    }
+
     function onlyRosterV1Changes() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rosterV1']);
     }
@@ -165,16 +182,33 @@ service cloud.firestore {
         && validRoster(resource.data.rosterV1)
         && samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
         && rolesComplete(request.resource.data.rosterV1)
+        && resource.data.get('rosterV2', null) == null
         && rostersOpen();
       // The admin enters the draft picks while rosters are open. When locked, only roles
-      // that an owner never set, and only all at once.
+      // that an owner never set, and only all at once. Once transfers are saved the drafted
+      // players are final, so transfersUsed stays right.
       allow update: if isAdmin()
         && onlyRosterV1Changes()
         && validRoster(request.resource.data.rosterV1)
+        && (resource.data.get('rosterV2', null) == null
+          || samePlayers(request.resource.data.rosterV1, resource.data.rosterV1))
         && (rostersOpen()
           || (samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
             && !rolesComplete(resource.data.rosterV1)
             && rolesComplete(request.resource.data.rosterV1)));
+      // The admin enters transfers while the window is open: rosterV2 is the full roster
+      // after at most 2 swaps, with complete roles, or null to undo them.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['rosterV2', 'transfersUsed'])
+        && transferWindowOpen()
+        && rolesComplete(resource.data.rosterV1)
+        && ((request.resource.data.rosterV2 == null && request.resource.data.transfersUsed == 0)
+          || (validRoster(request.resource.data.rosterV2)
+            && rolesComplete(request.resource.data.rosterV2)
+            && request.resource.data.transfersUsed
+              == transfersIn(resource.data.rosterV1, request.resource.data.rosterV2)
+            && request.resource.data.transfersUsed <= 2));
       allow delete: if false;
     }
 

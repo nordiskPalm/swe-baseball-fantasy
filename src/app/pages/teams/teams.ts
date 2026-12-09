@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService } from '../../core/fantasy-team.service';
-import { RosterStatus, rosterStatus } from '../../core/roster';
+import { RosterStatus, TeamWithId, currentRoster, rosterStatus } from '../../core/roster';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 
 const STATUS: Record<RosterStatus, StringKey> = {
@@ -24,8 +24,8 @@ export class Teams {
 
   protected readonly teams = this.teamService.allTeams;
   protected readonly error = signal(false);
-  protected readonly status = (t: { rosterV1: Parameters<typeof rosterStatus>[0] }) =>
-    STATUS[rosterStatus(t.rosterV1)];
+  /** Status of the roster that counts now (after transfers, if any). */
+  protected readonly status = (t: TeamWithId) => STATUS[rosterStatus(currentRoster(t))];
 
   constructor() {
     if (!this.teams()) void this.load();

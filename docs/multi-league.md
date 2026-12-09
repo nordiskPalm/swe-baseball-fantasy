@@ -23,7 +23,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 | `fantasyTeams/{uid}` | One team per user, worldwide | `leagues/{leagueId}/teams/{uid}` |
 | `teamCodes/{CODE}` | Short names unique worldwide | `leagues/{leagueId}/teamCodes/{CODE}` |
 | `admins/{uid}`, `adminGuard`, `isAdmin()` in rules | One admin for everything | `platformAdmins/{uid}` for shared data, plus `leagues/{id}.adminUids` per league |
-| `config/season` | Mixes real-world facts (`openingDay`, `transferRound`) with league settings (`rosterLock`, `maxTransfers`, roster size) | `seasons/{year}` for facts, `leagues/{id}.settings` for settings |
+| `config/season` | Mixes a real-world fact (`openingDay`) with league settings (`rosterLock`, `transferWindow`, `transferRound`, `maxTransfers`, roster size) | `seasons/{year}` for facts, `leagues/{id}.settings` for settings |
 | `FantasyTeamService` hard-codes paths and caches `myTeam` / `allTeams` | Global state, one league only | Services take a `leagueId`; caches are keyed by league |
 | Routes `#/team`, `#/teams`, `#/admin` | No league in the URL | `#/l/:leagueId/team`, `#/l/:leagueId/teams`, `#/l/:leagueId/admin`; shared pages (`#/players`) stay global |
 | Unique player ownership checked on the admin page only | Fine for a trusted admin, not for users picking in a live draft | `leagues/{id}/ownership/{playerId}`, written in the same batch as the pick |
@@ -33,12 +33,12 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 ### Global (platform admin writes, shared by all leagues)
 - `platformAdmins/{uid}`: existence means platform admin (player import, rounds, games, stats, publishing).
 - `clubs`, `players`, `meta/playerPool`: unchanged.
-- `seasons/{year}`: `openingDay`, `transferRound`, `transferWindowOpensAt`, `transferWindowClosesAt`.
+- `seasons/{year}`: `openingDay`.
 - `config/scoring`: point values and `gamesCapPerRound`, shared by every league.
 - `rounds`, `games`, `playerGameStats`, `playerRoundPoints`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
 
 ### Per league
-- `leagues/{leagueId}`: `name`, `season`, `ownerUid`, `adminUids` (list), `createdAt`, `settings` (`rosterLock`, `rosterSize`, `pitcherSlots`, `batterSlots`, `maxTransfers`, `draftType`: `offline` | `live`), `teamCount`.
+- `leagues/{leagueId}`: `name`, `season`, `ownerUid`, `adminUids` (list), `createdAt`, `settings` (`rosterLock`, `rosterSize`, `pitcherSlots`, `batterSlots`, `maxTransfers`, `transferWindow`, `transferRound`, `draftType`: `offline` | `live`), `teamCount`.
 - `leagues/{id}/teams/{uid}`: the current `fantasyTeams` doc, unchanged inside (`rosterV1`, `rosterV2`, roles, `seasonPoints`).
 - `leagues/{id}/teamCodes/{CODE}`: `{ uid }`, short names unique per league.
 - `leagues/{id}/ownership/{playerId}`: `{ uid }`, so the rules can enforce one team per player.

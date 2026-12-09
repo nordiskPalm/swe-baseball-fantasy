@@ -42,3 +42,25 @@ legend {
     flex-direction: column;
   }
 }
+
+.round {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-weight: 500;
+  }
+
+  input {
+    width: 6rem;
+    padding: 0.5rem;
+    font: inherit;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+}

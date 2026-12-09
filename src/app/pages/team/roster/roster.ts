@@ -8,7 +8,8 @@ import { StringKey, TranslatePipe } from '../../../i18n/strings';
 import { RosterList } from '../../../shared/roster-list/roster-list';
 
 /**
- * The owner's drafted players. Until opening day the owner chooses which 2 count for
+ * The owner's drafted players, and their roster after transfers once the admin saved them.
+ * Until opening day the owner chooses which 2 count for
  * pitching (P) and which 4 for batting (B). Costs 1 read (the player pool doc).
  */
 @Component({
@@ -25,8 +26,11 @@ export class Roster {
 
   protected readonly pitchers = PITCHERS;
   protected readonly batters = BATTERS;
-  /** Roles can change (see `config/season.rosterLock`). */
-  protected readonly editable = this.teams.rostersEditable;
+  /** Transfers saved by the admin (`rosterV2`); null = none. */
+  protected readonly transfers = computed(() => this.teams.myTeam()?.rosterV2 ?? null);
+  protected readonly transferRound = this.teams.transferRound;
+  /** Roles can change (see `config/season.rosterLock`) until transfers are saved. */
+  protected readonly editable = computed(() => this.teams.rostersEditable() && !this.transfers());
   protected readonly lock = this.teams.rosterLock;
   protected readonly saved = computed(() => this.teams.myTeam()?.rosterV1 ?? null);
   /** Unsaved roles; null = same as saved. */

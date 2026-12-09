@@ -30,10 +30,23 @@
     </p>
   }
 
-  <h2>{{ 'team.rosterTitle' | t }}</h2>
-  @if (t.rosterV1?.length) {
+  @if (t.rosterV2?.length) {
+    <h2>
+      {{ 'team.roster.afterTransfers' | t }}
+      @if (transferRound(); as round) {
+        <span class="muted round">({{ 'team.roster.fromRound' | t }} {{ round }})</span>
+      }
+    </h2>
+    <app-roster-list [roster]="t.rosterV2!" [previous]="t.rosterV1" />
+    <details>
+      <summary>{{ 'team.roster.draftRoster' | t }}</summary>
+      <app-roster-list [roster]="t.rosterV1!" />
+    </details>
+  } @else if (t.rosterV1?.length) {
+    <h2>{{ 'team.rosterTitle' | t }}</h2>
     <app-roster-list [roster]="t.rosterV1!" />
   } @else {
+    <h2>{{ 'team.rosterTitle' | t }}</h2>
     <p class="muted">{{ 'teams.notDrafted' | t }}</p>
   }
 }

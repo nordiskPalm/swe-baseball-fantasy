@@ -50,7 +50,7 @@
                 <button
                   type="button"
                   class="cell"
-                  [disabled]="!editable()"
+                  [disabled]="!editable() || s.hasTransfers"
                   [attr.aria-pressed]="isActive(s.team.id, i)"
                   (click)="choose(s.team.id, i)"
                 >
@@ -78,7 +78,7 @@
                     }
                   </span>
                 }
-                @if (id && editable()) {
+                @if (id && editable() && !s.hasTransfers) {
                   <button
                     type="button"
                     class="remove"
@@ -92,6 +92,9 @@
             }
           </ol>
 
+          @if (s.hasTransfers) {
+            <p class="status">{{ 'admin.draft.hasTransfers' | t }}</p>
+          }
           @if (s.changed) {
             <button type="button" class="link undo" (click)="undo(s.team)">
               {{ 'admin.draft.undo' | t }}
@@ -104,32 +107,17 @@
     @if (editable()) {
       <div class="picker">
         @if (active(); as cell) {
-          <label>
-            {{ 'admin.draft.pickingFor' | t }} {{ activeTeam()?.shortName }} · {{ cell.slot + 1 }}
-            <input
-              type="search"
-              [placeholder]="'players.search' | t"
-              [value]="search()"
-              (input)="search.set(value($event))"
-            />
-          </label>
-          <ul class="matches">
-            @for (p of matches(); track p.id) {
-              @let owner = owned().get(p.id);
-              <li>
-                <button type="button" class="match" [disabled]="!!owner" (click)="pick(p.id)">
-                  <span>{{ p.name }}</span>
-                  <span class="muted">{{ clubNames().get(p.clubId) ?? p.clubId }}</span>
-                  <span class="muted">{{ p.positions.join(' / ') }}</span>
-                  @if (owner) {
-                    <span class="owner" [title]="owner.name">{{ owner.shortName }}</span>
-                  }
-                </button>
-              </li>
-            } @empty {
-              <li class="muted">{{ 'players.noMatch' | t }}</li>
-            }
-          </ul>
+          <app-player-picker
+            [label]="
+              ('admin.draft.pickingFor' | t) +
+              ' ' +
+              activeTeam()?.shortName +
+              ' · ' +
+              (cell.slot + 1)
+            "
+            [owners]="owned()"
+            (picked)="pick($event)"
+          />
         } @else {
           <p class="muted">{{ 'admin.draft.chooseSlot' | t }}</p>
         }

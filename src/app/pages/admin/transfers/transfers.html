@@ -1,0 +1,143 @@
+<section class="card">
+  <h2>{{ 'admin.transfers.title' | t }}</h2>
+  <p class="muted">{{ 'admin.transfers.help' | t }}</p>
+
+  @if (loadError()) {
+    <p class="error" role="alert">{{ 'admin.draft.loadError' | t }}</p>
+    <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+  } @else if (!teams()) {
+    <p class="muted" aria-live="polite">{{ 'admin.draft.loading' | t }}</p>
+  } @else if (teams()!.length === 0) {
+    <p class="muted">{{ 'admin.draft.noTeams' | t }}</p>
+  } @else {
+    @if (!open()) {
+      <p class="error">{{ 'admin.transfers.closed' | t }}</p>
+    } @else if (transferRound() === null) {
+      <p class="muted">{{ 'admin.transfers.noRound' | t }}</p>
+    } @else {
+      <p class="muted">{{ 'admin.transfers.fromRound' | t }} {{ transferRound() }}.</p>
+    }
+
+    <ol class="teams">
+      @for (s of states(); track s.team.id) {
+        <li class="team" [class.changed]="s.changed">
+          <div class="head">
+            <strong>{{ s.team.shortName }}</strong>
+            <span class="team-name">{{ s.team.name }}</span>
+            <span class="count" [class.error]="s.transfers > maxTransfers">
+              {{ 'admin.transfers.count' | t }} {{ s.transfers }}/{{ maxTransfers }}
+            </span>
+          </div>
+
+          @if (!s.ready) {
+            <p class="muted">{{ 'admin.transfers.notReady' | t }}</p>
+          } @else {
+            <ul class="rows">
+              @for (e of s.roster; track $index; let i = $index) {
+                @let out = replaced(s, i);
+                <li class="row" [class.active]="isActive(s.team.id, i)">
+                  <span class="player">
+                    {{ playerName(e.playerId) }}
+                    <span class="muted">{{ playerClub(e.playerId) }}</span>
+                    @if (out) {
+                      <span class="in">{{ 'team.roster.in' | t }}</span>
+                      <span class="muted for"
+                        >{{ 'admin.transfers.for' | t }} {{ playerName(out) }}</span
+                      >
+                    }
+                  </span>
+                  <span class="roles" role="group">
+                    @for (role of roleOptions; track role) {
+                      <button
+                        type="button"
+                        class="role"
+                        [class.on]="e.role === role"
+                        [attr.aria-pressed]="e.role === role"
+                        [disabled]="!open()"
+                        (click)="chooseRole(s, e.playerId, role)"
+                      >
+                        {{ role }}
+                      </button>
+                    }
+                  </span>
+                  @if (open()) {
+                    <button
+                      type="button"
+                      class="link swap"
+                      [attr.aria-pressed]="isActive(s.team.id, i)"
+                      [attr.aria-label]="
+                        ('admin.transfers.swap' | t) + ' ' + playerName(e.playerId)
+                      "
+                      (click)="choose(s, i)"
+                    >
+                      {{ 'admin.transfers.swap' | t }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+
+            @if (active()?.teamId === s.team.id) {
+              <app-player-picker
+                [label]="('admin.transfers.swapping' | t) + ' ' + activeLabel()"
+                [owners]="owners()"
+                (picked)="pick($event)"
+              />
+            }
+
+            @if (open()) {
+              <div class="actions">
+                @if (s.team.rosterV2 || s.transfers > 0) {
+                  <button type="button" class="link" (click)="reset(s)">
+                    {{ 'admin.transfers.reset' | t }}
+                  </button>
+                }
+                @if (s.changed) {
+                  <button type="button" class="link" (click)="undo(s)">
+                    {{ 'admin.draft.undo' | t }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        </li>
+      }
+    </ol>
+
+    @if (open()) {
+      @if (blocking().length) {
+        <ul class="blocking">
+          @for (s of blocking(); track s.team.id) {
+            <li class="error">
+              <strong>{{ s.team.shortName }}:</strong>
+              @for (e of s.errors; track e) {
+                {{ e | t }}
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      <button
+        type="button"
+        class="btn"
+        [disabled]="busy() || !changed().length || blocking().length > 0"
+        (click)="saveAll()"
+      >
+        {{ (busy() ? 'team.saving' : 'admin.draft.saveAll') | t }}
+        @if (changed().length && !busy()) {
+          ({{ changed().length }})
+        }
+      </button>
+    }
+
+    @if (message(); as m) {
+      <p [class.error]="m.error" role="status">
+        @if (m.count) {
+          {{ m.count }}
+        }
+        {{ m.key | t }}
+      </p>
+    }
+  }
+</section>

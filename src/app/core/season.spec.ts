@@ -1,4 +1,4 @@
-import { parseRosterLock, rostersOpen } from './season';
+import { parseRosterLock, parseTransferRound, parseTransferWindow, rostersOpen } from './season';
 
 describe('rostersOpen', () => {
   const day = 1_000;
@@ -22,5 +22,21 @@ describe('parseRosterLock', () => {
     expect(parseRosterLock('nonsense')).toBe('auto');
     expect(parseRosterLock('open')).toBe('open');
     expect(parseRosterLock('locked')).toBe('locked');
+  });
+});
+
+describe('transfer settings', () => {
+  it('the window is closed unless set to open', () => {
+    expect(parseTransferWindow('open')).toBe('open');
+    expect(parseTransferWindow(undefined)).toBe('closed');
+    expect(parseTransferWindow('maybe')).toBe('closed');
+  });
+
+  it('the round is a whole number from 1, else null', () => {
+    expect(parseTransferRound(8)).toBe(8);
+    expect(parseTransferRound(0)).toBeNull();
+    expect(parseTransferRound(2.5)).toBeNull();
+    expect(parseTransferRound('5')).toBeNull();
+    expect(parseTransferRound(undefined)).toBeNull();
   });
 });

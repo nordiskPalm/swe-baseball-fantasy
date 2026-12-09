@@ -381,98 +381,230 @@ describe('roster lock setting', () => {
 
 describe('transfers', () => {
   const u1 = () => env.authenticatedContext('user1').firestore();
+  const u2 = () => env.authenticatedContext('user2').firestore();
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const ids2 = ['m', 'n', 'o', 'p', 'q', 'r'];
   const roster = (roles = 'PPBBBB', playerIds = ids) =>
     playerIds.map((playerId, i) => ({ playerId, role: roles[i] === '-' ? null : roles[i] }));
-  const setTransfers = (db: Firestore, rosterV2: unknown, transfersUsed: number) =>
-    updateDoc(doc(db, 'fantasyTeams/user1'), { rosterV2, transfersUsed });
-  const setSeason = (season: Record<string, unknown>) =>
-    env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config/season'), season));
-  const twoSwaps = roster('PPBBBB', ['g', 'b', 'c', 'h', 'e', 'f']);
+  const asAdmin = (work: (db: Firestore) => Promise<unknown>) =>
+    env.withSecurityRulesDisabled((ctx) => work(ctx.firestore()));
+  const setPhase = (transferPhase: string) =>
+    asAdmin((db) =>
+      setDoc(doc(db, 'config/season'), { openingDay: Timestamp.fromMillis(0), transferPhase }),
+    );
+  const own = (db: Firestore, id: string, uid: string, reserved = false) =>
+    setDoc(doc(db, `ownership/${id}`), { uid, reserved });
+
+  /** Reserve on your turn: ownership doc, team reservation and turn + 1 in one batch. */
+  const reserve = (db: Firestore, uid: string, playerId: string, turn: number) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, `ownership/${playerId}`), { uid, reserved: true });
+    batch.update(doc(db, `fantasyTeams/${uid}`), { reservation: playerId });
+    batch.update(doc(db, 'config/reservations'), { turn: turn + 1 });
+    return batch.commit();
+  };
+
+  /** Save a transfer roster for user1: ownership changes plus the team update. */
+  const transfer = (
+    db: Firestore,
+    rosterV2: unknown,
+    transfersUsed: number,
+    ops: { add?: string[]; claim?: string[]; drop?: string[]; reservation?: null } = {},
+  ) => {
+    const batch = writeBatch(db);
+    for (const id of ops.add ?? [])
+      batch.set(doc(db, `ownership/${id}`), { uid: 'user1', reserved: false });
+    for (const id of ops.claim ?? []) batch.update(doc(db, `ownership/${id}`), { reserved: false });
+    for (const id of ops.drop ?? []) batch.delete(doc(db, `ownership/${id}`));
+    batch.update(doc(db, 'fantasyTeams/user1'), {
+      rosterV2,
+      transfersUsed,
+      ...('reservation' in ops ? { reservation: null } : {}),
+    });
+    return batch.commit();
+  };
 
   beforeEach(async () => {
     await createTeam(u1(), 'user1');
-    await env.withSecurityRulesDisabled((ctx) =>
-      updateDoc(doc(ctx.firestore(), 'fantasyTeams/user1'), { rosterV1: roster() }),
-    );
-    await setSeason({ openingDay: Timestamp.fromMillis(0), transferWindow: 'open' });
+    await createTeam(u2(), 'user2', newTeam('user2', 'FAL'));
+    await asAdmin(async (db) => {
+      await updateDoc(doc(db, 'fantasyTeams/user1'), { rosterV1: roster() });
+      await updateDoc(doc(db, 'fantasyTeams/user2'), { rosterV1: roster('PPBBBB', ids2) });
+      for (const id of [...ids, ...ids2, 'g', 'h', 'i', 'z']) {
+        await setDoc(doc(db, `players/${id}`), { ...player, active: id !== 'z' });
+      }
+      for (const id of ids) await own(db, id, 'user1');
+      for (const id of ids2) await own(db, id, 'user2');
+      await setDoc(doc(db, 'config/reservations'), { order: ['user1', 'user2'], turn: 0 });
+    });
   });
 
-  it('the admin saves up to 2 swaps and free role changes while the window is open', async () => {
-    await assertSucceeds(setTransfers(admin(), twoSwaps, 2));
-    await assertSucceeds(setTransfers(admin(), roster('BBPPBB'), 0));
-    await assertSucceeds(setTransfers(admin(), roster('BBPPBB', ['g', ...ids.slice(1)]), 1));
+  describe('pre-window', () => {
+    beforeEach(() => setPhase('reservations'));
+
+    it('the team whose turn it is reserves 1 free agent, and the turn moves on', async () => {
+      await assertSucceeds(reserve(u1(), 'user1', 'g', 0));
+      await assertSucceeds(reserve(u2(), 'user2', 'h', 1));
+    });
+
+    it('nobody reserves out of turn, twice, or without moving the turn', async () => {
+      await assertFails(reserve(u2(), 'user2', 'g', 0));
+      await assertSucceeds(reserve(u1(), 'user1', 'g', 0));
+      await assertFails(reserve(u1(), 'user1', 'h', 1));
+      const db2 = u2();
+      const batch = writeBatch(db2);
+      batch.set(doc(db2, 'ownership/h'), { uid: 'user2', reserved: true });
+      batch.update(doc(db2, 'fantasyTeams/user2'), { reservation: 'h' });
+      await assertFails(batch.commit());
+    });
+
+    it('only free, active players can be reserved', async () => {
+      await assertFails(reserve(u1(), 'user1', 'm', 0));
+      await assertFails(reserve(u1(), 'user1', 'z', 0));
+      await assertFails(reserve(u1(), 'user1', 'nobody', 0));
+    });
+
+    it('a team can skip its turn, and the admin can skip for it', async () => {
+      await assertFails(updateDoc(doc(u2(), 'config/reservations'), { turn: 1 }));
+      await assertSucceeds(updateDoc(doc(u1(), 'config/reservations'), { turn: 1 }));
+      await assertFails(updateDoc(doc(u1(), 'config/reservations'), { turn: 2 }));
+      await assertSucceeds(updateDoc(doc(admin(), 'config/reservations'), { turn: 2 }));
+    });
+
+    it('a reservation is final for the team; the admin removes it', async () => {
+      await reserve(u1(), 'user1', 'g', 0);
+      await assertFails(deleteDoc(doc(u1(), 'ownership/g')));
+      await assertFails(updateDoc(doc(u1(), 'fantasyTeams/user1'), { reservation: null }));
+      const db = admin();
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'ownership/g'));
+      batch.update(doc(db, 'fantasyTeams/user1'), { reservation: null });
+      await assertSucceeds(batch.commit());
+    });
+
+    it('no transfers before the window opens', async () => {
+      await assertFails(
+        transfer(u1(), roster('PPBBBB', ['g', ...ids.slice(1)]), 1, { add: ['g'], drop: ['a'] }),
+      );
+    });
   });
 
-  it('the admin can undo transfers', async () => {
-    await assertSucceeds(setTransfers(admin(), twoSwaps, 2));
-    await assertSucceeds(setTransfers(admin(), null, 0));
+  describe('window open', () => {
+    beforeEach(async () => {
+      await setPhase('reservations');
+      await reserve(u1(), 'user1', 'g', 0);
+      await setPhase('open');
+    });
+
+    it('the owner swaps for free agents one at a time, with no limit', async () => {
+      // Each swap is its own batch: the rules may evaluate 1000 expressions per request.
+      const steps = [
+        { ids: ['h', 'b', 'c', 'd', 'e', 'f'], used: 1, add: 'h', drop: 'a' },
+        { ids: ['h', 'i', 'c', 'd', 'e', 'f'], used: 2, add: 'i', drop: 'b' },
+        { ids: ['h', 'i', 'a', 'd', 'e', 'f'], used: 2, add: 'a', drop: 'c' },
+        { ids: ['h', 'i', 'a', 'c', 'e', 'f'], used: 2, add: 'c', drop: 'd' },
+        { ids: ['h', 'i', 'a', 'c', 'd', 'f'], used: 2, add: 'd', drop: 'e' },
+      ];
+      for (const step of steps) {
+        await assertSucceeds(
+          transfer(u1(), roster('PPBBBB', step.ids), step.used, {
+            add: [step.add],
+            drop: [step.drop],
+          }),
+        );
+      }
+    });
+
+    it('the owner picks up their reservation and it is cleared', async () => {
+      const v2 = roster('PPBBBB', ['g', ...ids.slice(1)]);
+      await assertSucceeds(transfer(u1(), v2, 1, { claim: ['g'], drop: ['a'], reservation: null }));
+    });
+
+    it('nobody else can take a reserved or owned player', async () => {
+      const db2 = u2();
+      const batch = writeBatch(db2);
+      batch.set(doc(db2, 'ownership/g'), { uid: 'user2', reserved: false });
+      await assertFails(batch.commit());
+      await assertFails(
+        transfer(u1(), roster('PPBBBB', ['m', ...ids.slice(1)]), 1, { add: ['m'], drop: ['a'] }),
+      );
+    });
+
+    it('the roster must match ownership', async () => {
+      // Without taking the player in /ownership.
+      await assertFails(
+        transfer(u1(), roster('PPBBBB', ['h', ...ids.slice(1)]), 1, { drop: ['a'] }),
+      );
+      // Taking a player who is not on the roster.
+      await assertFails(transfer(u1(), roster(), 0, { add: ['h'] }));
+      // Dropping another team's player.
+      await assertFails(deleteDoc(doc(u1(), 'ownership/m')));
+    });
+
+    it('counts transfers and needs complete roles', async () => {
+      const v2 = roster('PPBBBB', ['h', ...ids.slice(1)]);
+      await assertFails(transfer(u1(), v2, 0, { add: ['h'], drop: ['a'] }));
+      await assertFails(
+        transfer(u1(), roster('PPBBB-', ['h', ...ids.slice(1)]), 1, { add: ['h'], drop: ['a'] }),
+      );
+      await assertSucceeds(transfer(u1(), roster('BBPPBB'), 0));
+    });
+
+    it('inactive players cannot come in', async () => {
+      await assertFails(
+        transfer(u1(), roster('PPBBBB', ['z', ...ids.slice(1)]), 1, { add: ['z'], drop: ['a'] }),
+      );
+    });
+
+    it('other users cannot change the roster, and no reservations now', async () => {
+      await assertFails(
+        updateDoc(doc(u2(), 'fantasyTeams/user1'), {
+          rosterV2: roster('BBPPBB'),
+          transfersUsed: 0,
+        }),
+      );
+      await assertFails(reserve(u2(), 'user2', 'h', 1));
+    });
+
+    it('once transfers are saved, the draft roster is final', async () => {
+      await asAdmin((db) =>
+        setDoc(doc(db, 'config/season'), { rosterLock: 'open', transferPhase: 'open' }),
+      );
+      await assertSucceeds(transfer(u1(), roster('BBPPBB'), 0));
+      await assertFails(
+        updateDoc(doc(admin(), 'fantasyTeams/user1'), {
+          rosterV1: roster('PPBBBB', ['a', 'b', 'c', 'd', 'e', 'z']),
+        }),
+      );
+      await assertFails(updateDoc(doc(u1(), 'fantasyTeams/user1'), { rosterV1: roster('BBPPBB') }));
+    });
   });
 
-  it('is rejected while the window is closed, or when it was never set', async () => {
-    await setSeason({ transferWindow: 'closed' });
-    await assertFails(setTransfers(admin(), twoSwaps, 2));
-    await setSeason({});
-    await assertFails(setTransfers(admin(), twoSwaps, 2));
+  it('nothing changes while the window is closed', async () => {
+    await setPhase('closed');
+    await assertFails(transfer(u1(), roster('BBPPBB'), 0));
+    await assertFails(reserve(u1(), 'user1', 'g', 0));
+    await assertFails(updateDoc(doc(u1(), 'config/reservations'), { turn: 1 }));
   });
 
-  it('allows at most 2 transfers, counted correctly', async () => {
-    await assertFails(setTransfers(admin(), roster('PPBBBB', ['g', 'h', 'i', 'd', 'e', 'f']), 3));
-    await assertFails(setTransfers(admin(), twoSwaps, 1));
-    await assertFails(setTransfers(admin(), twoSwaps, 0));
-    await assertFails(setTransfers(admin(), null, 2));
+  it('only the admin syncs ownership', async () => {
+    await assertFails(setDoc(doc(u1(), 'ownership/h'), { uid: 'user1', reserved: false }));
+    await assertSucceeds(setDoc(doc(admin(), 'ownership/h'), { uid: 'user1', reserved: false }));
+    await assertFails(setDoc(doc(admin(), 'ownership/i'), { uid: 'user1', extra: 1 }));
+    await assertSucceeds(deleteDoc(doc(admin(), 'ownership/h')));
+    await assertFails(getDoc(doc(anon(), 'ownership/a')));
   });
 
-  it('needs a valid roster with complete roles', async () => {
-    await assertFails(setTransfers(admin(), roster('PPBBB-'), 0));
-    await assertFails(setTransfers(admin(), roster('PPPBBB'), 0));
-    await assertFails(setTransfers(admin(), roster('PPBBBB', ['g', 'g', 'c', 'd', 'e', 'f']), 1));
-    await assertFails(setTransfers(admin(), roster().slice(0, 5), 0));
-  });
-
-  it('needs the draft roster to have complete roles', async () => {
-    await env.withSecurityRulesDisabled((ctx) =>
-      updateDoc(doc(ctx.firestore(), 'fantasyTeams/user1'), { rosterV1: roster('------') }),
-    );
-    await assertFails(setTransfers(admin(), twoSwaps, 2));
-  });
-
-  it('owners and other users cannot enter transfers', async () => {
-    await assertFails(setTransfers(u1(), twoSwaps, 2));
-    await assertFails(setTransfers(env.authenticatedContext('user2').firestore(), twoSwaps, 2));
-  });
-
-  it('transfers change nothing else', async () => {
-    await assertFails(
-      updateDoc(doc(admin(), 'fantasyTeams/user1'), {
-        rosterV2: twoSwaps,
-        transfersUsed: 2,
-        seasonPoints: 5,
-      }),
-    );
-  });
-
-  it("once transfers are saved, the draft players and the owner's roles are final", async () => {
-    await setSeason({ rosterLock: 'open', transferWindow: 'open' });
-    await assertSucceeds(setTransfers(admin(), twoSwaps, 2));
-    await assertFails(
-      updateDoc(doc(admin(), 'fantasyTeams/user1'), {
-        rosterV1: roster('PPBBBB', ['a', 'b', 'c', 'd', 'e', 'z']),
-      }),
-    );
-    await assertFails(updateDoc(doc(u1(), 'fantasyTeams/user1'), { rosterV1: roster('BBPPBB') }));
-  });
-
-  it('only admins set the window and round, and only to valid values', async () => {
-    await assertFails(setDoc(doc(u1(), 'config/season'), { transferWindow: 'open' }));
-    await assertFails(setDoc(doc(admin(), 'config/season'), { transferWindow: 'maybe' }));
+  it('only admins set the phase and round, and only to valid values', async () => {
+    await assertFails(setDoc(doc(u1(), 'config/season'), { transferPhase: 'open' }));
+    await assertFails(setDoc(doc(admin(), 'config/season'), { transferPhase: 'maybe' }));
     await assertFails(setDoc(doc(admin(), 'config/season'), { transferRound: 0 }));
     await assertFails(setDoc(doc(admin(), 'config/season'), { transferRound: 2.5 }));
     await assertFails(setDoc(doc(admin(), 'config/season'), { transferRound: '5' }));
     await assertSucceeds(
       setDoc(
         doc(admin(), 'config/season'),
-        { transferWindow: 'closed', transferRound: 8 },
+        { transferPhase: 'reservations', transferRound: 8 },
         { merge: true },
       ),
     );

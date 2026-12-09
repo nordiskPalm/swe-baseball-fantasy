@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FantasyTeamService, SeasonSettings } from '../../../core/fantasy-team.service';
 import { parseTransferRound } from '../../../core/season';
-import { ROSTER_LOCKS, RosterLock, TRANSFER_WINDOWS, TransferWindow } from '../../../models/season';
+import { ROSTER_LOCKS, RosterLock } from '../../../models/season';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
 
 interface Option<T> {
@@ -12,8 +12,8 @@ interface Option<T> {
 }
 
 /**
- * Season settings: when rosters (draft picks and roles) can change, the transfer window
- * and the round transfers count from. Uses the `config/season` doc that the draft board
+ * Season settings: when rosters (draft picks and roles) can change, and the round the
+ * rosters after transfers count from. The transfer window itself is run under Transfers. Uses the `config/season` doc that the draft board
  * already loads. Per league from Milestone 4.
  */
 @Component({
@@ -29,11 +29,6 @@ export class Season {
     value,
     label: `admin.season.lock.${value}` as StringKey,
     help: `admin.season.lock.${value}Help` as StringKey,
-  }));
-  protected readonly windowOptions: Option<TransferWindow>[] = TRANSFER_WINDOWS.map((value) => ({
-    value,
-    label: `admin.season.window.${value}` as StringKey,
-    help: `admin.season.window.${value}Help` as StringKey,
   }));
   protected readonly busy = signal(false);
   protected readonly message = signal<{ key: StringKey; error: boolean } | null>(null);
@@ -51,11 +46,6 @@ export class Season {
   protected chooseLock(rosterLock: RosterLock): Promise<void> {
     if (rosterLock === this.teams.rosterLock()) return Promise.resolve();
     return this.save({ rosterLock });
-  }
-
-  protected chooseWindow(transferWindow: TransferWindow): Promise<void> {
-    if (transferWindow === this.teams.transferWindow()) return Promise.resolve();
-    return this.save({ transferWindow });
   }
 
   /** A whole round number from 1, or empty to clear it. */

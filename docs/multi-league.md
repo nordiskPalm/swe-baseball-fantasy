@@ -23,10 +23,10 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 | `fantasyTeams/{uid}` | One team per user, worldwide | `leagues/{leagueId}/teams/{uid}` |
 | `teamCodes/{CODE}` | Short names unique worldwide | `leagues/{leagueId}/teamCodes/{CODE}` |
 | `admins/{uid}`, `adminGuard`, `isAdmin()` in rules | One admin for everything | `platformAdmins/{uid}` for shared data, plus `leagues/{id}.adminUids` per league |
-| `config/season` | Mixes a real-world fact (`openingDay`) with league settings (`rosterLock`, `transferWindow`, `transferRound`, `maxTransfers`, roster size) | `seasons/{year}` for facts, `leagues/{id}.settings` for settings |
+| `config/season` | Mixes a real-world fact (`openingDay`) with league settings (`rosterLock`, `transferPhase`, `transferRound`, roster size) | `seasons/{year}` for facts, `leagues/{id}.settings` for settings |
 | `FantasyTeamService` hard-codes paths and caches `myTeam` / `allTeams` | Global state, one league only | Services take a `leagueId`; caches are keyed by league |
 | Routes `#/team`, `#/teams`, `#/admin` | No league in the URL | `#/l/:leagueId/team`, `#/l/:leagueId/teams`, `#/l/:leagueId/admin`; shared pages (`#/players`) stay global |
-| Unique player ownership checked on the admin page only | Fine for a trusted admin, not for users picking in a live draft | `leagues/{id}/ownership/{playerId}`, written in the same batch as the pick |
+| `ownership/{playerId}` (enforced by the rules since the owner-run transfer window) | Global, one league only | `leagues/{id}/ownership/{playerId}`, same rules |
 
 ## Target data model
 
@@ -38,10 +38,11 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - `rounds`, `games`, `playerGameStats`, `playerRoundPoints`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
 
 ### Per league
-- `leagues/{leagueId}`: `name`, `season`, `ownerUid`, `adminUids` (list), `createdAt`, `settings` (`rosterLock`, `rosterSize`, `pitcherSlots`, `batterSlots`, `maxTransfers`, `transferWindow`, `transferRound`, `draftType`: `offline` | `live`), `teamCount`.
+- `leagues/{leagueId}`: `name`, `season`, `ownerUid`, `adminUids` (list), `createdAt`, `settings` (`rosterLock`, `rosterSize`, `pitcherSlots`, `batterSlots`, `transferPhase`, `transferRound`, `draftType`: `offline` | `live`), `teamCount`.
 - `leagues/{id}/teams/{uid}`: the current `fantasyTeams` doc, unchanged inside (`rosterV1`, `rosterV2`, roles, `seasonPoints`).
 - `leagues/{id}/teamCodes/{CODE}`: `{ uid }`, short names unique per league.
-- `leagues/{id}/ownership/{playerId}`: `{ uid }`, so the rules can enforce one team per player.
+- `leagues/{id}/ownership/{playerId}`: `{ uid, reserved }`, so the rules can enforce one team per player. Already in use (globally) by the transfer window.
+- `leagues/{id}/reservations`: the pre-window turn order (`config/reservations` today), a small version of the live draft's turn pattern.
 - `leagues/{id}/draft/state`: the live draft (see below).
 - `leagues/{id}/roundScores/{roundId_uid}`: points per round plus the roster snapshot used.
 - `leagues/{id}/meta/standings`: one summary doc (team, points, G per round), so the league table costs 1 read.

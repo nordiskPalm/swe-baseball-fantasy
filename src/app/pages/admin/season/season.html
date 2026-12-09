@@ -31,25 +31,6 @@
     </strong>
   </p>
 
-  <fieldset [disabled]="busy() || !teams.seasonLoaded()">
-    <legend>{{ 'admin.season.window' | t }}</legend>
-    @for (o of windowOptions; track o.value) {
-      <label class="option">
-        <input
-          type="radio"
-          name="transferWindow"
-          [value]="o.value"
-          [checked]="teams.transferWindow() === o.value"
-          (change)="chooseWindow(o.value)"
-        />
-        <span>
-          <strong>{{ o.label | t }}</strong>
-          <span class="muted">{{ o.help | t }}</span>
-        </span>
-      </label>
-    }
-  </fieldset>
-
   <form class="round" (submit)="saveRound($event)">
     <label>
       {{ 'admin.season.round' | t }}

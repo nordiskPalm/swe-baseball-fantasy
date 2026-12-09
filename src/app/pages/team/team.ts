@@ -6,10 +6,11 @@ import { FantasyTeamService, TeamSaveError } from '../../core/fantasy-team.servi
 import { TEAM_NAME_MAX, TEAM_SLOGAN_MAX, normalizeTeamInfo } from '../../core/fantasy-team';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 import { Roster } from './roster/roster';
+import { TeamTransfers } from './transfers/transfers';
 
 @Component({
   selector: 'app-team',
-  imports: [ReactiveFormsModule, TranslatePipe, DatePipe, Roster],
+  imports: [ReactiveFormsModule, TranslatePipe, DatePipe, Roster, TeamTransfers],
   templateUrl: './team.html',
   styleUrl: './team.scss',
 })

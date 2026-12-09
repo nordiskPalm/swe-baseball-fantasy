@@ -1,10 +1,12 @@
 import { Player } from '../models/player';
 import {
-  MAX_TRANSFERS,
+  Ownership,
   TeamWithId,
   countTransfers,
   currentOwners,
   currentRoster,
+  ownershipSync,
+  reservationOrder,
   emptySlots,
   isChanged,
   ownedPlayers,
@@ -15,6 +17,7 @@ import {
   setRole,
   slotsToRoster,
   swapPlayer,
+  transferSteps,
   validateRoster,
   validateTransfers,
 } from './roster';
@@ -159,36 +162,17 @@ describe('currentOwners', () => {
   });
 });
 
-describe('currentOwners with transfer drafts', () => {
-  const teams = [
-    team('t1', 'HAW', ['a', 'b', 'c', 'd', 'e', 'f'], ['g', 'b', 'c', 'd', 'e', 'f']),
-    team('t2', 'FAL', ['h', 'i', 'j', 'k', 'l', 'm']),
-  ];
-
-  it('uses unsaved drafts, and null means back to the draft roster', () => {
-    const owners = currentOwners(teams, {
-      t1: null,
-      t2: slotsToRoster(['a', 'i', 'j', 'k', 'l', 'm']),
-    });
-    expect(owners.get('a')?.shortName).toBe('FAL');
-    expect(owners.get('f')?.shortName).toBe('HAW');
-    expect(owners.has('g')).toBe(false);
-    expect(owners.has('h')).toBe(false);
-  });
-
-  it('leaves out the team being checked', () => {
-    expect(currentOwners(teams, {}, 't1').has('b')).toBe(false);
-  });
-
-  it('currentRoster prefers a draft, then rosterV2, then rosterV1', () => {
-    expect(currentRoster(teams[0])?.[0].playerId).toBe('g');
-    expect(currentRoster(teams[0], { t1: null })?.[0].playerId).toBe('a');
-    expect(currentRoster(teams[1])?.[0].playerId).toBe('h');
+describe('currentRoster', () => {
+  it('prefers rosterV2, then rosterV1', () => {
+    expect(currentRoster(team('t1', 'HAW', ids, ['g', ...ids.slice(1)]))?.[0].playerId).toBe('g');
+    expect(currentRoster(team('t2', 'FAL', ids))?.[0].playerId).toBe('a');
+    expect(currentRoster(team('t3', 'BAT', null))).toBeNull();
   });
 });
 
 describe('transfers', () => {
   const v1 = withRoles('PPBBBB');
+  const mine = (uid = 'me', reserved = false): Ownership => ({ uid, reserved });
 
   it('counts players in, not role changes', () => {
     expect(countTransfers(v1, null)).toBe(0);
@@ -199,35 +183,113 @@ describe('transfers', () => {
   it('swapPlayer keeps the slot and role', () => {
     const v2 = swapPlayer(v1, 'c', 'g');
     expect(v2[2]).toEqual({ playerId: 'g', role: 'B' });
-    expect(v2.map((e) => e.playerId)).toEqual(['a', 'b', 'g', 'd', 'e', 'f']);
   });
 
-  it('accepts up to MAX_TRANSFERS swaps of free, active players', () => {
-    const v2 = swapPlayer(swapPlayer(v1, 'a', 'g'), 'c', 'h');
-    expect(MAX_TRANSFERS).toBe(2);
-    expect(validateTransfers(v1, v2, players, new Map())).toEqual([]);
+  it('has no limit, and accepts free agents and my own reservation', () => {
+    const next = swapPlayer(swapPlayer(swapPlayer(v1, 'a', 'g'), 'c', 'h'), 'd', 'i');
+    const ownership = new Map([['i', mine('me', true)]]);
+    expect(validateTransfers(v1, next, 'me', players, ownership)).toEqual([]);
   });
 
-  it('reports too many swaps, missing roles, taken, inactive and duplicate players', () => {
-    const three = swapPlayer(swapPlayer(swapPlayer(v1, 'a', 'g'), 'c', 'h'), 'd', 'i');
-    expect(validateTransfers(v1, three, players, new Map())).toEqual([
-      'admin.transfers.error.tooMany',
+  it('reports taken, reserved by others, inactive, duplicate players and missing roles', () => {
+    const owned = new Map([
+      ['g', mine('other')],
+      ['h', mine('other', true)],
     ]);
-    expect(validateTransfers(v1, withRoles('PPPBBB'), players, new Map())).toEqual([
-      'admin.transfers.error.roles',
+    expect(validateTransfers(v1, swapPlayer(v1, 'a', 'g'), 'me', players, owned)).toEqual([
+      'transfers.error.taken',
     ]);
-    expect(validateTransfers(v1, swapPlayer(v1, 'a', 'g'), players, new Map([['g', 1]]))).toEqual([
-      'admin.transfers.error.taken',
+    expect(validateTransfers(v1, swapPlayer(v1, 'a', 'h'), 'me', players, owned)).toEqual([
+      'transfers.error.taken',
     ]);
-    expect(validateTransfers(v1, swapPlayer(v1, 'a', 'old'), players, new Map())).toEqual([
-      'admin.transfers.error.inactive',
+    expect(validateTransfers(v1, swapPlayer(v1, 'a', 'old'), 'me', players, new Map())).toEqual([
+      'transfers.error.inactive',
     ]);
-    expect(validateTransfers(v1, swapPlayer(v1, 'a', 'b'), players, new Map())).toContain(
-      'admin.transfers.error.duplicate',
+    expect(validateTransfers(v1, swapPlayer(v1, 'a', 'b'), 'me', players, new Map())).toContain(
+      'transfers.error.duplicate',
     );
+    expect(validateTransfers(v1, withRoles('PPPBBB'), 'me', players, new Map())).toEqual([
+      'transfers.error.roles',
+    ]);
+  });
+});
+
+describe('transferSteps', () => {
+  const v1 = withRoles('PPBBBB');
+
+  it('splits swaps into single steps with complete roles, new roles last', () => {
+    const next = setRole(
+      setRole(swapPlayer(swapPlayer(v1, 'a', 'g'), 'c', 'h'), 'g', 'B'),
+      'd',
+      'P',
+    );
+    const steps = transferSteps(v1, next);
+    expect(steps.map((s) => [s.add, s.drop])).toEqual([
+      ['g', 'a'],
+      ['h', 'c'],
+    ]);
+    expect(rolesComplete(steps[0].roster)).toBe(true);
+    expect(steps[0].roster.map((e) => e.playerId)).toEqual(['g', 'b', 'c', 'd', 'e', 'f']);
+    expect(steps[1].roster).toEqual(next);
   });
 
-  it('players already on the roster are not checked as taken', () => {
-    expect(validateTransfers(v1, withRoles('BBPPBB'), players, new Map([['a', 1]]))).toEqual([]);
+  it('brings a dropped player back only after they left their old slot', () => {
+    // Slot 2 gets 'a' back, after 'a' leaves slot 0.
+    const next = v1.map((e, i) =>
+      i === 0 ? { ...e, playerId: 'g' } : i === 2 ? { ...e, playerId: 'a' } : e,
+    );
+    const steps = transferSteps(v1, next);
+    expect(steps.map((s) => [s.add, s.drop])).toEqual([
+      ['g', 'a'],
+      ['a', 'c'],
+    ]);
+  });
+
+  it('role changes alone are one step, and no change is no step', () => {
+    const steps = transferSteps(v1, withRoles('BBPPBB'));
+    expect(steps).toEqual([{ roster: withRoles('BBPPBB'), add: null, drop: null }]);
+    expect(transferSteps(v1, v1)).toEqual([]);
+  });
+});
+
+describe('reservationOrder', () => {
+  it('puts the fewest points first, then sorts by name', () => {
+    const teams = [
+      { ...team('t1', 'HAW', null), name: 'Hawks', seasonPoints: 10 },
+      { ...team('t2', 'FAL', null), name: 'Falcons', seasonPoints: 3 },
+      { ...team('t3', 'BAT', null), name: 'Bats', seasonPoints: 10 },
+    ] as TeamWithId[];
+    expect(reservationOrder(teams)).toEqual(['t2', 't3', 't1']);
+  });
+});
+
+describe('ownershipSync', () => {
+  it('matches every current roster and keeps reservations', () => {
+    const teams = [
+      team('t1', 'HAW', ids, ['g', ...ids.slice(1)]),
+      team('t2', 'FAL', ['h', 'i', 'j', 'k', 'l', 'm']),
+    ];
+    const existing = new Map<string, Ownership>([
+      ['a', { uid: 't1', reserved: false }],
+      ['b', { uid: 't1', reserved: false }],
+      ['h', { uid: 't1', reserved: false }],
+      ['z', { uid: 't2', reserved: true }],
+    ]);
+    const { set, remove } = ownershipSync(teams, existing);
+    expect(remove).toEqual(['a']);
+    expect(set.map(([id]) => id).sort()).toEqual([
+      'c',
+      'd',
+      'e',
+      'f',
+      'g',
+      'h',
+      'i',
+      'j',
+      'k',
+      'l',
+      'm',
+    ]);
+    expect(set.find(([id]) => id === 'h')?.[1]).toEqual({ uid: 't2', reserved: false });
   });
 });

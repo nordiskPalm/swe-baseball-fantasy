@@ -1,0 +1,142 @@
+@if (phase() !== 'closed') {
+  <section class="transfers">
+    <h2>{{ 'transfers.title' | t }}</h2>
+
+    @if (loadError()) {
+      <p class="error" role="alert">{{ 'transfers.loadError' | t }}</p>
+      <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+    } @else if (!ready()) {
+      <p class="muted" aria-live="polite">{{ 'transfers.loading' | t }}</p>
+    } @else if (phase() === 'reservations') {
+      <p class="muted">{{ 'transfers.reservationsHelp' | t }}</p>
+
+      @if (order().length) {
+        <ol class="order" [attr.aria-label]="'transfers.order' | t">
+          @for (o of order(); track o.id) {
+            <li [class]="o.state" [class.mine]="o.id === uid()">
+              {{ o.shortName }}
+            </li>
+          }
+        </ol>
+      }
+
+      @if (reservation(); as id) {
+        <p class="highlight">
+          {{ 'transfers.yourReservation' | t }} <strong>{{ playerName(id) }}</strong>
+        </p>
+      } @else if (myTurn()) {
+        <p class="highlight" aria-live="polite">
+          <strong>{{ 'transfers.yourTurn' | t }}</strong>
+        </p>
+        <div class="actions">
+          <button type="button" class="btn" [disabled]="busy()" (click)="startPicking('reserve')">
+            {{ 'transfers.reserve' | t }}
+          </button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="skipTurn()">
+            {{ 'transfers.skip' | t }}
+          </button>
+        </div>
+        @if (picking() === 'reserve') {
+          <app-player-picker
+            [label]="pickLabel()"
+            [owners]="pickerOwners()"
+            (picked)="picked($event)"
+          />
+        }
+      } @else if (myTurnPassed()) {
+        <p class="muted">{{ 'transfers.noReservation' | t }}</p>
+      } @else {
+        <p class="muted" aria-live="polite">{{ 'transfers.waitTurn' | t }}</p>
+      }
+    } @else if (!canTransfer()) {
+      <p class="muted">{{ 'transfers.notReady' | t }}</p>
+    } @else {
+      <p class="muted">
+        {{ 'transfers.openHelp' | t }}
+        @if (transferRound(); as round) {
+          {{ 'transfers.fromRound' | t }} {{ round }}.
+        }
+      </p>
+      @if (reservation(); as id) {
+        <p class="highlight">
+          {{ 'transfers.yourReservation' | t }} <strong>{{ playerName(id) }}</strong>.
+          {{ 'transfers.claimHint' | t }}
+        </p>
+      }
+
+      <ul class="rows">
+        @for (e of roster(); track $index; let i = $index) {
+          @let out = replaced(i);
+          <li class="row" [class.active]="picking() === i">
+            <span class="player">
+              {{ playerName(e.playerId) }}
+              <span class="muted">{{ playerClub(e.playerId) }}</span>
+              @if (out) {
+                <span class="tag">{{ 'team.roster.in' | t }}</span>
+                <span class="muted for">{{ 'transfers.for' | t }} {{ playerName(out) }}</span>
+              }
+            </span>
+            <span class="roles" role="group" [attr.aria-label]="'team.roster.role' | t">
+              @for (role of roleOptions; track role) {
+                <button
+                  type="button"
+                  class="role"
+                  [class.on]="e.role === role"
+                  [attr.aria-pressed]="e.role === role"
+                  [disabled]="busy()"
+                  [title]="(role === 'P' ? 'team.roster.pitching' : 'team.roster.batting') | t"
+                  (click)="chooseRole(e.playerId, role)"
+                >
+                  {{ role }}
+                </button>
+              }
+            </span>
+            <button
+              type="button"
+              class="link"
+              [disabled]="busy()"
+              [attr.aria-pressed]="picking() === i"
+              [attr.aria-label]="('transfers.replace' | t) + ' ' + playerName(e.playerId)"
+              (click)="startPicking(i)"
+            >
+              {{ 'transfers.replace' | t }}
+            </button>
+          </li>
+        }
+      </ul>
+
+      @if (picking() !== null && picking() !== 'reserve') {
+        <app-player-picker
+          [label]="pickLabel()"
+          [owners]="pickerOwners()"
+          (picked)="picked($event)"
+        />
+      }
+
+      <p class="muted" aria-live="polite">{{ 'transfers.count' | t }} {{ transferCount() }}</p>
+
+      @if (draft()) {
+        @for (e of errors(); track e) {
+          <p class="error">{{ e | t }}</p>
+        }
+        <div class="actions">
+          <button
+            type="button"
+            class="btn"
+            [disabled]="busy() || errors().length > 0"
+            (click)="save()"
+          >
+            {{ (busy() ? 'team.saving' : 'transfers.save') | t }}
+          </button>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancel()">
+            {{ 'team.cancel' | t }}
+          </button>
+        </div>
+      }
+    }
+
+    @if (message(); as m) {
+      <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+    }
+  </section>
+}

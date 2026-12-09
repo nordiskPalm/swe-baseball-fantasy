@@ -1,4 +1,4 @@
-import { RosterLock, TransferWindow } from '../models/season';
+import { RosterLock, TransferPhase } from '../models/season';
 
 /** Same logic as `rostersOpen()` in firestore.rules. `openingDay` null = not set. */
 export function rostersOpen(
@@ -17,8 +17,8 @@ export function parseRosterLock(value: unknown): RosterLock {
 }
 
 /** Unknown or missing values mean `closed`. */
-export function parseTransferWindow(value: unknown): TransferWindow {
-  return value === 'open' ? 'open' : 'closed';
+export function parseTransferPhase(value: unknown): TransferPhase {
+  return value === 'reservations' || value === 'open' ? value : 'closed';
 }
 
 /** `transferRound`: a round number from 1, else null (not set). */

@@ -9,6 +9,7 @@
 }
 
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -17,7 +18,10 @@ h2 {
   font-size: 1.25rem;
 }
 
-ul,
+h3 {
+  font-size: 1rem;
+}
+
 ol {
   margin: 0;
   padding: 0;
@@ -26,58 +30,38 @@ ol {
 
 button {
   font: inherit;
-  color: inherit;
 }
 
-.btn {
-  align-self: flex-start;
-}
-
-/* One card per team, in pick order (reverse standings). */
-.teams {
+/* The three phases, the current one highlighted. */
+.steps {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-  gap: 0.75rem;
-}
-
-.team {
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 0.5rem;
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    opacity: 0.6;
+  }
+
+  li.current {
+    border-color: currentColor;
+    box-shadow: 0 0 0 1px currentColor;
+    opacity: 1;
+  }
 }
 
-.team.changed {
-  border-style: dashed;
-  border-color: currentColor;
-}
-
-.head {
+.actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  align-items: baseline;
 }
 
-.team-name {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.count {
-  font-size: 0.75rem;
-  opacity: 0.7;
-  white-space: nowrap;
-}
-
-.count.error {
-  opacity: 1;
-}
-
-.rows {
+.order {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -85,75 +69,29 @@ button {
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  align-items: center;
-  padding: 0.25rem 0.5rem;
+  align-items: baseline;
+  padding: 0.375rem 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
 
-.row.active {
+.row.current {
   border-color: currentColor;
-  box-shadow: 0 0 0 1px currentColor;
 }
 
-.player {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.875rem;
-}
-
-/* A player who came in through a transfer. */
-.in {
-  margin-left: 0.25rem;
-  padding: 0 0.375rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  border: 1px solid currentColor;
-  border-radius: var(--radius);
-}
-
-.for {
-  display: block;
+.position {
+  min-width: 1.25rem;
   font-size: 0.75rem;
+  opacity: 0.6;
 }
 
-.roles {
-  display: flex;
-  gap: 0.25rem;
+.team-name {
+  flex: 1;
+  min-width: 6rem;
 }
 
-.role {
-  min-width: 1.75rem;
-  padding: 0 0.375rem;
-  font-weight: 700;
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.role:disabled {
-  cursor: default;
-}
-
-.role.on {
-  border-color: currentColor;
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-
-.swap {
+.state {
   font-size: 0.875rem;
-}
-
-.actions {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.875rem;
-}
-
-.blocking {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
 }

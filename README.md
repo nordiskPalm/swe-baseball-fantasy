@@ -10,6 +10,8 @@ Goal: playable before the next Swedish season starts, hosted on GitHub Pages wit
 
 Status: ✅ done · 🚧 in progress · ⬜ planned. A finished milestone shows the release it shipped in, e.g. (v0.3.0); add it in the PR that finishes the milestone.
 
+**Path to 1.0:** each milestone ships as a minor release (v0.4.0, v0.5.0, …). **v1.0.0 is the Soft launch release (Milestone 9)**: the first public, multi-league, playable version. The live draft follows in 1.x.
+
 ### 🚧 Milestone 0: Decisions and setup
 - [x] Points-based scoring (see [docs/rules.md](docs/rules.md)); single league first, multiple leagues from Milestone 4 (see [docs/multi-league.md](docs/multi-league.md))
 - [x] GitHub repo, Firebase project and deploy pipeline
@@ -45,27 +47,48 @@ Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring
 - [ ] Anyone signed in can create a league and invite others with a join code
 - [ ] Done when: two leagues run side by side with their own admins, teams and settings
 
-### ⬜ Milestone 5: Stats and scoring (manual admin entry)
+### ⬜ Milestone 5: Platform admin console
+A separate area only for the super user (platform admin): everything central and shared by all leagues. League admins keep their league's admin page.
+- [ ] `#/platform`, guarded by `platformAdmins/{uid}` (from Milestone 4), with security rules plus emulator tests
+- [ ] Player pool import moves here from today's `/admin`
+- [ ] Seasons (`seasons/{year}`: opening day, rounds) and central settings such as the shared scoring table
+- [ ] Leagues overview: every league with its admins and team count; add or remove a league admin, archive a league
+- [ ] Central actions in one place, each with a confirm step and a result log (recompute, sync ownership, migration tools)
+- [ ] Stats import from CSV (per game: preview, validate, then apply) for when no stats API is available; the format is documented in `docs/` and the import writes the data model from Milestone 6
+- [ ] Firestore usage hints (reads and writes the app makes) to stay within the free quota
+- [ ] Done when: the super user runs everything central from one page, and league admins cannot open it
+
+### ⬜ Milestone 6: Stats and scoring
+Stat entry, the stats CSV import and "Publish round" live in the platform admin console.
 - [ ] Platform admin creates rounds and games, and enters per-game player stat lines; points are calculated on save
+- [ ] Stats CSV import (from Milestone 5) writes `playerGameStats`
 - [ ] "Publish round" recomputes `playerRoundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
-- [ ] Done when: entering one game's stats updates the standings in every league
+- [ ] Done when: entering or importing one game's stats updates the standings in every league
 
-### ⬜ Milestone 6: Standings and polish
+### ⬜ Milestone 7: Standings
 - [ ] League table, team page, player page with points history and games played
-- [ ] Swedish/English toggle
-- [ ] Loading, empty and error states, accessibility
 
-### ⬜ Milestone 7: Soft launch
+### ⬜ Milestone 8: Design and user experience
+- [ ] Visual identity: colours, type, logo and team badges, light and dark themes; a small design system (tokens and shared components)
+- [ ] Mobile-first navigation: league switcher, My team at the centre, clear admin entry points
+- [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes
+- [ ] Onboarding: a first-visit guide and empty states that explain the next step
+- [ ] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
+- [ ] Swedish/English toggle
+- [ ] Done when: a new user can join a league and set up a team on a phone without help
+
+### ⬜ Milestone 9: Soft launch (v1.0.0)
 - [ ] Pilot season with players from one club, in the `default` league (see [docs/rules.md](docs/rules.md#pilot-season))
 - [ ] Invite friends or a club's supporters
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [ ] Rules/FAQ page
+- [ ] Release v1.0.0 with full release notes (major release: Highlights required)
 
-### ⬜ Milestone 8: Live draft
-Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-8).
+### ⬜ Milestone 10: Live draft (after 1.0)
+Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-10).
 - [ ] Per-league draft type: `offline` (today's draft board) or `live`
 - [ ] Live snake draft with `onSnapshot` updates, turn order and pick deadline enforced by security rules
-- [ ] Unique ownership enforced in rules (`leagues/{id}/ownership/{playerId}`)
+- [ ] Draft picks use `leagues/{id}/ownership/{playerId}`, already enforced in rules by the transfer window
 - [ ] Done when: a league drafts live from several browsers and rosters land in `rosterV1`
 
 ### Later (v2)

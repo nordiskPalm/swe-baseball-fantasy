@@ -31,7 +31,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 ## Target data model
 
 ### Global (platform admin writes, shared by all leagues)
-- `platformAdmins/{uid}`: existence means platform admin (player import, rounds, games, stats, publishing).
+- `platformAdmins/{uid}`: existence means platform admin (player import, rounds, games, stats, publishing). Their tools live in the platform admin console `#/platform` (Milestone 5).
 - `clubs`, `players`, `meta/playerPool`: unchanged.
 - `seasons/{year}`: `openingDay`.
 - `config/scoring`: point values and `gamesCapPerRound`, shared by every league.
@@ -60,7 +60,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - League admins write `rosterV1` and `rosterV2`, `settings` and draft control fields for **their** league only. Owners keep today's rights over their own team (name and roles while open).
 - Everything the rules read with `get()` counts as a read, so keep those lookups to 1–2 per write.
 
-## Live draft (Milestone 8)
+## Live draft (Milestone 10)
 Feasible on the Spark plan, with no backend.
 - **State:** a single doc `leagues/{id}/draft/state` with `order` (uids), `pickIndex`, `picks` (list of `{ uid, playerId, at }`), `status` (`pending` | `live` | `done`) and `deadline` (Timestamp for the current pick).
 - **Live updates:** every participant listens with `onSnapshot` on that one doc. Each pick costs 1 read per connected participant: 10 teams × 60 picks ≈ 600 reads for a whole draft.

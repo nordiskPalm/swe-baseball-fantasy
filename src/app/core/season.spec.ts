@@ -1,4 +1,4 @@
-import { parseRosterLock, rostersOpen } from './season';
+import { parseRosterLock, parseTransferRound, parseTransferPhase, rostersOpen } from './season';
 
 describe('rostersOpen', () => {
   const day = 1_000;
@@ -22,5 +22,22 @@ describe('parseRosterLock', () => {
     expect(parseRosterLock('nonsense')).toBe('auto');
     expect(parseRosterLock('open')).toBe('open');
     expect(parseRosterLock('locked')).toBe('locked');
+  });
+});
+
+describe('transfer settings', () => {
+  it('the phase is closed unless set to reservations or open', () => {
+    expect(parseTransferPhase('open')).toBe('open');
+    expect(parseTransferPhase('reservations')).toBe('reservations');
+    expect(parseTransferPhase(undefined)).toBe('closed');
+    expect(parseTransferPhase('maybe')).toBe('closed');
+  });
+
+  it('the round is a whole number from 1, else null', () => {
+    expect(parseTransferRound(8)).toBe(8);
+    expect(parseTransferRound(0)).toBeNull();
+    expect(parseTransferRound(2.5)).toBeNull();
+    expect(parseTransferRound('5')).toBeNull();
+    expect(parseTransferRound(undefined)).toBeNull();
   });
 });

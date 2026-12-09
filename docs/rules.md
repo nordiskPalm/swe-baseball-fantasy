@@ -55,8 +55,21 @@ Most Swedish players both pitch and bat. A player has no fixed fantasy role. The
 - The admin enters each team's 6 picks in the app. Picks have no role: the owner chooses roles on My team before rosters lock.
 
 ## Transfer window
-- One window in the middle of the season. TODO: dates and `transferRound`.
-- At most **2 transfers** per team. A transfer is one player out and one free (unowned) player in. Unused transfers do not carry over.
-- Free players are picked in **reverse order of the standings** when the window opens (last place picks first). The admin enters the picks. A player dropped by a team earlier in the order can be picked by a team later in the order.
-- Role changes in the window are free (see Two-way players).
+One window in the middle of the season, in two phases. The admin moves between them on the admin page (Transfer window) and sets the round the new rosters count from (`transferRound`, under Season settings). Earlier rounds are scored with the draft rosters.
+
+**1. Pre-window (reservations)**
+- Teams take turns in **reverse order of the standings** (last place first; ties by name). On its turn a team reserves **1 free agent**, or skips.
+- The app enforces the turn. The admin can skip a team that doesn't respond.
+- A reservation is final for the team. Only the reserving team can pick up the player once the window opens.
+
+**2. Transfer window (open)**
+- Owners make their own transfers on My team. A transfer is one player out and one free agent (or their own reserved player) in. **There is no limit** on transfers.
+- First come, first served. A dropped player is a free agent at once, and any team can pick them up.
+- Role changes are free (see Two-way players). The roster must be 2 P + 4 B after each save.
+- The admin can remove a reservation that was never picked up. The player then becomes a free agent for everyone.
+- When the admin closes the window, the rosters after transfers are final.
+
+**Other**
 - Anyone who does not transfer keeps `rosterV1` for the whole season.
+- Once a team's transfers are saved, its draft roster and roles are final.
+- Trades between teams are planned for v2.

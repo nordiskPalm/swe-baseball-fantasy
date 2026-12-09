@@ -1,7 +1,6 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FantasyTeamService, TeamSaveError } from '../../../core/fantasy-team.service';
 import { PlayerPoolService } from '../../../core/player-pool.service';
-import { filterPlayers } from '../../../core/player-filter';
 import {
   Drafts,
   ROSTER_SIZE,
@@ -18,9 +17,7 @@ import {
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
-
-/** Most matches shown in the picker; the search narrows it down. */
-const MAX_MATCHES = 30;
+import { PlayerPicker } from '../../../shared/player-picker/player-picker';
 
 interface Cell {
   teamId: string;
@@ -34,6 +31,8 @@ interface TeamState {
   roster: RosterEntry[] | null;
   /** After opening day: the owner never set roles, so the admin sets them. */
   fixRoles: boolean;
+  /** Transfers are saved (`rosterV2`), so the drafted players can no longer change. */
+  hasTransfers: boolean;
   changed: boolean;
   errors: StringKey[];
 }
@@ -45,7 +44,7 @@ interface TeamState {
  */
 @Component({
   selector: 'app-draft',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PlayerPicker],
   templateUrl: './draft.html',
   styleUrl: './draft.scss',
 })
@@ -58,13 +57,13 @@ export class Draft {
   /** Rosters can change (see `config/season.rosterLock`). */
   protected readonly editable = this.teamService.rostersEditable;
 
-  protected readonly teams = signal<TeamWithId[] | null>(null);
+  /** Shared with the transfer page through the service's cache, so both stay in step. */
+  protected readonly teams = this.teamService.allTeams;
   protected readonly drafts = signal<Drafts>({});
   /** After opening day: unsaved roles per team id, for teams without roles. */
   protected readonly roleDrafts = signal<Record<string, RosterEntry[]>>({});
   protected readonly active = signal<Cell | null>(null);
   protected readonly loadError = signal(false);
-  protected readonly search = signal('');
   protected readonly busy = signal(false);
   protected readonly message = signal<{ key: StringKey; count?: number; error: boolean } | null>(
     null,
@@ -93,6 +92,7 @@ export class Draft {
           slots,
           roster,
           fixRoles,
+          hasTransfers: !!team.rosterV2,
           changed,
           errors: changed && !rolesComplete(roster) ? ['admin.draft.error.roles'] : [],
         };
@@ -105,6 +105,7 @@ export class Draft {
         slots,
         roster: errors.length ? team.rosterV1 : slotsToRoster(slots, team.rosterV1),
         fixRoles: false,
+        hasTransfers: !!team.rosterV2,
         changed,
         errors,
       };
@@ -120,15 +121,6 @@ export class Draft {
   protected readonly activeTeam = computed(
     () => this.teams()?.find((t) => t.id === this.active()?.teamId) ?? null,
   );
-  protected readonly matches = computed(() =>
-    filterPlayers(this.poolService.pool()?.players ?? [], {
-      search: this.search(),
-      clubId: '',
-      position: '',
-      showInactive: false,
-    }).slice(0, MAX_MATCHES),
-  );
-
   constructor() {
     void this.load();
   }
@@ -141,8 +133,7 @@ export class Draft {
   protected async load(): Promise<void> {
     this.loadError.set(false);
     try {
-      const [teams] = await Promise.all([this.teamService.loadAll(), this.poolService.load()]);
-      this.teams.set(teams);
+      await Promise.all([this.teamService.loadAll(), this.poolService.load()]);
       this.drafts.set({});
       this.roleDrafts.set({});
     } catch (err) {
@@ -157,7 +148,7 @@ export class Draft {
   }
 
   protected choose(teamId: string, slot: number): void {
-    if (!this.editable()) return;
+    if (!this.editable() || this.teams()?.find((t) => t.id === teamId)?.rosterV2) return;
     this.active.set({ teamId, slot });
   }
 
@@ -167,7 +158,6 @@ export class Draft {
     const slots = this.setSlot(cell, playerId);
     const next = slots.indexOf(null);
     this.active.set(next >= 0 ? { teamId: cell.teamId, slot: next } : null);
-    this.search.set('');
   }
 
   protected clear(teamId: string, slot: number): void {
@@ -215,10 +205,7 @@ export class Draft {
     this.busy.set(true);
     this.message.set(null);
     try {
-      await this.teamService.setRosters(rosters);
-      this.teams.update((teams) =>
-        (teams ?? []).map((t) => (rosters.has(t.id) ? { ...t, rosterV1: rosters.get(t.id)! } : t)),
-      );
+      await this.teamService.setRosters(rosters); // Also updates the shared team list.
       this.drafts.set({});
       this.roleDrafts.set({});
       this.active.set(null);
@@ -231,10 +218,6 @@ export class Draft {
     } finally {
       this.busy.set(false);
     }
-  }
-
-  protected value(event: Event): string {
-    return (event.target as HTMLInputElement).value;
   }
 
   private setSlot(cell: Cell, playerId: string | null): Slots {

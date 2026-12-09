@@ -30,7 +30,7 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Stats are entered manually on an admin page, per game. Rounds group games (about a week) and are assigned manually by the admin, not derived from dates.
 - Keep raw stats separate from calculated points so scoring can be recomputed.
 - "Publish round" is a full recompute for that round (never incremental), so corrections cannot double-count.
-- Rosters (draft picks and roles) lock by the `rosterLock` setting, by default at opening day. There is one transfer window mid-season. Rosters are versioned (`rosterV1`, `rosterV2`) and `transferRound` decides which applies.
+- Rosters (draft picks and roles) lock by the `rosterLock` setting, by default at opening day. There is one transfer window mid-season, run by the owners (pre-window reservations, then free swaps); `ownership/{playerId}` enforces one team per player in the rules. Rosters are versioned (`rosterV1`, `rosterV2`) and `transferRound` decides which applies.
 - Show games played (G) next to points wherever points are shown.
 
 ## Git workflow

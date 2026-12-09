@@ -20,6 +20,8 @@ export class TeamDetail {
   /** Route param, bound by `withComponentInputBinding()`. */
   readonly id = input.required<string>();
 
+  /** Known if the season was read (e.g. via the team list); else not shown. */
+  protected readonly transferRound = this.teamService.transferRound;
   protected readonly error = signal(false);
   /** undefined = loading, null = not found. */
   protected readonly team = signal<TeamWithId | null | undefined>(undefined);

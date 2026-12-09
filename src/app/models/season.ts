@@ -7,3 +7,16 @@
 export type RosterLock = 'auto' | 'locked' | 'open';
 
 export const ROSTER_LOCKS: readonly RosterLock[] = ['auto', 'locked', 'open'];
+
+/**
+ * `config/season.transferPhase`, set by the admin; missing = `closed`.
+ * - `reservations`: the pre-window, teams reserve 1 free agent each, in turn
+ * - `open`: owners make transfers
+ */
+export type TransferPhase = 'closed' | 'reservations' | 'open';
+
+/** `config/reservations`: the pre-window turn order (team ids) and whose turn it is. */
+export interface Reservations {
+  order: string[];
+  turn: number;
+}

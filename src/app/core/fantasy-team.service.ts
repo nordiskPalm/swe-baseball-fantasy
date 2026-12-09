@@ -5,8 +5,15 @@ import { StringKey } from '../i18n/strings';
 import { FirestoreLoader } from './firebase';
 import { normalizeTeamInfo, validateTeamInfo } from './fantasy-team';
 import { TeamWithId } from './roster';
-import { RosterLock } from '../models/season';
-import { parseRosterLock, rostersOpen } from './season';
+import { RosterLock, TransferPhase } from '../models/season';
+import { parseRosterLock, parseTransferPhase, parseTransferRound, rostersOpen } from './season';
+
+/** Admin settings in `config/season`; only the given ones are written. */
+export interface SeasonSettings {
+  rosterLock?: RosterLock;
+  transferPhase?: TransferPhase;
+  transferRound?: number | null;
+}
 
 /** A save failed for a reason the user can act on. */
 export class TeamSaveError extends Error {
@@ -23,6 +30,7 @@ export class TeamSaveError extends Error {
 export class FantasyTeamService {
   private readonly firestore = inject(FirestoreLoader);
   private loadedFor?: string;
+  private loadingAll?: Promise<TeamWithId[]>;
 
   /** undefined = not loaded yet, null = the user has no team. */
   readonly myTeam = signal<FantasyTeam | null | undefined>(undefined);
@@ -35,6 +43,10 @@ export class FantasyTeamService {
   });
   /** From `config/season.rosterLock`; missing = `auto`. */
   readonly rosterLock = signal<RosterLock>('auto');
+  /** From `config/season.transferPhase`; missing = `closed`. */
+  readonly transferPhase = signal<TransferPhase>('closed');
+  /** From `config/season.transferRound`: `rosterV2` counts from this round; null = not set. */
+  readonly transferRound = signal<number | null>(null);
   /** Every team, from the last `loadAll()`; null = not loaded yet. Saves reads on the team pages. */
   readonly allTeams = signal<TeamWithId[] | null>(null);
   /** True once `config/season` has been read, so settings are not saved from defaults. */
@@ -114,7 +126,13 @@ export class FantasyTeamService {
    * Admin draft: reads every team (one read per team, a few docs) and the opening day.
    * Unique ownership is checked against this list, since rules cannot query other teams.
    */
-  async loadAll(): Promise<TeamWithId[]> {
+  loadAll(): Promise<TeamWithId[]> {
+    // The draft board and the transfer page load together: share one set of reads.
+    this.loadingAll ??= this.readAll().finally(() => (this.loadingAll = undefined));
+    return this.loadingAll;
+  }
+
+  private async readAll(): Promise<TeamWithId[]> {
     const { db, sdk } = await this.firestore.load();
     const [teams, season] = await Promise.all([
       sdk.getDocs(sdk.collection(db, 'fantasyTeams')),
@@ -160,11 +178,13 @@ export class FantasyTeamService {
     );
   }
 
-  /** Admin only: sets when rosters can change. Merged into `config/season`. */
-  async setRosterLock(rosterLock: RosterLock): Promise<void> {
+  /** Admin only: merges settings into `config/season` (roster lock, transfer phase and round). */
+  async setSeasonSettings(settings: SeasonSettings): Promise<void> {
     const { db, sdk } = await this.firestore.load();
-    await sdk.setDoc(sdk.doc(db, 'config', 'season'), { rosterLock }, { merge: true });
-    this.rosterLock.set(rosterLock);
+    await sdk.setDoc(sdk.doc(db, 'config', 'season'), settings, { merge: true });
+    if (settings.rosterLock !== undefined) this.rosterLock.set(settings.rosterLock);
+    if (settings.transferPhase !== undefined) this.transferPhase.set(settings.transferPhase);
+    if (settings.transferRound !== undefined) this.transferRound.set(settings.transferRound);
   }
 
   /** The owner sets the roles of their drafted players (same players, 2 P + 4 B). */
@@ -189,10 +209,19 @@ export class FantasyTeamService {
     );
   }
 
+  /** Updates one team in the caches after a write elsewhere (e.g. transfers). */
+  patchTeam(id: string, patch: Partial<FantasyTeam>): void {
+    const mine = this.myTeam();
+    if (mine && mine.ownerUid === id) this.myTeam.set({ ...mine, ...patch });
+    this.allTeams.update((all) => all?.map((t) => (t.id === id ? { ...t, ...patch } : t)) ?? null);
+  }
+
   private readSeason(season: DocumentSnapshot): void {
     const openingDay = season.get('openingDay') as Timestamp | null | undefined;
     this.openingDay.set(openingDay ? openingDay.toMillis() : null);
     this.rosterLock.set(parseRosterLock(season.get('rosterLock')));
+    this.transferPhase.set(parseTransferPhase(season.get('transferPhase')));
+    this.transferRound.set(parseTransferRound(season.get('transferRound')));
     this.seasonLoaded.set(true);
   }
 

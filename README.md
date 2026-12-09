@@ -28,13 +28,13 @@ Status: ✅ done · 🚧 in progress · ⬜ planned
 - [x] Two-way players: users pick pitching or batting per roster player (see [docs/rules.md](docs/rules.md))
 - [x] Security rules: everyone reads, only admins write (tested in `tests/rules/` with `npm run test:rules`)
 
-### ⬜ Milestone 3: Fantasy teams and rosters
+### ✅ Milestone 3: Fantasy teams and rosters
 Rules: 6 players (2 P + 4 B), unique ownership, offline draft entered by the admin (see [docs/rules.md](docs/rules.md)).
 - [x] Users create a fantasy team (name, unique 3-letter short name, optional slogan); one team per user, editable until opening day
 - [x] Admin draft page: enter each team's 6 picks (2 P + 4 B) from the offline draft, unique ownership enforced
 - [x] Team page shows the roster with roles; public list of teams
-- [ ] Transfer window: admin enters up to 2 swaps per team in reverse standings order, plus free role changes, stored as `rosterV2` (see [docs/data-model.md](docs/data-model.md))
-- [ ] Security rules for `fantasyTeams` with emulator tests
+- [x] Transfer window run by the owners, stored as `rosterV2`: a pre-window where teams reserve 1 free agent each in reverse standings order, then free swaps and role changes, first come, first served; ownership enforced by the rules (see [docs/rules.md](docs/rules.md))
+- [x] Security rules for `fantasyTeams` with emulator tests
 
 ### ⬜ Milestone 4: Multi-league foundation
 Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring, so scoring is built league-aware.
@@ -69,7 +69,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-8).
 - [ ] Done when: a league drafts live from several browsers and rosters land in `rosterV1`
 
 ### Later (v2)
-Trades and waivers, automated stats import, head-to-head matchups, notifications.
+Trades between teams, waivers, automated stats import, head-to-head matchups, notifications.
 
 ## Releases
 

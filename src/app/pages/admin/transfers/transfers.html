@@ -1,0 +1,91 @@
+<section class="card">
+  <h2>{{ 'admin.transfers.title' | t }}</h2>
+  <p class="muted">{{ 'admin.transfers.help' | t }}</p>
+
+  @if (loadError()) {
+    <p class="error" role="alert">{{ 'admin.draft.loadError' | t }}</p>
+    <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+  } @else if (!teams()) {
+    <p class="muted" aria-live="polite">{{ 'admin.draft.loading' | t }}</p>
+  } @else {
+    <ol class="steps">
+      <li [class.current]="phase() === 'closed'">
+        <strong>{{ 'admin.transfers.phase.closed' | t }}</strong>
+        <span class="muted">{{ 'admin.transfers.phase.closedHelp' | t }}</span>
+      </li>
+      <li [class.current]="phase() === 'reservations'">
+        <strong>{{ 'admin.transfers.phase.reservations' | t }}</strong>
+        <span class="muted">{{ 'admin.transfers.phase.reservationsHelp' | t }}</span>
+      </li>
+      <li [class.current]="phase() === 'open'">
+        <strong>{{ 'admin.transfers.phase.open' | t }}</strong>
+        <span class="muted">{{ 'admin.transfers.phase.openHelp' | t }}</span>
+      </li>
+    </ol>
+
+    <div class="actions">
+      @if (phase() === 'closed') {
+        <button type="button" class="btn" [disabled]="busy()" (click)="startReservations()">
+          {{ 'admin.transfers.start' | t }}
+        </button>
+      }
+      @if (phase() !== 'open') {
+        <button
+          type="button"
+          class="btn"
+          [class.btn-secondary]="phase() === 'closed'"
+          [disabled]="busy()"
+          (click)="openWindow()"
+        >
+          {{ 'admin.transfers.open' | t }}
+        </button>
+      }
+      @if (phase() !== 'closed') {
+        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="closeWindow()">
+          {{ 'admin.transfers.close' | t }}
+        </button>
+      }
+    </div>
+
+    @if (order().length) {
+      <h3>{{ 'admin.transfers.order' | t }}</h3>
+      <ol class="order">
+        @for (row of order(); track row.team.id) {
+          <li class="row" [class.current]="row.state === 'choosing'">
+            <span class="position">{{ row.position + 1 }}</span>
+            <strong>{{ row.team.shortName }}</strong>
+            <span class="team-name">{{ row.team.name }}</span>
+            <span class="state">
+              @if (row.team.reservation; as id) {
+                {{ 'admin.transfers.reserved' | t }} {{ playerName(id) }}
+              } @else if (row.state === 'choosing') {
+                {{ 'admin.transfers.choosing' | t }}
+              } @else if (row.state === 'waiting') {
+                <span class="muted">{{ 'admin.transfers.waiting' | t }}</span>
+              } @else {
+                <span class="muted">{{ 'admin.transfers.none' | t }}</span>
+              }
+            </span>
+            @if (row.state === 'choosing' && phase() === 'reservations') {
+              <button type="button" class="link" [disabled]="busy()" (click)="skip()">
+                {{ 'admin.transfers.skip' | t }}
+              </button>
+            }
+            @if (row.team.reservation) {
+              <button type="button" class="link" [disabled]="busy()" (click)="remove(row.team)">
+                {{ 'admin.transfers.remove' | t }}
+              </button>
+            }
+          </li>
+        }
+      </ol>
+      @if (phase() === 'reservations' && !choosing()) {
+        <p class="muted">{{ 'admin.transfers.allDone' | t }}</p>
+      }
+    }
+
+    @if (message(); as m) {
+      <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+    }
+  }
+</section>

@@ -132,7 +132,124 @@ export function rosterStatus(roster: RosterEntry[] | null): RosterStatus {
 export function currentOwners(teams: TeamWithId[]): Map<string, TeamWithId> {
   const owners = new Map<string, TeamWithId>();
   for (const team of teams) {
-    for (const entry of team.rosterV2 ?? team.rosterV1 ?? []) owners.set(entry.playerId, team);
+    for (const entry of currentRoster(team) ?? []) owners.set(entry.playerId, team);
   }
   return owners;
+}
+
+/** The roster that counts now: `rosterV2` once transfers are saved, else `rosterV1`. */
+export function currentRoster(
+  team: Pick<FantasyTeam, 'rosterV1' | 'rosterV2'>,
+): RosterEntry[] | null {
+  return team.rosterV2 ?? team.rosterV1;
+}
+
+/** Players in `v2` who were not in `v1`. Role changes don't count. Same as the rules. */
+export function countTransfers(v1: RosterEntry[] | null, v2: RosterEntry[] | null): number {
+  if (!v2) return 0;
+  const before = new Set((v1 ?? []).map((e) => e.playerId));
+  return new Set(v2.map((e) => e.playerId).filter((id) => !before.has(id))).size;
+}
+
+/** The incoming player takes the dropped player's slot and role. */
+export function swapPlayer(roster: RosterEntry[], outId: string, inId: string): RosterEntry[] {
+  return roster.map((e) => (e.playerId === outId ? { ...e, playerId: inId } : e));
+}
+
+/** `ownership/{playerId}`: on uid's roster (`reserved` false) or reserved by uid. */
+export interface Ownership {
+  uid: string;
+  reserved: boolean;
+}
+
+/**
+ * Errors for an owner's transfer roster, empty if it can be saved. `saved` is the roster
+ * the team has now, `ownership` the docs from `ownership/`. A player reserved by `uid`
+ * can come in; anyone owned or reserved by another team cannot.
+ */
+export function validateTransfers(
+  saved: RosterEntry[],
+  next: RosterEntry[],
+  uid: string,
+  players: Map<string, Player>,
+  ownership: Map<string, Ownership>,
+): StringKey[] {
+  const errors = new Set<StringKey>();
+  const before = new Set(saved.map((e) => e.playerId));
+  const ids = next.map((e) => e.playerId);
+  const incoming = ids.filter((id) => !before.has(id));
+  if (new Set(ids).size !== ids.length) errors.add('transfers.error.duplicate');
+  if (!rolesComplete(next)) errors.add('transfers.error.roles');
+  if (incoming.some((id) => !players.get(id)?.active)) errors.add('transfers.error.inactive');
+  if (incoming.some((id) => ownership.has(id) && ownership.get(id)!.uid !== uid)) {
+    errors.add('transfers.error.taken');
+  }
+  return [...errors];
+}
+
+/** One write of a transfer save: the roster after it, and the player in and out. */
+export interface TransferStep {
+  roster: RosterEntry[];
+  add: string | null;
+  drop: string | null;
+}
+
+/**
+ * Splits a save into single swaps, so each batch stays small for the rules (they may
+ * evaluate 1000 expressions per request). Every step is a full roster with complete
+ * roles: swaps keep the slot's saved role, and the last step applies the new roles.
+ * A swap is done only once its incoming player has left the roster (a player dropped
+ * from one slot can come back in another).
+ */
+export function transferSteps(saved: RosterEntry[], next: RosterEntry[]): TransferStep[] {
+  let current = saved.map((e) => ({ ...e }));
+  const steps: TransferStep[] = [];
+  let pending = next
+    .map((e, slot) => ({ slot, inId: e.playerId }))
+    .filter(({ slot, inId }) => current[slot].playerId !== inId);
+  while (pending.length) {
+    const onRoster = new Set(current.map((e) => e.playerId));
+    const ready = pending.find((p) => !onRoster.has(p.inId));
+    if (!ready) throw new Error('Transfers cannot be ordered'); // A pure reorder: not offered.
+    const drop = current[ready.slot].playerId;
+    current = current.map((e, i) => (i === ready.slot ? { ...e, playerId: ready.inId } : e));
+    steps.push({ roster: current, add: ready.inId, drop });
+    pending = pending.filter((p) => p !== ready);
+  }
+  const rolesChanged = next.some((e, i) => e.role !== current[i].role);
+  if (steps.length) steps[steps.length - 1].roster = next.map((e) => ({ ...e }));
+  else if (rolesChanged) steps.push({ roster: next.map((e) => ({ ...e })), add: null, drop: null });
+  return steps;
+}
+
+/** Pre-window turn order: reverse standings (fewest points first), then by name. */
+export function reservationOrder(teams: TeamWithId[]): string[] {
+  return [...teams]
+    .sort((a, b) => a.seasonPoints - b.seasonPoints || a.name.localeCompare(b.name, 'sv'))
+    .map((t) => t.id);
+}
+
+/**
+ * Admin sync: the `ownership/` writes that make it match every team's current roster.
+ * Reservations are kept unless the player is on a roster; other docs not on a roster
+ * are removed (those players are free agents).
+ */
+export function ownershipSync(
+  teams: TeamWithId[],
+  existing: Map<string, Ownership>,
+): { set: [string, Ownership][]; remove: string[] } {
+  const wanted = new Map<string, Ownership>();
+  for (const team of teams) {
+    for (const e of currentRoster(team) ?? [])
+      wanted.set(e.playerId, { uid: team.id, reserved: false });
+  }
+  const set: [string, Ownership][] = [];
+  for (const [id, o] of wanted) {
+    const now = existing.get(id);
+    if (!now || now.uid !== o.uid || now.reserved) set.push([id, o]);
+  }
+  const remove = [...existing]
+    .filter(([id, o]) => !wanted.has(id) && !o.reserved)
+    .map(([id]) => id);
+  return { set, remove };
 }

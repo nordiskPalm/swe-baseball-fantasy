@@ -1,7 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 /**
- * All UI strings live here so a Swedish dictionary can be added in Milestone 6.
+ * All UI strings live here so a Swedish dictionary can be added in Milestone 8.
  * Use `{{ 'key' | t }}` in templates or `t('key')` in code.
  */
 const en = {

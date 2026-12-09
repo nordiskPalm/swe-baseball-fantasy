@@ -40,7 +40,7 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Merging a PR into `production` creates a GitHub Release with a new `vX.Y.Z` tag and deploys the live site (`.github/workflows/release.yml`).
 - Branch prefix sets the changelog group (auto-labelled): `feature/` → Features, `fix/` → Fixes, `docs/` → Documentation, `chore/` or `ci/` → Maintenance.
 - Release PRs (`main` → `production`) use `.github/PULL_REQUEST_TEMPLATE/release.md`. Its "Release notes" section tops the GitHub Release. Major releases must have thorough Highlights (enforced by the required `release-notes` check); minor releases should summarize what's new.
-- When a roadmap item is done, tick it in the README roadmap in the same PR.
+- When a roadmap item is done, tick it in the README roadmap in the same PR. When a milestone is released, add its version to its heading (e.g. "(v0.3.0)") and to "Release history" in the README.
 - Version bump comes from the PR label: `release:major`, `release:minor`, no label = patch. The version lives in git tags only; `package.json` is stamped at build time.
 - One feature branch per milestone or task, small commits with clear messages.
 - Before opening a PR, run `npx ng build` and make sure it passes.

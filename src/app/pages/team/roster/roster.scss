@@ -34,6 +34,7 @@ p {
 }
 
 .positions {
+  margin-left: 0.25em; /* Angular drops the space before an @if block. */
   font-size: 0.875rem;
 }
 

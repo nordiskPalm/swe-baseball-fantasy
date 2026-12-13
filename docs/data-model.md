@@ -2,10 +2,10 @@
 
 Raw stats are kept separate from calculated points so scoring can be fixed and recomputed.
 
-> **Current v1, single league.** This page describes the data as it is today. The target is many leagues, each with its own admin: see [multi-league.md](multi-league.md). Collections are tagged **(global)** if they stay shared by all leagues, or **(→ per league)** if they move under `leagues/{leagueId}` in Milestone 4. Design new league data per league from the start.
+> **Current v1, single league.** This page describes the data as it is today. The target is many leagues, each with its own admin: see [multi-league.md](multi-league.md). Collections are tagged **(global)** if they stay shared by all leagues, or **(→ per league)** if they move under `leagues/{leagueId}` in Milestone 4. Design new league data per league from the start. The security rules for the league paths are already in place (`tests/rules/league.rules-test.ts`); the app still uses the paths below until the next Milestone 4 step.
 
 ## Collections
-- `admins/{uid}` **(→ `platformAdmins` + per-league `adminUids`)**: existence means admin. Checked by security rules.
+- `admins/{uid}` **(global: platform admins; leagues add their own `adminUids`)**: existence means platform admin. Checked by security rules.
 - `config/scoring` **(global)**: point value per stat, optional `gamesCapPerRound` (null = off).
 - `config/season` **(→ split: `seasons/{year}` global, settings per league)**: `season`, `openingDay` (Timestamp; team details lock from then, unset = open), `rosterLock` (`auto` = draft picks and roles lock at `openingDay`, the default when unset; `locked`; `open` = never locked; set on the admin page), `rosterSize` (6), `pitcherSlots` (2), `batterSlots` (4), `transferPhase` (`closed` = the default when unset, `reservations` = the pre-window, or `open`; set on the admin page), `transferRound` (int from 1 or null: `rosterV2` counts from this round; set on the admin page), no transfer limit.
 - `clubs/{clubId}` **(global)**: name, shortName.

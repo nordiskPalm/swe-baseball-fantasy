@@ -342,6 +342,334 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // ===================================================================================
+    // Leagues (Milestone 4). Everything about a fantasy league lives under
+    // leagues/{leagueId}; real-world data stays global. admins/{uid} = platform admins.
+    // Members (a team in the league, its admins, platform admins) read a league; nobody
+    // else does. The legacy paths above are removed once the data is migrated.
+    // ===================================================================================
+
+    function isPlatformAdmin() {
+      return isAdmin();
+    }
+
+    function leaguePath(leagueId) {
+      return /databases/$(database)/documents/leagues/$(leagueId);
+    }
+
+    function league(leagueId) {
+      return get(leaguePath(leagueId)).data;
+    }
+
+    function isLeagueAdmin(leagueId) {
+      return signedIn() && (request.auth.uid in league(leagueId).adminUids || isPlatformAdmin());
+    }
+
+    function lTeamPath(leagueId, uid) {
+      return /databases/$(database)/documents/leagues/$(leagueId)/teams/$(uid);
+    }
+
+    function isMember(leagueId) {
+      return signedIn()
+        && (exists(lTeamPath(leagueId, request.auth.uid)) || isLeagueAdmin(leagueId));
+    }
+
+    function lCodePath(leagueId, code) {
+      return /databases/$(database)/documents/leagues/$(leagueId)/teamCodes/$(code);
+    }
+
+    function lOwnershipPath(leagueId, playerId) {
+      return /databases/$(database)/documents/leagues/$(leagueId)/ownership/$(playerId);
+    }
+
+    function lReservationsPath(leagueId) {
+      return /databases/$(database)/documents/leagues/$(leagueId)/meta/reservations;
+    }
+
+    function leagueCodePath(code) {
+      return /databases/$(database)/documents/leagueCodes/$(code);
+    }
+
+    function validLeagueName(n) {
+      return n is string && n.size() >= 1 && n.size() <= 40 && n == n.trim();
+    }
+
+    function validJoinCode(c) {
+      return c is string && c.matches('^[A-Z0-9]{6,10}$');
+    }
+
+    // Per-league game settings. Roster size (6 = 2 P + 4 B) is fixed in the code for now.
+    function validSettings(s) {
+      return s is map
+        && s.keys().hasOnly(['rosterLock', 'transferPhase', 'transferRound', 'maxTeams'])
+        && s.rosterLock in ['auto', 'locked', 'open']
+        && s.transferPhase in ['closed', 'reservations', 'open']
+        && (s.transferRound == null || (s.transferRound is int && s.transferRound >= 1))
+        && s.maxTeams is int && s.maxTeams >= 2 && s.maxTeams <= 30;
+    }
+
+    // Opening day is a real-world fact: seasons/{league.season}.openingDay.
+    function lBeforeOpeningDay(leagueId) {
+      let season = /databases/$(database)/documents/seasons/$(string(league(leagueId).season));
+      return !exists(season)
+        || !('openingDay' in get(season).data)
+        || request.time < get(season).data.openingDay;
+    }
+
+    function lRostersOpen(leagueId) {
+      let lock = league(leagueId).settings.rosterLock;
+      return lock == 'open' || (lock != 'locked' && lBeforeOpeningDay(leagueId));
+    }
+
+    function lTransferPhase(leagueId) {
+      return league(leagueId).settings.transferPhase;
+    }
+
+    function lOwnsCodeAfter(leagueId, code, uid) {
+      return existsAfter(lCodePath(leagueId, code))
+        && getAfter(lCodePath(leagueId, code)).data.uid == uid;
+    }
+
+    function lOwnsAfter(leagueId, playerId) {
+      return getAfter(lOwnershipPath(leagueId, playerId)).data
+        == { 'uid': request.auth.uid, 'reserved': false };
+    }
+
+    function lOwnsAllAfter(leagueId, r) {
+      return lOwnsAfter(leagueId, r[0].playerId) && lOwnsAfter(leagueId, r[1].playerId)
+        && lOwnsAfter(leagueId, r[2].playerId) && lOwnsAfter(leagueId, r[3].playerId)
+        && lOwnsAfter(leagueId, r[4].playerId) && lOwnsAfter(leagueId, r[5].playerId);
+    }
+
+    function lReservedByMeAfter(leagueId, playerId) {
+      return existsAfter(lOwnershipPath(leagueId, playerId))
+        && getAfter(lOwnershipPath(leagueId, playerId)).data
+          == { 'uid': request.auth.uid, 'reserved': true };
+    }
+
+    function lMyTurn(leagueId) {
+      let r = get(lReservationsPath(leagueId)).data;
+      return r.turn < r.order.size() && r.order[r.turn] == request.auth.uid;
+    }
+
+    function lTurnAdvancedAfter(leagueId) {
+      return getAfter(lReservationsPath(leagueId)).data.turn
+        == get(lReservationsPath(leagueId)).data.turn + 1;
+    }
+
+    function lOnMyRosterAfter(leagueId, playerId) {
+      let team = getAfter(lTeamPath(leagueId, request.auth.uid)).data;
+      return team.get('rosterV2', null) != null && rosterIds(team.rosterV2).hasAny([playerId]);
+    }
+
+    // leagueCodes/{CODE} = { leagueId, name }: the join code. Read by id only (never
+    // listed), so codes can't be collected. The name shows the league before joining.
+    match /leagueCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['leagueId', 'name'])
+        && getAfter(leaguePath(request.resource.data.leagueId)).data.joinCode == code
+        && getAfter(leaguePath(request.resource.data.leagueId)).data.name == request.resource.data.name
+        && request.auth.uid in getAfter(leaguePath(request.resource.data.leagueId)).data.adminUids;
+      // Kept in step when the league is renamed.
+      allow update: if isLeagueAdmin(resource.data.leagueId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && getAfter(leaguePath(resource.data.leagueId)).data.name == request.resource.data.name;
+      // Released when the league gets a new code.
+      allow delete: if isLeagueAdmin(resource.data.leagueId)
+        && getAfter(leaguePath(resource.data.leagueId)).data.joinCode != code;
+      allow write: if isPlatformAdmin();
+    }
+
+    // seasons/{year} = { openingDay }: real-world facts, shared by all leagues.
+    match /seasons/{year} {
+      allow read: if true;
+      allow write: if isPlatformAdmin()
+        && request.resource.data.keys().hasOnly(['openingDay'])
+        && (!('openingDay' in request.resource.data)
+          || request.resource.data.openingDay is timestamp);
+    }
+
+    // users/{uid} = { leagueIds }: "my leagues" in 1 read. Only an index for the app:
+    // membership itself is the team doc in the league.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isPlatformAdmin());
+      allow write: if signedIn() && (request.auth.uid == uid || isPlatformAdmin())
+        && request.resource.data.keys().hasOnly(['leagueIds'])
+        && request.resource.data.leagueIds is list
+        && request.resource.data.leagueIds.size() <= 50;
+    }
+
+    match /leagues/{leagueId} {
+      allow get: if isMember(leagueId);
+      allow list: if isPlatformAdmin();
+      // Anyone signed in creates a league and becomes its admin. The join code is
+      // reserved in leagueCodes in the same batch.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'season', 'ownerUid', 'adminUids',
+          'joinCode', 'teamCount', 'createdAt', 'settings'])
+        && validLeagueName(request.resource.data.name)
+        && request.resource.data.season is int
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.adminUids == [request.auth.uid]
+        && request.resource.data.teamCount == 0
+        && request.resource.data.createdAt == request.time
+        && validSettings(request.resource.data.settings)
+        && validJoinCode(request.resource.data.joinCode)
+        && getAfter(leagueCodePath(request.resource.data.joinCode)).data.leagueId == leagueId;
+      // League admins rename the league, change settings and replace the join code.
+      allow update: if isLeagueAdmin(leagueId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'settings', 'joinCode'])
+        && validLeagueName(request.resource.data.name)
+        && validSettings(request.resource.data.settings)
+        && request.resource.data.settings.maxTeams >= resource.data.teamCount
+        && validJoinCode(request.resource.data.joinCode)
+        && (request.resource.data.joinCode == resource.data.joinCode
+          || getAfter(leagueCodePath(request.resource.data.joinCode)).data.leagueId == leagueId);
+      // Joining: the new team bumps teamCount by one, up to maxTeams.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teamCount'])
+        && request.resource.data.teamCount == resource.data.teamCount + 1
+        && request.resource.data.teamCount <= resource.data.settings.maxTeams
+        && !exists(lTeamPath(leagueId, request.auth.uid))
+        && existsAfter(lTeamPath(leagueId, request.auth.uid));
+      // The platform admin migrates and repairs data.
+      allow create, update: if isPlatformAdmin();
+      allow delete: if false;
+
+      // Teams: the doc id is the owner's uid, so one team per user per league. Same
+      // rules as the legacy fantasyTeams, with league admins instead of the global admin.
+      match /teams/{uid} {
+        allow read: if isMember(leagueId);
+        // Join with the league's code; teamCount and the short name in the same batch.
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'shortName', 'slogan',
+            'createdAt', 'rosterV1', 'rosterV2', 'transfersUsed', 'seasonPoints', 'joinCode'])
+          && request.resource.data.ownerUid == uid
+          && validTeamInfo(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.rosterV1 == null
+          && request.resource.data.rosterV2 == null
+          && request.resource.data.transfersUsed == 0
+          && request.resource.data.seasonPoints == 0
+          && request.resource.data.joinCode == league(leagueId).joinCode
+          && getAfter(leaguePath(leagueId)).data.teamCount == league(leagueId).teamCount + 1
+          && lOwnsCodeAfter(leagueId, request.resource.data.shortName, uid);
+        allow update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'shortName', 'slogan'])
+          && validTeamInfo(request.resource.data)
+          && lBeforeOpeningDay(leagueId)
+          && lOwnsCodeAfter(leagueId, request.resource.data.shortName, uid);
+        // The owner chooses roles for the drafted players, while rosters are open.
+        allow update: if signedIn() && request.auth.uid == uid
+          && onlyRosterV1Changes()
+          && validRoster(resource.data.rosterV1)
+          && samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
+          && rolesComplete(request.resource.data.rosterV1)
+          && resource.data.get('rosterV2', null) == null
+          && lRostersOpen(leagueId);
+        // The league admin enters the draft while rosters are open; when locked, only
+        // roles an owner never set. Once transfers are saved the draft is final.
+        allow update: if isLeagueAdmin(leagueId)
+          && onlyRosterV1Changes()
+          && validRoster(request.resource.data.rosterV1)
+          && (resource.data.get('rosterV2', null) == null
+            || samePlayers(request.resource.data.rosterV1, resource.data.rosterV1))
+          && (lRostersOpen(leagueId)
+            || (samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
+              && !rolesComplete(resource.data.rosterV1)
+              && rolesComplete(request.resource.data.rosterV1)));
+        // Pre-window: on their turn, the owner reserves 1 free agent. Final.
+        allow update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reservation'])
+          && resource.data.get('reservation', null) == null
+          && request.resource.data.reservation is string
+          && lTransferPhase(leagueId) == 'reservations'
+          && lReservedByMeAfter(leagueId, request.resource.data.reservation);
+        // Transfer window: free swaps and role changes, checked against ownership.
+        allow update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['rosterV2', 'transfersUsed', 'reservation'])
+          && lTransferPhase(leagueId) == 'open'
+          && transferRoster(request.resource.data.rosterV2)
+          && request.resource.data.transfersUsed
+            == transfersIn(resource.data.rosterV1, request.resource.data.rosterV2)
+          && lOwnsAllAfter(leagueId, request.resource.data.rosterV2)
+          && (request.resource.data.get('reservation', null)
+              == resource.data.get('reservation', null)
+            || (request.resource.data.reservation == null
+              && lOwnsAfter(leagueId, resource.data.reservation)));
+        // The league admin removes a reservation that was never picked up.
+        allow update: if isLeagueAdmin(leagueId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reservation'])
+          && request.resource.data.reservation == null;
+        allow create, update: if isPlatformAdmin();
+        allow delete: if false;
+      }
+
+      // Short names, unique per league: { uid }.
+      match /teamCodes/{code} {
+        allow read: if isMember(leagueId);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid
+          && getAfter(lTeamPath(leagueId, request.auth.uid)).data.shortName == code;
+        allow delete: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && getAfter(lTeamPath(leagueId, request.auth.uid)).data.shortName != code;
+        allow update: if false;
+        allow create, delete: if isPlatformAdmin();
+      }
+
+      // ownership/{playerId} = { uid, reserved }: one team per player in this league.
+      match /ownership/{playerId} {
+        allow read: if isMember(leagueId);
+        allow write: if isLeagueAdmin(leagueId)
+          && (request.resource == null
+            || (request.resource.data.keys().hasOnly(['uid', 'reserved'])
+              && request.resource.data.uid is string
+              && request.resource.data.reserved is bool));
+        allow create: if signedIn()
+          && request.resource.data == { 'uid': request.auth.uid, 'reserved': true }
+          && lTransferPhase(leagueId) == 'reservations'
+          && lMyTurn(leagueId)
+          && lTurnAdvancedAfter(leagueId)
+          && getAfter(lTeamPath(leagueId, request.auth.uid)).data.get('reservation', null)
+            == playerId
+          && activePlayer(playerId);
+        allow create: if signedIn()
+          && request.resource.data == { 'uid': request.auth.uid, 'reserved': false }
+          && lTransferPhase(leagueId) == 'open'
+          && activePlayer(playerId)
+          && lOnMyRosterAfter(leagueId, playerId);
+        allow update: if signedIn()
+          && resource.data == { 'uid': request.auth.uid, 'reserved': true }
+          && request.resource.data == { 'uid': request.auth.uid, 'reserved': false }
+          && lTransferPhase(leagueId) == 'open'
+          && lOnMyRosterAfter(leagueId, playerId);
+        allow delete: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && resource.data.reserved == false
+          && lTransferPhase(leagueId) == 'open'
+          && !lOnMyRosterAfter(leagueId, playerId);
+      }
+
+      // meta/reservations = { order, turn }: the pre-window turn. meta/* is written by
+      // league admins (later also meta/standings); the team on turn moves it on by one.
+      match /meta/{docId} {
+        allow read: if isMember(leagueId);
+        allow write: if isLeagueAdmin(leagueId);
+        allow update: if docId == 'reservations' && signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turn'])
+          && request.resource.data.turn == resource.data.turn + 1
+          && lTransferPhase(leagueId) == 'reservations'
+          && lMyTurn(leagueId);
+      }
+    }
+
     // Users may only check their own admin flag. Nobody writes from the client.
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

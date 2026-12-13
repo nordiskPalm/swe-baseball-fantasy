@@ -48,6 +48,6 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 
 ## Conventions
 - Standalone components, lazy-loaded routes, typed Firestore models in `src/app/models/`.
-- Route guards for `/admin`, `/team` and `/teams`. Admin rights come from an `admins/{uid}` collection checked in security rules (becomes `platformAdmins` plus per-league `adminUids` in Milestone 4).
+- Route guards for `/admin`, `/team` and `/teams`. Admin rights come from an `admins/{uid}` collection checked in security rules (it stays the platform-admin collection; leagues add per-league `adminUids` in Milestone 4).
 - All UI strings go in `src/app/i18n/strings.ts` and are used with the `t` pipe (Swedish/English toggle planned in Milestone 8).
 - Security rules live in `firestore.rules`, deployed manually with `npm run deploy:rules`.

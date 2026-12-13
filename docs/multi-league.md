@@ -6,8 +6,12 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - **Anyone signed in can create a league.** The creator becomes its admin and invites others with a join code.
 - **One user can be in several leagues**, with one team per league.
 - **Real-world data and scoring are shared.** The player pool, rounds, games, raw stats, the scoring table and player points are the same for every league. The platform admin enters them and points are computed once.
-- **Each league decides its own game settings:** roster lock, roster size, transfers and draft type.
-- The pilot season runs as a league with the id `default`.
+- **Each league decides its own game settings:** roster lock, transfers, the team cap (`maxTeams`) and later the draft type.
+- **Leagues are private to their members:** users with a team in the league, its admins and the platform admin.
+- **`admins/{uid}` stays the platform-admin collection** (no separate `platformAdmins`).
+- The pilot season runs as a league with the id `default`, migrated from today's data.
+
+**Status:** the security rules for the paths below are in `firestore.rules` and tested in `tests/rules/league.rules-test.ts`. The app moves to them in the next Milestone 4 steps.
 
 ## Assessment of the v1 code
 
@@ -22,7 +26,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 |---|---|---|
 | `fantasyTeams/{uid}` | One team per user, worldwide | `leagues/{leagueId}/teams/{uid}` |
 | `teamCodes/{CODE}` | Short names unique worldwide | `leagues/{leagueId}/teamCodes/{CODE}` |
-| `admins/{uid}`, `adminGuard`, `isAdmin()` in rules | One admin for everything | `platformAdmins/{uid}` for shared data, plus `leagues/{id}.adminUids` per league |
+| `admins/{uid}`, `adminGuard`, `isAdmin()` in rules | One admin for everything | `admins/{uid}` = platform admins for shared data, plus `leagues/{id}.adminUids` per league |
 | `config/season` | Mixes a real-world fact (`openingDay`) with league settings (`rosterLock`, `transferPhase`, `transferRound`, roster size) | `seasons/{year}` for facts, `leagues/{id}.settings` for settings |
 | `FantasyTeamService` hard-codes paths and caches `myTeam` / `allTeams` | Global state, one league only | Services take a `leagueId`; caches are keyed by league |
 | Routes `#/team`, `#/teams`, `#/admin` | No league in the URL | `#/l/:leagueId/team`, `#/l/:leagueId/teams`, `#/l/:leagueId/admin`; shared pages (`#/players`) stay global |
@@ -31,34 +35,35 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 ## Target data model
 
 ### Global (platform admin writes, shared by all leagues)
-- `platformAdmins/{uid}`: existence means platform admin (player import, rounds, games, stats, publishing). Their tools live in the platform admin console `#/platform` (Milestone 5).
+- `admins/{uid}`: existence means platform admin (player import, rounds, games, stats, publishing). Their tools live in the platform admin console `#/platform` (Milestone 5).
 - `clubs`, `players`, `meta/playerPool`: unchanged.
 - `seasons/{year}`: `openingDay`.
 - `config/scoring`: point values and `gamesCapPerRound`, shared by every league.
 - `rounds`, `games`, `playerGameStats`, `playerRoundPoints`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
 
 ### Per league
-- `leagues/{leagueId}`: `name`, `season`, `ownerUid`, `adminUids` (list), `createdAt`, `settings` (`rosterLock`, `rosterSize`, `pitcherSlots`, `batterSlots`, `transferPhase`, `transferRound`, `draftType`: `offline` | `live`), `teamCount`.
-- `leagues/{id}/teams/{uid}`: the current `fantasyTeams` doc, unchanged inside (`rosterV1`, `rosterV2`, roles, `seasonPoints`).
+- `leagues/{leagueId}`: `name`, `season` (year, for `seasons/{year}`), `ownerUid`, `adminUids` (list), `joinCode`, `teamCount`, `createdAt`, `settings` (`rosterLock`, `transferPhase`, `transferRound`, `maxTeams` 2–30; later `draftType`: `offline` | `live`). Roster size stays fixed in the code.
+- `leagues/{id}/teams/{uid}`: the current `fantasyTeams` doc (`rosterV1`, `rosterV2`, roles, `reservation`, `seasonPoints`) plus the `joinCode` used to join.
 - `leagues/{id}/teamCodes/{CODE}`: `{ uid }`, short names unique per league.
 - `leagues/{id}/ownership/{playerId}`: `{ uid, reserved }`, so the rules can enforce one team per player. Already in use (globally) by the transfer window.
-- `leagues/{id}/reservations`: the pre-window turn order (`config/reservations` today), a small version of the live draft's turn pattern.
+- `leagues/{id}/meta/reservations`: the pre-window turn order (`config/reservations` today), a small version of the live draft's turn pattern.
 - `leagues/{id}/draft/state`: the live draft (see below).
 - `leagues/{id}/roundScores/{roundId_uid}`: points per round plus the roster snapshot used.
 - `leagues/{id}/meta/standings`: one summary doc (team, points, G per round), so the league table costs 1 read.
 
 ### Per user and joining
 - `users/{uid}`: `leagueIds` (list). "My leagues" costs 1 read. Updated in the same batch as joining or leaving.
-- `leagueCodes/{CODE}`: `{ leagueId }`. Read by id only (`allow get`, never `list`), so codes can't be listed or guessed in bulk.
+- `leagueCodes/{CODE}`: `{ leagueId, name }`. Read by id only (`allow get`, never `list`), so codes can't be listed or guessed in bulk. The name shows the league on the join screen, since non-members can't read the league itself.
 
-## Rules sketch
-- `isPlatformAdmin()`: `exists(platformAdmins/$(uid))`.
-- `isLeagueAdmin(leagueId)`: `request.auth.uid in get(leagues/$(leagueId)).data.adminUids`.
-- `isMember(leagueId)`: `exists(leagues/$(leagueId)/teams/$(uid))`. Members read the league, its teams, scores and draft.
-- **Create a league:** any signed-in user, with `ownerUid == adminUids[0] == uid`. Also written in the same batch: their `users/{uid}.leagueIds`, plus a `leagueCodes/{CODE}` created only if it doesn't exist yet.
-- **Join:** create `leagues/{id}/teams/{uid}` with a `joinCode` field. The rules check `get(leagueCodes/$(code)).data.leagueId == leagueId`, the same team and short-name rules as today, and the league's team cap. The team doc keeps `joinCode`, which does no harm: only members can read it, and they know the code anyway.
-- League admins write `rosterV1` and `rosterV2`, `settings` and draft control fields for **their** league only. Owners keep today's rights over their own team (name and roles while open).
-- Everything the rules read with `get()` counts as a read, so keep those lookups to 1–2 per write.
+## Rules (implemented)
+- `isPlatformAdmin()`: `exists(admins/$(uid))`. The platform admin can also write any league data, for the migration and repairs.
+- `isLeagueAdmin(leagueId)`: the caller is in `adminUids`, or is the platform admin.
+- `isMember(leagueId)`: `exists(leagues/$(leagueId)/teams/$(uid))`, or a league admin. Members read the league, its teams, ownership and meta docs. Only the platform admin lists leagues.
+- **Create a league:** any signed-in user, with `ownerUid == uid`, `adminUids == [uid]`, `teamCount == 0`, valid settings, and `leagueCodes/{joinCode}` created in the same batch. A taken code fails, because code docs are create-only.
+- **Join:** one batch that creates `leagues/{id}/teams/{uid}` (with `joinCode == league.joinCode`), reserves the short name in `leagues/{id}/teamCodes`, and moves `teamCount` up by one, up to `settings.maxTeams`. The app also adds the league to `users/{uid}.leagueIds`.
+- **League admins** rename the league, change settings (never `maxTeams` below `teamCount`) and replace the join code (new `leagueCodes` doc, old one deleted). They enter the draft, fill in missing roles, run the transfer window (`meta/reservations`, `ownership`) and remove reservations, **in their own league only**. `adminUids` changes are left to the platform admin (Milestone 5).
+- **Owners** keep today's rights over their own team: details until opening day (from `seasons/{league.season}`), roles while rosters are open, reservations and transfers in the window phases.
+- Everything the rules read with `get()` counts as a read; a transfer swap still fits in one batch within the 1000-expression limit.
 
 ## Live draft (Milestone 10)
 Feasible on the Spark plan, with no backend.
@@ -81,9 +86,9 @@ The Spark quota is shared by **all** leagues: 50k reads, 20k writes and 20k dele
 
 ## Migration (Milestone 4)
 There is no backend, so the migration is an admin-triggered action in the browser:
-1. Create `leagues/default` from the current `config/season` settings, with today's admins as `adminUids`.
-2. Copy each `fantasyTeams/{uid}` to `leagues/default/teams/{uid}`, and `teamCodes` to `leagues/default/teamCodes`. Write `ownership` docs from the rosters and `users/{uid}.leagueIds`.
-3. Move the real-world fields of `config/season` to `seasons/{year}`, and copy `admins` to `platformAdmins`.
+1. Create `leagues/default` (and its `leagueCodes` doc) from the current `config/season` settings, with today's admins as `adminUids`.
+2. Copy each `fantasyTeams/{uid}` to `leagues/default/teams/{uid}`, `teamCodes` to `leagues/default/teamCodes`, `ownership` to `leagues/default/ownership` and `config/reservations` to `leagues/default/meta/reservations`. Write `users/{uid}.leagueIds`.
+3. Move `openingDay` from `config/season` to `seasons/{year}`.
 4. Switch the app and rules to the new paths, then remove the old collections once verified.
 
 ## Rules for new work until then

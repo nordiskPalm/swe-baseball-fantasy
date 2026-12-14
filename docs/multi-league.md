@@ -11,7 +11,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - **`admins/{uid}` stays the platform-admin collection** (no separate `platformAdmins`).
 - The pilot season runs as a league with the id `default`, migrated from today's data.
 
-**Status:** the security rules for the paths below are in `firestore.rules` and tested in `tests/rules/league.rules-test.ts`. The app uses them (step 2): league routes `#/l/:leagueId/...` (`team`, `teams`, `teams/:id`, `admin`), "my leagues" on the start page, joining with a code at `#/join` (or a shared `#/join/CODE` link), and a migration on `#/admin` that copies the single-league data into `leagues/default` ("Pilot league"). Still to come: creating leagues, a league switcher and league settings (step 3), then removing the legacy paths (step 4).
+**Status:** the security rules for the paths below are in `firestore.rules` and tested in `tests/rules/league.rules-test.ts`. The app uses them (step 2): league routes `#/l/:leagueId/...` (`team`, `teams`, `teams/:id`, `admin`), "my leagues" on the start page, joining with a code at `#/join` (or a shared `#/join/CODE` link), and a migration on `#/admin` that copies the single-league data into `leagues/default` ("Pilot league"). Step 3 adds creating a league at `#/create` (anyone signed in; the season is the latest in `seasons`, never before this year), a league switcher in the header, and league settings for its admin (name, max teams, a new join code). Still to come: removing the legacy paths (step 4).
 
 **Before joining**, a signed-in user may `get` (never list) a short name in `leagues/{id}/teamCodes` and their own (missing) team doc, so the join form can check the name and whether they are already in.
 

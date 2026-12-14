@@ -70,3 +70,13 @@
   padding-left: 0.5rem;
   border-left: 1px solid var(--color-border);
 }
+
+select.league {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+}

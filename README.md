@@ -43,8 +43,8 @@ Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring
 - [x] League-scoped data: `leagues/{leagueId}` with settings, teams, team codes and ownership under it; real-world season facts in `seasons/{year}`
 - [x] Admin-triggered migration of the current data into a `default` league
 - [x] Platform admins (`admins/{uid}`, shared data) and per-league admins (`adminUids`), with guards and security rules plus emulator tests
-- [ ] League id in the routes (`#/l/:leagueId/...`), a `LeagueService` and `users/{uid}.leagueIds` for "my leagues" (done), plus a league switcher
-- [ ] Anyone signed in can create a league (joining with a code is done)
+- [x] League id in the routes (`#/l/:leagueId/...`), a `LeagueService`, and a league switcher; `users/{uid}.leagueIds` for "my leagues"
+- [x] Anyone signed in can create a league and invite others with a join code
 - [ ] Done when: two leagues run side by side with their own admins, teams and settings
 
 ### ⬜ Milestone 5: Platform admin console

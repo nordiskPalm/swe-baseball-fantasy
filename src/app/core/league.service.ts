@@ -1,6 +1,12 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import type { Timestamp } from 'firebase/firestore';
-import { League, LeagueCode, LeagueSettings } from '../models/league';
+import {
+  DEFAULT_SETTINGS,
+  League,
+  LeagueCode,
+  LeagueSettings,
+  randomJoinCode,
+} from '../models/league';
 import { AuthService } from './auth.service';
 import { FirestoreLoader } from './firebase';
 import { parseRosterLock, parseTransferPhase, parseTransferRound } from './season';
@@ -27,6 +33,9 @@ export class LeagueService {
   readonly openingDay = signal<number | null>(null);
   /** The user's leagues (from `users/{uid}`); null = not loaded. */
   readonly myLeagues = signal<LeagueRef[] | null>(null);
+  /** Loading "my leagues" failed. */
+  readonly myLeaguesError = signal(false);
+  private loadingMine?: Promise<LeagueRef[]>;
   /** League admin of the open league, or the platform admin. */
   readonly isAdmin = computed(() => {
     const uid = this.auth.user()?.uid;
@@ -41,6 +50,8 @@ export class LeagueService {
       untracked(() => {
         this.league.set(null);
         this.myLeagues.set(null);
+        this.myLeaguesError.set(false);
+        this.loadingMine = undefined;
       });
     });
   }
@@ -72,6 +83,18 @@ export class LeagueService {
     this.league.set(await this.read(id));
   }
 
+  /** Loads "my leagues" once per user (the header and the start page share it). */
+  ensureMyLeagues(uid: string): void {
+    if (this.myLeagues() || this.loadingMine) return;
+    this.myLeaguesError.set(false);
+    this.loadingMine = this.loadMyLeagues(uid);
+    this.loadingMine.catch((err) => {
+      console.error('Could not load the leagues', err);
+      this.myLeaguesError.set(true);
+      this.loadingMine = undefined;
+    });
+  }
+
   /** "My leagues": 1 read for `users/{uid}`, then 1 per league for its name. */
   async loadMyLeagues(uid: string): Promise<LeagueRef[]> {
     const { db, sdk } = await this.firestore.load();
@@ -95,24 +118,113 @@ export class LeagueService {
 
   /** League admin: merges game settings into the open league. */
   async updateSettings(patch: Partial<LeagueSettings>): Promise<void> {
-    const league = this.league();
-    if (!league) throw new Error('No league open');
+    const league = this.requireLeague();
     const settings = { ...league.settings, ...patch };
     const { db, sdk } = await this.firestore.load();
     await sdk.updateDoc(sdk.doc(db, 'leagues', league.id), { settings });
     this.league.set({ ...league, settings });
   }
 
+  /**
+   * Creates a league with the user as owner and admin, in one batch: the league, its join
+   * code in `leagueCodes` and the league in `users/{uid}.leagueIds`. A code that is taken
+   * fails the batch (codes are create-only), so it retries with another code.
+   */
+  async create(name: string, uid: string): Promise<string> {
+    const { db, sdk } = await this.firestore.load();
+    const season = await this.currentSeason();
+    const ref = sdk.doc(sdk.collection(db, 'leagues'));
+    for (let attempt = 0; ; attempt++) {
+      const joinCode = randomJoinCode();
+      const batch = sdk.writeBatch(db);
+      batch.set(ref, {
+        name,
+        season,
+        ownerUid: uid,
+        adminUids: [uid],
+        joinCode,
+        teamCount: 0,
+        createdAt: sdk.serverTimestamp(),
+        settings: DEFAULT_SETTINGS,
+      });
+      batch.set(sdk.doc(db, 'leagueCodes', joinCode), { leagueId: ref.id, name });
+      batch.set(sdk.doc(db, 'users', uid), { leagueIds: sdk.arrayUnion(ref.id) }, { merge: true });
+      try {
+        await batch.commit();
+        break;
+      } catch (err) {
+        const taken = await this.lookupCode(joinCode).catch(() => null);
+        if (!taken || attempt >= 2) throw err;
+      }
+    }
+    this.addMine({ id: ref.id, name });
+    return ref.id;
+  }
+
+  /** League admin: renames the league and its join code entry in one batch. */
+  async rename(name: string): Promise<void> {
+    const league = this.requireLeague();
+    const { db, sdk } = await this.firestore.load();
+    const batch = sdk.writeBatch(db);
+    batch.update(sdk.doc(db, 'leagues', league.id), { name });
+    batch.update(sdk.doc(db, 'leagueCodes', league.joinCode), { name });
+    await batch.commit();
+    this.league.set({ ...league, name });
+    this.myLeagues.update(
+      (list) => list?.map((l) => (l.id === league.id ? { ...l, name } : l)) ?? null,
+    );
+  }
+
+  /** League admin: a new join code; the old one stops working (e.g. after it leaked). */
+  async newJoinCode(): Promise<void> {
+    const league = this.requireLeague();
+    const { db, sdk } = await this.firestore.load();
+    for (let attempt = 0; ; attempt++) {
+      const joinCode = randomJoinCode();
+      const batch = sdk.writeBatch(db);
+      batch.set(sdk.doc(db, 'leagueCodes', joinCode), { leagueId: league.id, name: league.name });
+      batch.update(sdk.doc(db, 'leagues', league.id), { joinCode });
+      batch.delete(sdk.doc(db, 'leagueCodes', league.joinCode));
+      try {
+        await batch.commit();
+        this.league.set({ ...league, joinCode });
+        return;
+      } catch (err) {
+        const taken = await this.lookupCode(joinCode).catch(() => null);
+        if (!taken || attempt >= 2) throw err;
+      }
+    }
+  }
+
   /** Adds a league to "my leagues" after joining. */
   addMine(ref: LeagueRef): void {
     this.myLeagues.update((list) =>
-      list && !list.some((l) => l.id === ref.id) ? [...list, ref] : list,
+      list && !list.some((l) => l.id === ref.id)
+        ? [...list, ref].sort((a, b) => a.name.localeCompare(b.name, 'sv'))
+        : list,
     );
   }
 
   /** Updates the open league after a write elsewhere (e.g. a new team). */
   patch(patch: Partial<League>): void {
     this.league.update((l) => (l ? { ...l, ...patch } : l));
+  }
+
+  private requireLeague(): League {
+    const league = this.league();
+    if (!league) throw new Error('No league open');
+    return league;
+  }
+
+  /**
+   * The season a new league plays: the latest in `seasons` (set by the platform admin),
+   * but never before this year. `seasons` is public, a few docs.
+   */
+  private async currentSeason(): Promise<number> {
+    const { db, sdk } = await this.firestore.load();
+    const snap = await sdk.getDocs(sdk.collection(db, 'seasons'));
+    const years = snap.docs.map((d) => Number(d.id)).filter((y) => Number.isInteger(y));
+    return Math.max(new Date().getFullYear(), ...years);
   }
 
   private async read(id: string): Promise<League | null> {

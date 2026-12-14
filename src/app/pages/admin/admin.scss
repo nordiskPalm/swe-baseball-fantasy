@@ -55,3 +55,10 @@ details ul {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
 }
+
+form.row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -53,3 +53,17 @@ export function normalizeJoinCode(input: string): string {
   const code = input.trim().toUpperCase();
   return /^[A-Z0-9]{6,10}$/.test(code) ? code : '';
 }
+
+/** League names: 1–40 characters, trimmed (same as the rules). */
+export const LEAGUE_NAME_MAX = 40;
+
+/** Trims and collapses spaces; '' if it isn't a valid name. */
+export function normalizeLeagueName(input: string): string {
+  const name = input.trim().replace(/\s+/g, ' ');
+  return name.length >= 1 && name.length <= LEAGUE_NAME_MAX ? name : '';
+}
+
+/** Max teams: a whole number from 2 to 30, and not below the teams already in. */
+export function validMaxTeams(value: number, teamCount: number): boolean {
+  return Number.isInteger(value) && value >= Math.max(2, teamCount) && value <= 30;
+}

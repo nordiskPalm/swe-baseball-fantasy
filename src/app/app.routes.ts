@@ -19,6 +19,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/join/join').then((m) => m.Join),
   },
   {
+    path: 'create',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/create-league/create-league').then((m) => m.CreateLeague),
+  },
+  {
     path: 'l/:leagueId',
     canActivate: [authGuard, leagueGuard],
     children: [

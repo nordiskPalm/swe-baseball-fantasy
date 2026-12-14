@@ -395,6 +395,28 @@ describe("the app's writes", () => {
     await assertFails(getDocs(collection(db, `leagues/${L}/teamCodes`)));
   });
 
+  it('a user creates a league as the app does, with it in their league list', async () => {
+    const db = as('u9');
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'leagues/mine'), {
+      ...leagueDoc({ ownerUid: 'u9', adminUids: ['u9'], joinCode: 'MINE23', name: 'Mine' }),
+      createdAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'leagueCodes/MINE23'), { leagueId: 'mine', name: 'Mine' });
+    batch.set(doc(db, 'users/u9'), { leagueIds: arrayUnion('mine') }, { merge: true });
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(getDoc(doc(db, 'leagues/mine')));
+  });
+
+  it('the league admin renames the league and its code entry together', async () => {
+    const db = boss();
+    const batch = writeBatch(db);
+    batch.update(doc(db, `leagues/${L}`), { name: 'Renamed' });
+    batch.update(doc(db, `leagueCodes/${CODE}`), { name: 'Renamed' });
+    await assertSucceeds(batch.commit());
+    await assertFails(updateDoc(doc(as('boss2'), `leagueCodes/${CODE}`), { name: 'Hijack' }));
+  });
+
   it('the platform admin migrates data into a new league, and can repeat it', async () => {
     const migrate = async () => {
       const db = platform();

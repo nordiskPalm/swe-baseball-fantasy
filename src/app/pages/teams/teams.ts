@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService } from '../../core/fantasy-team.service';
+import { LeagueService } from '../../core/league.service';
 import { RosterStatus, TeamWithId, currentRoster, rosterStatus } from '../../core/roster';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 
@@ -11,7 +12,7 @@ const STATUS: Record<RosterStatus, StringKey> = {
   complete: 'teams.status.complete',
 };
 
-/** All fantasy teams. 1 read per team + config, cached for the team pages. */
+/** All fantasy teams in the league. 1 read per team, cached for the team pages. */
 @Component({
   selector: 'app-teams',
   imports: [TranslatePipe, RouterLink],
@@ -21,6 +22,7 @@ const STATUS: Record<RosterStatus, StringKey> = {
 export class Teams {
   private readonly teamService = inject(FantasyTeamService);
   protected readonly auth = inject(AuthService);
+  protected readonly leagues = inject(LeagueService);
 
   protected readonly teams = this.teamService.allTeams;
   protected readonly error = signal(false);

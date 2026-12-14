@@ -1,0 +1,20 @@
+@if (leagues.league(); as l) {
+  <h1>{{ 'leagueAdmin.title' | t }}: {{ l.name }}</h1>
+
+  <section class="card">
+    <h2>{{ 'leagueAdmin.invite' | t }}</h2>
+    <p>
+      {{ 'leagueAdmin.code' | t }} <strong class="join-code">{{ l.joinCode }}</strong>
+    </p>
+    <p class="muted">{{ 'leagueAdmin.inviteHelp' | t }}</p>
+    <p>
+      <code>{{ joinLink(l.joinCode) }}</code>
+    </p>
+    <p class="muted">{{ l.teamCount }} / {{ l.settings.maxTeams }} {{ 'leagueAdmin.teams' | t }}</p>
+  </section>
+
+  <app-league-settings />
+  <app-season />
+  <app-draft />
+  <app-transfers />
+}

@@ -1,6 +1,6 @@
 # Game rules
 
-Items marked TODO are open decisions. Fill them in before Milestone 5.
+Items marked TODO are open decisions. Fill them in before Milestone 6 (stats and scoring).
 
 The scoring table is **shared by all leagues**. Roster lock, roster size, transfers and the draft type become **per-league settings** with Milestone 4 (see [multi-league.md](multi-league.md)); the values below are the defaults.
 

@@ -8,11 +8,11 @@
       <span class="name">
         {{ p?.name ?? e.playerId }}
         <span class="muted">{{ p ? (clubNames().get(p.clubId) ?? p.clubId) : '' }}</span>
-        @if (incoming().has(e.playerId)) {
-          <span class="tag">{{ 'team.roster.in' | t }}</span>
-        }
         @if (p?.positions?.length) {
           <span class="muted positions">{{ p!.positions.join(' / ') }}</span>
+        }
+        @if (incoming().has(e.playerId)) {
+          <span class="tag">{{ 'team.roster.in' | t }}</span>
         }
       </span>
       <span

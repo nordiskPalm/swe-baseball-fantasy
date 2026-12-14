@@ -1,5 +1,5 @@
 <p>
-  <a class="link" routerLink="/teams">← {{ 'teams.back' | t }}</a>
+  <a class="link" [routerLink]="leagues.link('teams')">← {{ 'teams.back' | t }}</a>
 </p>
 
 @if (error()) {
@@ -26,7 +26,7 @@
   @if (t.id === auth.user()?.uid) {
     <p>
       {{ 'teams.yoursInfo' | t }}
-      <a class="link" routerLink="/team">{{ 'teams.toMyTeam' | t }}</a>
+      <a class="link" [routerLink]="leagues.link('team')">{{ 'teams.toMyTeam' | t }}</a>
     </p>
   }
 

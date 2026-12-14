@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { LeagueService } from './league.service';
 
 // inject() must run before any await, while still in the injection context.
 
@@ -18,4 +19,30 @@ export const adminGuard: CanActivateFn = async () => {
   const router = inject(Router);
   await auth.whenReady();
   return auth.isAdmin() ? true : router.createUrlTree(['/']);
+};
+
+/**
+ * Opens the league in the `l/:leagueId` route. Only members can read a league, so a
+ * failed read means "not a member" (or no such league): back to the start page.
+ */
+export const leagueGuard: CanActivateFn = async (route) => {
+  const auth = inject(AuthService);
+  const leagues = inject(LeagueService);
+  const router = inject(Router);
+  if (!(await auth.whenReady())) return true; // authGuard redirects to login.
+  try {
+    return (await leagues.open(route.paramMap.get('leagueId') ?? ''))
+      ? true
+      : router.createUrlTree(['/']);
+  } catch (err) {
+    console.error('Could not open the league', err);
+    return router.createUrlTree(['/']);
+  }
+};
+
+/** Requires an admin of the open league (or the platform admin). Rules protect the writes. */
+export const leagueAdminGuard: CanActivateFn = () => {
+  const leagues = inject(LeagueService);
+  const router = inject(Router);
+  return leagues.isAdmin() ? true : router.createUrlTree(leagues.link('team'));
 };

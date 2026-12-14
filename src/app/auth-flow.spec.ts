@@ -74,7 +74,7 @@ describe('auth flow', () => {
   it('goes to the return url right after Google sign-in', async () => {
     setup();
     const harness = await RouterTestingHarness.create();
-    const login = (await harness.navigateByUrl('/login?returnUrl=%2Fteam', Login)) as unknown as {
+    const login = (await harness.navigateByUrl('/login?returnUrl=%2Fjoin', Login)) as unknown as {
       google(): Promise<void>;
       error(): unknown;
     };
@@ -83,7 +83,7 @@ describe('auth flow', () => {
     await harness.fixture.whenStable();
 
     expect(login.error()).toBeNull();
-    expect(TestBed.inject(Router).url).toBe('/team');
+    expect(TestBed.inject(Router).url).toBe('/join');
   });
 
   // Regression: with no user there is no await in apply(), so the "is this still the
@@ -98,7 +98,7 @@ describe('auth flow', () => {
     const auth = setup();
     const harness = await RouterTestingHarness.create();
     await auth.signInWithGoogle();
-    await harness.navigateByUrl('/team');
+    await harness.navigateByUrl('/join');
 
     const app = TestBed.createComponent(App);
     await (app.componentInstance as unknown as { logout(): Promise<void> }).logout();

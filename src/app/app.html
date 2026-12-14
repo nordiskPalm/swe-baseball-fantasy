@@ -5,9 +5,28 @@
       'nav.home' | t
     }}</a>
     <a routerLink="/players" routerLinkActive="active">{{ 'nav.players' | t }}</a>
-    @if (auth.isLoggedIn()) {
-      <a routerLink="/teams" routerLinkActive="active">{{ 'nav.teams' | t }}</a>
-      <a routerLink="/team" routerLinkActive="active">{{ 'nav.team' | t }}</a>
+    @if (auth.isLoggedIn() && leagues.league(); as l) {
+      @let mine = leagues.myLeagues() ?? [];
+      @if (mine.length > 1) {
+        <select
+          class="league"
+          [attr.aria-label]="'nav.league' | t"
+          (change)="switchLeague($any($event.target).value)"
+        >
+          @for (m of mine; track m.id) {
+            <option [value]="m.id" [selected]="m.id === l.id">{{ m.name }}</option>
+          }
+        </select>
+      } @else {
+        <span class="league" [title]="'nav.league' | t">{{ l.name }}</span>
+      }
+      <a [routerLink]="leagues.link('teams')" routerLinkActive="active">{{ 'nav.teams' | t }}</a>
+      <a [routerLink]="leagues.link('team')" routerLinkActive="active">{{ 'nav.team' | t }}</a>
+      @if (leagues.isAdmin()) {
+        <a [routerLink]="leagues.link('admin')" routerLinkActive="active">{{
+          'nav.leagueAdmin' | t
+        }}</a>
+      }
     }
     @if (auth.isAdmin()) {
       <a routerLink="/admin" routerLinkActive="active">{{ 'nav.admin' | t }}</a>

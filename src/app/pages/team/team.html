@@ -5,60 +5,25 @@
 } @else if (team() === undefined) {
   <h1>{{ 'team.title' | t }}</h1>
   <p class="muted" aria-live="polite">{{ 'team.loading' | t }}</p>
-} @else if (showForm()) {
-  <h1>{{ (team() ? 'team.editTitle' : 'team.createTitle') | t }}</h1>
-  @if (!team()) {
-    <p class="muted">{{ 'team.createIntro' | t }}</p>
+} @else if (team() === null) {
+  <h1>{{ 'team.title' | t }}</h1>
+  <p class="muted">{{ 'team.noTeam' | t }}</p>
+  @if (leagues.league(); as l) {
+    <a class="btn" [routerLink]="['/join', l.joinCode]">{{ 'team.joinOwn' | t }}</a>
   }
+} @else if (editing()) {
+  <h1>{{ 'team.editTitle' | t }}</h1>
 
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <label>
-      {{ 'team.name' | t }}
-      <input type="text" formControlName="name" [attr.maxlength]="nameMax" required />
-    </label>
-
-    <label>
-      {{ 'team.shortName' | t }}
-      <input
-        type="text"
-        class="code-input"
-        formControlName="shortName"
-        maxlength="3"
-        autocapitalize="characters"
-        autocomplete="off"
-        spellcheck="false"
-        required
-        [attr.aria-invalid]="codeTaken()"
-        aria-describedby="code-hint"
-        (input)="upperShortName()"
-        (blur)="checkShortName()"
-      />
-      <span id="code-hint" class="hint" [class.error]="codeTaken()">
-        {{ (codeTaken() ? 'team.error.codeTaken' : 'team.shortNameHint') | t }}
-      </span>
-    </label>
-
-    <label>
-      {{ 'team.slogan' | t }}
-      <input type="text" formControlName="slogan" [attr.maxlength]="sloganMax" />
-      <span class="hint">{{ form.controls.slogan.value.length }} / {{ sloganMax }}</span>
-    </label>
-
-    @if (error(); as e) {
-      <p class="error" role="alert">{{ e | t }}</p>
-    }
-
-    <div class="actions">
-      <button type="submit" class="btn" [disabled]="busy()">
-        {{ (busy() ? 'team.saving' : team() ? 'team.save' : 'team.create') | t }}
-      </button>
-      @if (team()) {
-        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancelEdit()">
-          {{ 'team.cancel' | t }}
-        </button>
-      }
-    </div>
-  </form>
+  <app-team-form
+    [leagueId]="leagueId()!"
+    [initial]="team() ?? null"
+    submitKey="team.save"
+    [cancellable]="true"
+    [busy]="busy()"
+    [error]="error()"
+    (save)="submit($event)"
+    (cancelled)="cancelEdit()"
+  />
 } @else {
   @let t = team()!;
   <div class="team-card">

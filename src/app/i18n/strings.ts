@@ -1,7 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 /**
- * All UI strings live here so a Swedish dictionary can be added in Milestone 6.
+ * All UI strings live here so a Swedish dictionary can be added in Milestone 8.
  * Use `{{ 'key' | t }}` in templates or `t('key')` in code.
  */
 const en = {
@@ -17,7 +17,12 @@ const en = {
   'home.intro':
     'Pick a roster of players from the Swedish baseball league and score points from their real games.',
   'home.cta': 'Log in to get started',
-  'home.ctaLoggedIn': 'Go to my team',
+  'home.myLeagues': 'My leagues',
+  'home.noLeagues': "You're not in a league yet. Ask a league admin for a join code.",
+  'home.loadingLeagues': 'Loading your leagues…',
+  'home.leaguesError': 'Could not load your leagues. Try again later.',
+  'home.join': 'Join a league',
+  'home.create': 'Create a league',
 
   'login.title': 'Log in',
   'login.signUpTitle': 'Create an account',
@@ -64,15 +69,13 @@ const en = {
   'team.loading': 'Loading your team…',
   'team.loadError': 'Could not load your team. Check your connection and try again.',
   'team.retry': 'Try again',
-  'team.createTitle': 'Create your team',
-  'team.createIntro':
-    'Pick a team name and a three-letter short name. The short name identifies your team in the standings and must be unique.',
   'team.editTitle': 'Edit team',
   'team.name': 'Team name',
   'team.shortName': 'Short name (3 letters)',
   'team.shortNameHint': 'Letters A–Ö, for example HAW.',
   'team.slogan': 'Slogan (optional)',
-  'team.create': 'Create team',
+  'team.noTeam': "You don't have a team in this league.",
+  'team.joinOwn': 'Join with a team',
   'team.save': 'Save',
   'team.cancel': 'Cancel',
   'team.edit': 'Edit',
@@ -147,6 +150,68 @@ const en = {
   'admin.placeholder': 'Stats entry and round publishing arrive in a later update.',
 
   'nav.players': 'Players',
+  'nav.league': 'League',
+  'nav.leagueAdmin': 'League admin',
+
+  'join.title': 'Join a league',
+  'join.intro': 'Enter the join code you got from the league admin.',
+  'join.code': 'Join code',
+  'join.find': 'Find league',
+  'join.teamIntro': 'Create your team in this league to join it.',
+  'join.submit': 'Join league',
+  'join.alreadyMember': 'You already have a team in this league.',
+  'join.toLeague': 'Go to the league',
+  'join.error.format': 'A join code is 6 to 10 letters and digits.',
+  'join.error.notFound': 'No league has that code. Check it with the league admin.',
+  'join.error.failed': 'Could not join. The league may be full, or its code was changed.',
+  'join.error.generic': 'Something went wrong. Try again.',
+
+  'createLeague.title': 'Create a league',
+  'createLeague.intro':
+    "You become the league's admin. Then share its join code with the people who should play, and join with your own team if you want to play too.",
+  'createLeague.name': 'League name',
+  'createLeague.submit': 'Create league',
+  'createLeague.creating': 'Creating…',
+  'createLeague.error.name': 'Give the league a name of 1 to 40 characters.',
+  'createLeague.error.failed': 'Could not create the league. Try again.',
+
+  'leagueSettings.title': 'League settings',
+  'leagueSettings.name': 'Name',
+  'leagueSettings.maxTeams': 'Max teams',
+  'leagueSettings.maxTeamsHint': '2 to 30, and not below the teams already in:',
+  'leagueSettings.save': 'Save',
+  'leagueSettings.saved': 'Saved.',
+  'leagueSettings.failed': 'Could not save. Try again.',
+  'leagueSettings.newCodeHelp':
+    'A new join code stops the old one from working. Teams already in stay in.',
+  'leagueSettings.newCode': 'New join code',
+  'leagueSettings.newCodeDone': 'New join code made. Share it instead of the old one.',
+
+  'leagueAdmin.title': 'League admin',
+  'leagueAdmin.invite': 'Invite players',
+  'leagueAdmin.code': 'Join code:',
+  'leagueAdmin.inviteHelp': 'Share the code, or this link, with the people who should join.',
+  'leagueAdmin.teams': 'teams',
+
+  'migration.title': 'Move to leagues',
+  'migration.help':
+    'Copies the teams, short names, ownership, settings and opening day from before leagues into one league, with you as its admin. The old data is kept. Preview first: it only reads.',
+  'migration.alreadyDone': 'The league already exists.',
+  'migration.open': 'Open it',
+  'migration.name': 'League name',
+  'migration.preview': 'Preview',
+  'migration.league': 'League',
+  'migration.code': 'Join code',
+  'migration.teams': 'teams',
+  'migration.teamCodes': 'short names',
+  'migration.ownership': 'owned players',
+  'migration.users': 'users (with you)',
+  'migration.rerunWarning':
+    'Running it again overwrites the league with the old data, including changes made in the league since.',
+  'migration.run': 'Run migration',
+  'migration.working': 'Working…',
+  'migration.done': 'Done. The league is ready.',
+  'migration.error': 'The migration failed. Nothing is lost: you can run it again.',
 
   'players.title': 'Players',
   'players.search': 'Search by name',
@@ -175,6 +240,8 @@ const en = {
   'players.sortAsc': '(sorted ascending)',
   'players.sortDesc': '(sorted descending)',
   'players.loginForTeams': 'to see which fantasy team has each player.',
+  'players.openLeague': 'Open a league',
+  'players.openLeagueHint': 'to see which of its fantasy teams has each player.',
   'players.teamsError': 'Could not load the fantasy teams.',
 
   'admin.import.title': 'Import players',

@@ -7,7 +7,9 @@ import {
 import {
   Firestore,
   Timestamp,
+  arrayUnion,
   collection,
+  increment,
   deleteDoc,
   doc,
   getDoc,
@@ -371,5 +373,53 @@ describe('transfers in a league', () => {
 
   it('nobody deletes a team', async () => {
     await assertFails(deleteDoc(doc(boss(), `leagues/${L}/teams/u1`)));
+  });
+});
+
+describe("the app's writes", () => {
+  it('a non-member joins with increment(1) and adds the league to users/{uid}', async () => {
+    const db = as('u1');
+    const batch = writeBatch(db);
+    batch.set(doc(db, `leagues/${L}/teamCodes/HAW`), { uid: 'u1' });
+    batch.set(doc(db, `leagues/${L}/teams/u1`), newTeam('u1'));
+    batch.update(doc(db, `leagues/${L}`), { teamCount: increment(1) });
+    batch.set(doc(db, 'users/u1'), { leagueIds: arrayUnion(L) }, { merge: true });
+    await assertSucceeds(batch.commit());
+  });
+
+  it('a non-member checks a short name and their own (missing) team before joining', async () => {
+    const db = as('u1');
+    await assertSucceeds(getDoc(doc(db, `leagues/${L}/teamCodes/ZZZ`)));
+    await assertSucceeds(getDoc(doc(db, `leagues/${L}/teams/u1`)));
+    await assertFails(getDoc(doc(db, `leagues/${L}/teams/owner2`)));
+    await assertFails(getDocs(collection(db, `leagues/${L}/teamCodes`)));
+  });
+
+  it('the platform admin migrates data into a new league, and can repeat it', async () => {
+    const migrate = async () => {
+      const db = platform();
+      const first = writeBatch(db);
+      first.set(doc(db, 'leagues/default'), {
+        ...leagueDoc({ ownerUid: 'admin1', adminUids: ['admin1'], joinCode: 'PILOT2' }),
+        createdAt: serverTimestamp(),
+      });
+      first.set(doc(db, 'leagueCodes/PILOT2'), { leagueId: 'default', name: 'Pilot league' });
+      await first.commit();
+      const rest = writeBatch(db);
+      rest.set(doc(db, 'leagues/default/teams/u1'), {
+        ...newTeam('u1', 'HAW', 'PILOT2'),
+        createdAt: Timestamp.now(),
+        rosterV1: roster(),
+      });
+      rest.set(doc(db, 'leagues/default/teamCodes/HAW'), { uid: 'u1' });
+      rest.set(doc(db, 'leagues/default/ownership/a'), { uid: 'u1', reserved: false });
+      rest.set(doc(db, 'leagues/default/meta/reservations'), { order: ['u1'], turn: 0 });
+      rest.set(doc(db, 'seasons/2027'), { openingDay: Timestamp.fromMillis(0) });
+      rest.set(doc(db, 'users/u1'), { leagueIds: arrayUnion('default') }, { merge: true });
+      await rest.commit();
+    };
+    await assertSucceeds(migrate());
+    await assertSucceeds(migrate());
+    await assertSucceeds(getDoc(doc(as('u1'), 'leagues/default')));
   });
 });

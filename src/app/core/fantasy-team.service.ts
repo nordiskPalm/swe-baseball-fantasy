@@ -1,19 +1,18 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import type { DocumentSnapshot, Timestamp } from 'firebase/firestore';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import type { Timestamp } from 'firebase/firestore';
 import { FantasyTeam, RosterEntry, TeamInfo } from '../models/fantasy-team';
+import { LeagueSettings } from '../models/league';
 import { StringKey } from '../i18n/strings';
 import { FirestoreLoader } from './firebase';
 import { normalizeTeamInfo, validateTeamInfo } from './fantasy-team';
+import { LeagueService } from './league.service';
 import { TeamWithId } from './roster';
-import { RosterLock, TransferPhase } from '../models/season';
-import { parseRosterLock, parseTransferPhase, parseTransferRound, rostersOpen } from './season';
+import { rostersOpen } from './season';
 
-/** Admin settings in `config/season`; only the given ones are written. */
-export interface SeasonSettings {
-  rosterLock?: RosterLock;
-  transferPhase?: TransferPhase;
-  transferRound?: number | null;
-}
+/** League admin settings; only the given ones are written (see `LeagueService`). */
+export type SeasonSettings = Partial<
+  Pick<LeagueSettings, 'rosterLock' | 'transferPhase' | 'transferRound'>
+>;
 
 /** A save failed for a reason the user can act on. */
 export class TeamSaveError extends Error {
@@ -23,85 +22,125 @@ export class TeamSaveError extends Error {
 }
 
 /**
- * The signed-in user's own fantasy team, stored at `fantasyTeams/{uid}`.
- * Short names are reserved in `teamCodes/{CODE}` in the same batch, so they stay unique.
+ * Fantasy teams of the open league, at `leagues/{id}/teams/{uid}`. Short names are
+ * reserved in `leagues/{id}/teamCodes/{CODE}` in the same batch, so they stay unique per
+ * league. The caches belong to one league and are cleared when another league opens.
  */
 @Injectable({ providedIn: 'root' })
 export class FantasyTeamService {
   private readonly firestore = inject(FirestoreLoader);
+  private readonly leagues = inject(LeagueService);
   private loadedFor?: string;
   private loadingAll?: Promise<TeamWithId[]>;
 
-  /** undefined = not loaded yet, null = the user has no team. */
+  /** The user's team in the open league; undefined = not loaded, null = none. */
   readonly myTeam = signal<FantasyTeam | null | undefined>(undefined);
-  /** From `config/season.openingDay`; null = not set. */
-  readonly openingDay = signal<number | null>(null);
+  /** Every team of the open league, from the last `loadAll()`; null = not loaded yet. */
+  readonly allTeams = signal<TeamWithId[] | null>(null);
+
+  /** From `seasons/{league.season}`; null = not set. */
+  readonly openingDay = this.leagues.openingDay;
   /** Team details can be changed until opening day. */
   readonly editable = computed(() => {
     const day = this.openingDay();
     return day === null || Date.now() < day;
   });
-  /** From `config/season.rosterLock`; missing = `auto`. */
-  readonly rosterLock = signal<RosterLock>('auto');
-  /** From `config/season.transferPhase`; missing = `closed`. */
-  readonly transferPhase = signal<TransferPhase>('closed');
-  /** From `config/season.transferRound`: `rosterV2` counts from this round; null = not set. */
-  readonly transferRound = signal<number | null>(null);
-  /** Every team, from the last `loadAll()`; null = not loaded yet. Saves reads on the team pages. */
-  readonly allTeams = signal<TeamWithId[] | null>(null);
-  /** True once `config/season` has been read, so settings are not saved from defaults. */
-  readonly seasonLoaded = signal(false);
+  readonly rosterLock = computed(() => this.leagues.league()?.settings.rosterLock ?? 'auto');
+  readonly transferPhase = computed(
+    () => this.leagues.league()?.settings.transferPhase ?? 'closed',
+  );
+  readonly transferRound = computed(() => this.leagues.league()?.settings.transferRound ?? null);
+  /** True once the league is loaded, so settings are not saved from defaults. */
+  readonly seasonLoaded = computed(() => !!this.leagues.league());
   /** Draft picks and roles can be changed (see `rostersOpen`). */
   readonly rostersEditable = computed(() => rostersOpen(this.rosterLock(), this.openingDay()));
 
-  /** Loads the user's team and the opening day (2 reads), once per user. */
+  constructor() {
+    // Another league: its teams are different.
+    effect(() => {
+      this.leagues.id();
+      untracked(() => {
+        this.loadedFor = undefined;
+        this.loadingAll = undefined;
+        this.myTeam.set(undefined);
+        this.allTeams.set(null);
+      });
+    });
+  }
+
+  /** Loads the user's team in the open league (1 read), once per user and league. */
   async loadMine(uid: string, force = false): Promise<void> {
-    if (!force && this.loadedFor === uid) return;
+    const leagueId = this.leagueId();
+    const key = `${leagueId}/${uid}`;
+    if (!force && this.loadedFor === key) return;
     this.loadedFor = undefined;
     this.myTeam.set(undefined);
     const { db, sdk } = await this.firestore.load();
-    const [team, season] = await Promise.all([
-      sdk.getDoc(sdk.doc(db, 'fantasyTeams', uid)),
-      sdk.getDoc(sdk.doc(db, 'config', 'season')),
-    ]);
-    this.readSeason(season);
+    const team = await sdk.getDoc(sdk.doc(db, 'leagues', leagueId, 'teams', uid));
+    if (leagueId !== this.leagues.id()) return; // Another league opened meanwhile.
     this.myTeam.set(team.exists() ? fromDoc(team.data()) : null);
-    this.loadedFor = uid;
+    this.loadedFor = key;
   }
 
-  /** True if another user already holds this short name. */
-  async isCodeTaken(code: string, uid: string): Promise<boolean> {
+  /** True if the user already has a team in the league (they can read their own team). */
+  async hasTeam(leagueId: string, uid: string): Promise<boolean> {
     const { db, sdk } = await this.firestore.load();
-    const snap = await sdk.getDoc(sdk.doc(db, 'teamCodes', code));
+    return (await sdk.getDoc(sdk.doc(db, 'leagues', leagueId, 'teams', uid))).exists();
+  }
+
+  /** True if another user already holds this short name in the league. */
+  async isCodeTaken(code: string, uid: string, leagueId = this.leagueId()): Promise<boolean> {
+    const { db, sdk } = await this.firestore.load();
+    const snap = await sdk.getDoc(sdk.doc(db, 'leagues', leagueId, 'teamCodes', code));
     return snap.exists() && snap.get('uid') !== uid;
   }
 
-  async create(uid: string, input: TeamInfo): Promise<void> {
+  /**
+   * Joins a league with its code by creating the user's team, in one batch: the short
+   * name, the team, `teamCount + 1` (as an increment, since non-members can't read the
+   * league) and the league in `users/{uid}.leagueIds`.
+   */
+  async join(leagueId: string, joinCode: string, uid: string, input: TeamInfo): Promise<void> {
     const info = this.check(input);
-    await this.write(uid, info.shortName, async ({ db, sdk }) => {
-      const batch = sdk.writeBatch(db);
-      batch.set(sdk.doc(db, 'teamCodes', info.shortName), { uid });
-      batch.set(sdk.doc(db, 'fantasyTeams', uid), {
+    await this.write(
+      uid,
+      info.shortName,
+      leagueId,
+      async ({ db, sdk }) => {
+        const batch = sdk.writeBatch(db);
+        batch.set(sdk.doc(db, 'leagues', leagueId, 'teamCodes', info.shortName), { uid });
+        batch.set(sdk.doc(db, 'leagues', leagueId, 'teams', uid), {
+          ownerUid: uid,
+          ...info,
+          createdAt: sdk.serverTimestamp(),
+          rosterV1: null,
+          rosterV2: null,
+          transfersUsed: 0,
+          seasonPoints: 0,
+          joinCode,
+        });
+        batch.update(sdk.doc(db, 'leagues', leagueId), { teamCount: sdk.increment(1) });
+        batch.set(
+          sdk.doc(db, 'users', uid),
+          { leagueIds: sdk.arrayUnion(leagueId) },
+          { merge: true },
+        );
+        await batch.commit();
+      },
+      'join.error.failed',
+    );
+    if (leagueId === this.leagues.id()) {
+      this.myTeam.set({
         ownerUid: uid,
         ...info,
-        createdAt: sdk.serverTimestamp(),
+        createdAt: Date.now(),
         rosterV1: null,
         rosterV2: null,
         transfersUsed: 0,
         seasonPoints: 0,
       });
-      await batch.commit();
-    });
-    this.myTeam.set({
-      ownerUid: uid,
-      ...info,
-      createdAt: Date.now(),
-      rosterV1: null,
-      rosterV2: null,
-      transfersUsed: 0,
-      seasonPoints: 0,
-    });
-    this.allTeams.set(null); // A new team: reload the list next time.
+      this.allTeams.set(null); // A new team: reload the list next time.
+    }
   }
 
   async update(uid: string, input: TeamInfo): Promise<void> {
@@ -109,13 +148,14 @@ export class FantasyTeamService {
     if (!current) throw new TeamSaveError('team.error.generic');
     if (!this.editable()) throw new TeamSaveError('team.error.locked');
     const info = this.check(input);
-    await this.write(uid, info.shortName, async ({ db, sdk }) => {
+    const leagueId = this.leagueId();
+    await this.write(uid, info.shortName, leagueId, async ({ db, sdk }) => {
       const batch = sdk.writeBatch(db);
       if (info.shortName !== current.shortName) {
-        batch.set(sdk.doc(db, 'teamCodes', info.shortName), { uid });
-        batch.delete(sdk.doc(db, 'teamCodes', current.shortName));
+        batch.set(sdk.doc(db, 'leagues', leagueId, 'teamCodes', info.shortName), { uid });
+        batch.delete(sdk.doc(db, 'leagues', leagueId, 'teamCodes', current.shortName));
       }
-      batch.update(sdk.doc(db, 'fantasyTeams', uid), { ...info });
+      batch.update(sdk.doc(db, 'leagues', leagueId, 'teams', uid), { ...info });
       await batch.commit();
     });
     this.myTeam.set({ ...current, ...info });
@@ -123,26 +163,22 @@ export class FantasyTeamService {
   }
 
   /**
-   * Admin draft: reads every team (one read per team, a few docs) and the opening day.
-   * Unique ownership is checked against this list, since rules cannot query other teams.
+   * Every team in the open league (one read per team). The draft board checks unique
+   * ownership against this list. The draft board and transfer page share one load.
    */
   loadAll(): Promise<TeamWithId[]> {
-    // The draft board and the transfer page load together: share one set of reads.
     this.loadingAll ??= this.readAll().finally(() => (this.loadingAll = undefined));
     return this.loadingAll;
   }
 
   private async readAll(): Promise<TeamWithId[]> {
+    const leagueId = this.leagueId();
     const { db, sdk } = await this.firestore.load();
-    const [teams, season] = await Promise.all([
-      sdk.getDocs(sdk.collection(db, 'fantasyTeams')),
-      sdk.getDoc(sdk.doc(db, 'config', 'season')),
-    ]);
-    this.readSeason(season);
+    const teams = await sdk.getDocs(sdk.collection(db, 'leagues', leagueId, 'teams'));
     const all = teams.docs
       .map((d) => ({ ...fromDoc(d.data()), id: d.id }))
       .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
-    this.allTeams.set(all);
+    if (leagueId === this.leagues.id()) this.allTeams.set(all);
     return all;
   }
 
@@ -151,20 +187,21 @@ export class FantasyTeamService {
     const cached = this.allTeams()?.find((t) => t.id === id);
     if (cached) return cached;
     const { db, sdk } = await this.firestore.load();
-    const snap = await sdk.getDoc(sdk.doc(db, 'fantasyTeams', id));
+    const snap = await sdk.getDoc(sdk.doc(db, 'leagues', this.leagueId(), 'teams', id));
     return snap.exists() ? { ...fromDoc(snap.data()), id } : null;
   }
 
   /**
-   * Admin only: writes the draft picks of several teams in one batch, so either all or
+   * League admin: writes the draft picks of several teams in one batch, so either all or
    * none are saved. The caller validates the rosters first. After opening day the rules
    * allow only roles for teams whose owner never set them.
    */
   async setRosters(rosters: Map<string, RosterEntry[]>): Promise<void> {
+    const leagueId = this.leagueId();
     const { db, sdk } = await this.firestore.load();
     const batch = sdk.writeBatch(db);
     for (const [teamId, rosterV1] of rosters) {
-      batch.update(sdk.doc(db, 'fantasyTeams', teamId), { rosterV1 });
+      batch.update(sdk.doc(db, 'leagues', leagueId, 'teams', teamId), { rosterV1 });
     }
     try {
       await batch.commit();
@@ -178,13 +215,9 @@ export class FantasyTeamService {
     );
   }
 
-  /** Admin only: merges settings into `config/season` (roster lock, transfer phase and round). */
-  async setSeasonSettings(settings: SeasonSettings): Promise<void> {
-    const { db, sdk } = await this.firestore.load();
-    await sdk.setDoc(sdk.doc(db, 'config', 'season'), settings, { merge: true });
-    if (settings.rosterLock !== undefined) this.rosterLock.set(settings.rosterLock);
-    if (settings.transferPhase !== undefined) this.transferPhase.set(settings.transferPhase);
-    if (settings.transferRound !== undefined) this.transferRound.set(settings.transferRound);
+  /** League admin: roster lock, transfer phase and round, in the league's settings. */
+  setSeasonSettings(settings: SeasonSettings): Promise<void> {
+    return this.leagues.updateSettings(settings);
   }
 
   /** The owner sets the roles of their drafted players (same players, 2 P + 4 B). */
@@ -194,7 +227,7 @@ export class FantasyTeamService {
     if (!this.rostersEditable()) throw new TeamSaveError('team.roster.locked');
     const { db, sdk } = await this.firestore.load();
     try {
-      await sdk.updateDoc(sdk.doc(db, 'fantasyTeams', uid), { rosterV1 });
+      await sdk.updateDoc(sdk.doc(db, 'leagues', this.leagueId(), 'teams', uid), { rosterV1 });
     } catch (err) {
       console.error('Saving the roles failed', err);
       throw new TeamSaveError(
@@ -216,13 +249,11 @@ export class FantasyTeamService {
     this.allTeams.update((all) => all?.map((t) => (t.id === id ? { ...t, ...patch } : t)) ?? null);
   }
 
-  private readSeason(season: DocumentSnapshot): void {
-    const openingDay = season.get('openingDay') as Timestamp | null | undefined;
-    this.openingDay.set(openingDay ? openingDay.toMillis() : null);
-    this.rosterLock.set(parseRosterLock(season.get('rosterLock')));
-    this.transferPhase.set(parseTransferPhase(season.get('transferPhase')));
-    this.transferRound.set(parseTransferRound(season.get('transferRound')));
-    this.seasonLoaded.set(true);
+  /** The open league's id; the league routes guarantee one. */
+  private leagueId(): string {
+    const id = this.leagues.id();
+    if (!id) throw new TeamSaveError('team.error.generic');
+    return id;
   }
 
   private check(input: TeamInfo): TeamInfo {
@@ -236,22 +267,23 @@ export class FantasyTeamService {
   private async write(
     uid: string,
     code: string,
+    leagueId: string,
     work: (fs: Awaited<ReturnType<FirestoreLoader['load']>>) => Promise<void>,
+    deniedKey: StringKey = 'team.error.locked',
   ): Promise<void> {
-    if (await this.isCodeTaken(code, uid)) throw new TeamSaveError('team.error.codeTaken');
+    if (await this.isCodeTaken(code, uid, leagueId))
+      throw new TeamSaveError('team.error.codeTaken');
     const fs = await this.firestore.load();
     try {
       await work(fs);
     } catch (err) {
       // Someone may have taken the code between the check and the write.
-      if (await this.isCodeTaken(code, uid).catch(() => false)) {
+      if (await this.isCodeTaken(code, uid, leagueId).catch(() => false)) {
         throw new TeamSaveError('team.error.codeTaken');
       }
       console.error('Saving the team failed', err);
       throw new TeamSaveError(
-        (err as { code?: string }).code === 'permission-denied'
-          ? 'team.error.locked'
-          : 'team.error.generic',
+        (err as { code?: string }).code === 'permission-denied' ? deniedKey : 'team.error.generic',
       );
     }
   }

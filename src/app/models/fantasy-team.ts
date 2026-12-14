@@ -6,7 +6,7 @@ export interface RosterEntry {
   role: FantasyRole | null;
 }
 
-/** `fantasyTeams/{uid}`: the doc id is the owner's uid, so each user has at most one team. */
+/** `leagues/{id}/teams/{uid}`: the doc id is the owner's uid, so each user has at most one team per league. */
 export interface FantasyTeam {
   ownerUid: string;
   name: string;

@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
+import { LeagueService } from './core/league.service';
 import { TranslatePipe } from './i18n/strings';
 
 @Component({
@@ -11,6 +12,7 @@ import { TranslatePipe } from './i18n/strings';
 })
 export class App {
   protected readonly auth = inject(AuthService);
+  protected readonly leagues = inject(LeagueService);
   private readonly router = inject(Router);
 
   protected async logout(): Promise<void> {

@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { LeagueService } from '../../core/league.service';
 import { FantasyTeamService } from '../../core/fantasy-team.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import {
@@ -22,6 +23,7 @@ import { StringKey, TranslatePipe } from '../../i18n/strings';
 export class Players {
   private readonly poolService = inject(PlayerPoolService);
   private readonly teamService = inject(FantasyTeamService);
+  protected readonly leagues = inject(LeagueService);
   protected readonly auth = inject(AuthService);
 
   protected readonly search = signal('');
@@ -39,9 +41,9 @@ export class Players {
   protected readonly clubNames = computed(
     () => new Map(this.clubs().map((c) => [c.id, c.shortName])),
   );
-  /** Fantasy teams are only readable when signed in; null = not shown. */
+  /** Fantasy teams of the open league (members only); null = not shown. */
   protected readonly teams = computed(() =>
-    this.auth.isLoggedIn() ? this.teamService.allTeams() : null,
+    this.auth.isLoggedIn() && this.leagues.id() ? this.teamService.allTeams() : null,
   );
   protected readonly owners = computed(() => {
     const teams = this.teams();
@@ -76,9 +78,9 @@ export class Players {
 
   constructor() {
     void this.load();
-    // Load fantasy teams once signed in (reuses the Teams page cache).
+    // Load the open league's teams once signed in (reuses the Teams page cache).
     effect(() => {
-      if (this.auth.isLoggedIn() && !this.teamService.allTeams()) {
+      if (this.auth.isLoggedIn() && this.leagues.id() && !this.teamService.allTeams()) {
         untracked(() => void this.loadTeams());
       }
     });

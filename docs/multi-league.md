@@ -11,7 +11,9 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - **`admins/{uid}` stays the platform-admin collection** (no separate `platformAdmins`).
 - The pilot season runs as a league with the id `default`, migrated from today's data.
 
-**Status:** the security rules for the paths below are in `firestore.rules` and tested in `tests/rules/league.rules-test.ts`. The app moves to them in the next Milestone 4 steps.
+**Status:** the security rules for the paths below are in `firestore.rules` and tested in `tests/rules/league.rules-test.ts`. The app uses them (step 2): league routes `#/l/:leagueId/...` (`team`, `teams`, `teams/:id`, `admin`), "my leagues" on the start page, joining with a code at `#/join` (or a shared `#/join/CODE` link), and a migration on `#/admin` that copies the single-league data into `leagues/default` ("Pilot league"). Still to come: creating leagues, a league switcher and league settings (step 3), then removing the legacy paths (step 4).
+
+**Before joining**, a signed-in user may `get` (never list) a short name in `leagues/{id}/teamCodes` and their own (missing) team doc, so the join form can check the name and whether they are already in.
 
 ## Assessment of the v1 code
 
@@ -85,11 +87,13 @@ The Spark quota is shared by **all** leagues: 50k reads, 20k writes and 20k dele
 - That leaves room for roughly a few hundred active teams and a few thousand page views a day. Watch usage in the Firebase console. If growth needs more, the next step is a summary doc per round for all leagues, or the Blaze plan (a decision for later, not now).
 
 ## Migration (Milestone 4)
-There is no backend, so the migration is an admin-triggered action in the browser:
-1. Create `leagues/default` (and its `leagueCodes` doc) from the current `config/season` settings, with today's admins as `adminUids`.
+There is no backend, so the migration is a platform-admin action in the browser (the "Move to leagues" card on `#/admin`: preview, then run; a repeat keeps the join code). Code: `src/app/core/migration.ts` (pure plan, tested) and `migration.service.ts`.
+1. Create `leagues/default` ("Pilot league", and its `leagueCodes` doc) from the current `config/season` settings, with the platform admin who runs it as owner and admin.
 2. Copy each `fantasyTeams/{uid}` to `leagues/default/teams/{uid}`, `teamCodes` to `leagues/default/teamCodes`, `ownership` to `leagues/default/ownership` and `config/reservations` to `leagues/default/meta/reservations`. Write `users/{uid}.leagueIds`.
 3. Move `openingDay` from `config/season` to `seasons/{year}`.
-4. Switch the app and rules to the new paths, then remove the old collections once verified.
+4. The app uses the new paths from step 2. Remove the old collections and their rules once the migration is verified (step 4).
+
+Release order for step 2: deploy the rules (`npm run deploy:rules`), release the app, run the migration on `#/admin`, then share the join code from the league admin page. Until the migration runs, signed-in users see no leagues.
 
 ## Rules for new work until then
 - Keep league-specific data and settings separate from real-world data, even while the paths are still global.

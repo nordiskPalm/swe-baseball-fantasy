@@ -361,8 +361,9 @@ service cloud.firestore {
       return get(leaguePath(leagueId)).data;
     }
 
+    // Platform admin first: during the migration the league may not exist yet.
     function isLeagueAdmin(leagueId) {
-      return signedIn() && (request.auth.uid in league(leagueId).adminUids || isPlatformAdmin());
+      return signedIn() && (isPlatformAdmin() || request.auth.uid in league(leagueId).adminUids);
     }
 
     function lTeamPath(leagueId, uid) {
@@ -543,6 +544,8 @@ service cloud.firestore {
       // rules as the legacy fantasyTeams, with league admins instead of the global admin.
       match /teams/{uid} {
         allow read: if isMember(leagueId);
+        // Before joining: "do I already have a team here?" (missing doc = no).
+        allow get: if signedIn() && request.auth.uid == uid;
         // Join with the league's code; teamCount and the short name in the same batch.
         allow create: if signedIn() && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'shortName', 'slogan',
@@ -613,6 +616,8 @@ service cloud.firestore {
       // Short names, unique per league: { uid }.
       match /teamCodes/{code} {
         allow read: if isMember(leagueId);
+        // Before joining: is this short name free? One at a time, never a list.
+        allow get: if signedIn();
         allow create: if signedIn()
           && request.resource.data.keys().hasOnly(['uid'])
           && request.resource.data.uid == request.auth.uid
@@ -621,7 +626,7 @@ service cloud.firestore {
           && resource.data.uid == request.auth.uid
           && getAfter(lTeamPath(leagueId, request.auth.uid)).data.shortName != code;
         allow update: if false;
-        allow create, delete: if isPlatformAdmin();
+        allow write: if isPlatformAdmin();
       }
 
       // ownership/{playerId} = { uid, reserved }: one team per player in this league.

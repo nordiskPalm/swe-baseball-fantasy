@@ -12,9 +12,9 @@ interface Option<T> {
 }
 
 /**
- * Season settings: when rosters (draft picks and roles) can change, and the round the
- * rosters after transfers count from. The transfer window itself is run under Transfers. Uses the `config/season` doc that the draft board
- * already loads. Per league from Milestone 4.
+ * League season settings: when rosters (draft picks and roles) can change, and the round
+ * the rosters after transfers count from. The transfer window itself is run under
+ * Transfers. Saved in the league's `settings`.
  */
 @Component({
   selector: 'app-season',

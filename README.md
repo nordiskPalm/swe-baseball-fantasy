@@ -40,11 +40,11 @@ Rules: 6 players (2 P + 4 B), unique ownership, offline draft entered by the adm
 
 ### ⬜ Milestone 4: Multi-league foundation
 Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring, so scoring is built league-aware.
-- [ ] League-scoped data: `leagues/{leagueId}` with settings, teams, team codes and ownership under it; real-world season facts in `seasons/{year}`
-- [ ] Admin-triggered migration of the current data into a `default` league
-- [ ] Platform admins (`admins/{uid}`, shared data) and per-league admins (`adminUids`), with guards and security rules plus emulator tests
-- [ ] League id in the routes (`#/l/:leagueId/...`), a `LeagueService`, and a league switcher; `users/{uid}.leagueIds` for "my leagues"
-- [ ] Anyone signed in can create a league and invite others with a join code
+- [x] League-scoped data: `leagues/{leagueId}` with settings, teams, team codes and ownership under it; real-world season facts in `seasons/{year}`
+- [x] Admin-triggered migration of the current data into a `default` league
+- [x] Platform admins (`admins/{uid}`, shared data) and per-league admins (`adminUids`), with guards and security rules plus emulator tests
+- [ ] League id in the routes (`#/l/:leagueId/...`), a `LeagueService` and `users/{uid}.leagueIds` for "my leagues" (done), plus a league switcher
+- [ ] Anyone signed in can create a league (joining with a code is done)
 - [ ] Done when: two leagues run side by side with their own admins, teams and settings
 
 ### ⬜ Milestone 5: Platform admin console

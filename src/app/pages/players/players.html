@@ -66,6 +66,11 @@
       <a class="link" routerLink="/login">{{ 'nav.login' | t }}</a>
       {{ 'players.loginForTeams' | t }}
     </p>
+  } @else if (auth.isLoggedIn() && !leagues.id()) {
+    <p class="muted hint">
+      <a class="link" routerLink="/">{{ 'players.openLeague' | t }}</a>
+      {{ 'players.openLeagueHint' | t }}
+    </p>
   } @else if (teamsError()) {
     <p class="error hint">
       {{ 'players.teamsError' | t }}
@@ -117,7 +122,7 @@
             @let team = owners.get(p.id);
             <span class="team">
               @if (team) {
-                <a class="link" [routerLink]="['/teams', team.id]" [title]="team.name">{{
+                <a class="link" [routerLink]="leagues.link('teams', team.id)" [title]="team.name">{{
                   team.shortName
                 }}</a>
               } @else {

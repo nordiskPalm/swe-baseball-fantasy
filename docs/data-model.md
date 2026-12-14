@@ -2,7 +2,7 @@
 
 Raw stats are kept separate from calculated points so scoring can be fixed and recomputed.
 
-> **Current v1, single league.** This page describes the data as it is today. The target is many leagues, each with its own admin: see [multi-league.md](multi-league.md). Collections are tagged **(global)** if they stay shared by all leagues, or **(→ per league)** if they move under `leagues/{leagueId}` in Milestone 4. Design new league data per league from the start. The security rules for the league paths are already in place (`tests/rules/league.rules-test.ts`); the app still uses the paths below until the next Milestone 4 step.
+> **Current v1, single league.** This page describes the data as it is today. The target is many leagues, each with its own admin: see [multi-league.md](multi-league.md). Collections are tagged **(global)** if they stay shared by all leagues, or **(→ per league)** if they move under `leagues/{leagueId}` in Milestone 4. Design new league data per league from the start. Since Milestone 4, step 2 the app reads and writes the league paths; the single-league docs below are only read by the migration on `/admin` and are removed in step 4.
 
 ## Collections
 - `admins/{uid}` **(global: platform admins; leagues add their own `adminUids`)**: existence means platform admin. Checked by security rules.

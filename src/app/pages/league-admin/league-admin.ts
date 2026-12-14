@@ -4,11 +4,12 @@ import { TranslatePipe } from '../../i18n/strings';
 import { Draft } from '../admin/draft/draft';
 import { Season } from '../admin/season/season';
 import { Transfers } from '../admin/transfers/transfers';
+import { LeagueSettingsCard } from './settings/league-settings';
 
-/** The league admin's page: the join code, season settings, draft and transfer window. */
+/** The league admin's page: the join code, league and season settings, draft and transfer window. */
 @Component({
   selector: 'app-league-admin',
-  imports: [TranslatePipe, Draft, Season, Transfers],
+  imports: [TranslatePipe, Draft, Season, Transfers, LeagueSettingsCard],
   templateUrl: './league-admin.html',
   styleUrl: '../admin/admin.scss',
 })

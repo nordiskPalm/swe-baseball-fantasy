@@ -1,0 +1,21 @@
+<h1>{{ 'createLeague.title' | t }}</h1>
+<p class="muted">{{ 'createLeague.intro' | t }}</p>
+
+<form class="code-form" (submit)="create($event)" novalidate>
+  <label>
+    {{ 'createLeague.name' | t }}
+    <input
+      type="text"
+      [attr.maxlength]="nameMax"
+      [value]="name()"
+      (input)="name.set($any($event.target).value); error.set(null)"
+    />
+  </label>
+  <button type="submit" class="btn" [disabled]="busy() || !name().trim()">
+    {{ (busy() ? 'createLeague.creating' : 'createLeague.submit') | t }}
+  </button>
+</form>
+
+@if (error(); as e) {
+  <p class="error" role="alert">{{ e | t }}</p>
+}

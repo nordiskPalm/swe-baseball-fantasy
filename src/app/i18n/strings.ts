@@ -22,6 +22,7 @@ const en = {
   'home.loadingLeagues': 'Loading your leagues…',
   'home.leaguesError': 'Could not load your leagues. Try again later.',
   'home.join': 'Join a league',
+  'home.create': 'Create a league',
 
   'login.title': 'Log in',
   'login.signUpTitle': 'Create an account',
@@ -164,6 +165,27 @@ const en = {
   'join.error.notFound': 'No league has that code. Check it with the league admin.',
   'join.error.failed': 'Could not join. The league may be full, or its code was changed.',
   'join.error.generic': 'Something went wrong. Try again.',
+
+  'createLeague.title': 'Create a league',
+  'createLeague.intro':
+    "You become the league's admin. Then share its join code with the people who should play, and join with your own team if you want to play too.",
+  'createLeague.name': 'League name',
+  'createLeague.submit': 'Create league',
+  'createLeague.creating': 'Creating…',
+  'createLeague.error.name': 'Give the league a name of 1 to 40 characters.',
+  'createLeague.error.failed': 'Could not create the league. Try again.',
+
+  'leagueSettings.title': 'League settings',
+  'leagueSettings.name': 'Name',
+  'leagueSettings.maxTeams': 'Max teams',
+  'leagueSettings.maxTeamsHint': '2 to 30, and not below the teams already in:',
+  'leagueSettings.save': 'Save',
+  'leagueSettings.saved': 'Saved.',
+  'leagueSettings.failed': 'Could not save. Try again.',
+  'leagueSettings.newCodeHelp':
+    'A new join code stops the old one from working. Teams already in stay in.',
+  'leagueSettings.newCode': 'New join code',
+  'leagueSettings.newCodeDone': 'New join code made. Share it instead of the old one.',
 
   'leagueAdmin.title': 'League admin',
   'leagueAdmin.invite': 'Invite players',

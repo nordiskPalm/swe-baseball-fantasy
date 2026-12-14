@@ -1,0 +1,56 @@
+@if (leagues.league(); as l) {
+  <section class="card">
+    <h2>{{ 'leagueSettings.title' | t }}</h2>
+
+    <form class="row" (submit)="saveName($event)" novalidate>
+      <label>
+        {{ 'leagueSettings.name' | t }}
+        <input
+          type="text"
+          [attr.maxlength]="nameMax"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+      </label>
+      <button type="submit" class="btn btn-secondary" [disabled]="busy() || !nameChanged()">
+        {{ 'leagueSettings.save' | t }}
+      </button>
+    </form>
+
+    <form class="row" (submit)="saveMax($event)" novalidate>
+      <label>
+        {{ 'leagueSettings.maxTeams' | t }}
+        <input
+          type="number"
+          min="2"
+          max="30"
+          [value]="maxTeams()"
+          [attr.aria-invalid]="!maxValid()"
+          aria-describedby="max-hint"
+          (input)="maxTeams.set($any($event.target).value)"
+        />
+        <span id="max-hint" class="muted">
+          {{ 'leagueSettings.maxTeamsHint' | t }} {{ l.teamCount }}
+        </span>
+      </label>
+      <button
+        type="submit"
+        class="btn btn-secondary"
+        [disabled]="busy() || !maxValid() || !maxChanged()"
+      >
+        {{ 'leagueSettings.save' | t }}
+      </button>
+    </form>
+
+    <div>
+      <p class="muted">{{ 'leagueSettings.newCodeHelp' | t }}</p>
+      <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="newCode()">
+        {{ 'leagueSettings.newCode' | t }}
+      </button>
+    </div>
+
+    @if (message(); as m) {
+      <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+    }
+  </section>
+}

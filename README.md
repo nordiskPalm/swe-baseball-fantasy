@@ -38,14 +38,14 @@ Rules: 6 players (2 P + 4 B), unique ownership, offline draft entered by the adm
 - [x] Transfer window run by the owners, stored as `rosterV2`: a pre-window where teams reserve 1 free agent each in reverse standings order, then free swaps and role changes, first come, first served; ownership enforced by the rules (see [docs/rules.md](docs/rules.md))
 - [x] Security rules for `fantasyTeams` with emulator tests
 
-### ⬜ Milestone 4: Multi-league foundation
+### ✅ Milestone 4: Multi-league foundation (v0.4.0)
 Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring, so scoring is built league-aware.
 - [x] League-scoped data: `leagues/{leagueId}` with settings, teams, team codes and ownership under it; real-world season facts in `seasons/{year}`
 - [x] Admin-triggered migration of the current data into a `default` league
 - [x] Platform admins (`admins/{uid}`, shared data) and per-league admins (`adminUids`), with guards and security rules plus emulator tests
 - [x] League id in the routes (`#/l/:leagueId/...`), a `LeagueService`, and a league switcher; `users/{uid}.leagueIds` for "my leagues"
 - [x] Anyone signed in can create a league and invite others with a join code
-- [ ] Done when: two leagues run side by side with their own admins, teams and settings
+- [x] Done when: two leagues run side by side with their own admins, teams and settings (removing the pre-league data follows once the live migration is checked)
 
 ### ⬜ Milestone 5: Platform admin console
 A separate area only for the super user (platform admin): everything central and shared by all leagues. League admins keep their league's admin page.
@@ -177,6 +177,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v0.4.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.4.0) | Milestone 4: Multi-league foundation |
 | [v0.3.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.3.0) | Milestone 3: Fantasy teams and rosters |
 | [v0.2.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.2.0) | Milestone 2: Player pool |
 | [v0.1.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.1.0) | Milestone 1: Live and login |

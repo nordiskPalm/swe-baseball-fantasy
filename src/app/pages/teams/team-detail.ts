@@ -2,6 +2,7 @@ import { Component, effect, inject, input, signal, untracked } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService } from '../../core/fantasy-team.service';
+import { LeagueService } from '../../core/league.service';
 import { TeamWithId } from '../../core/roster';
 import { TranslatePipe } from '../../i18n/strings';
 import { RosterList } from '../../shared/roster-list/roster-list';
@@ -16,6 +17,7 @@ import { RosterList } from '../../shared/roster-list/roster-list';
 export class TeamDetail {
   private readonly teamService = inject(FantasyTeamService);
   protected readonly auth = inject(AuthService);
+  protected readonly leagues = inject(LeagueService);
 
   /** Route param, bound by `withComponentInputBinding()`. */
   readonly id = input.required<string>();

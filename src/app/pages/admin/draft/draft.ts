@@ -54,7 +54,7 @@ export class Draft {
 
   protected readonly slotNumbers = Array.from({ length: ROSTER_SIZE }, (_, i) => i);
   protected readonly roleOptions: FantasyRole[] = ['P', 'B'];
-  /** Rosters can change (see `config/season.rosterLock`). */
+  /** Rosters can change (see the league's `rosterLock`). */
   protected readonly editable = this.teamService.rostersEditable;
 
   /** Shared with the transfer page through the service's cache, so both stay in step. */

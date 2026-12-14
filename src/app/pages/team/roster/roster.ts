@@ -29,7 +29,7 @@ export class Roster {
   /** Transfers saved by the admin (`rosterV2`); null = none. */
   protected readonly transfers = computed(() => this.teams.myTeam()?.rosterV2 ?? null);
   protected readonly transferRound = this.teams.transferRound;
-  /** Roles can change (see `config/season.rosterLock`) until transfers are saved. */
+  /** Roles can change (see the league's `rosterLock`) until transfers are saved. */
   protected readonly editable = computed(() => this.teams.rostersEditable() && !this.transfers());
   protected readonly lock = this.teams.rosterLock;
   protected readonly saved = computed(() => this.teams.myTeam()?.rosterV1 ?? null);

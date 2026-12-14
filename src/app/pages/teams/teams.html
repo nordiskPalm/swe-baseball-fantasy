@@ -12,7 +12,7 @@
   <ul class="list">
     @for (team of teams(); track team.id) {
       <li>
-        <a class="row" [routerLink]="['/teams', team.id]">
+        <a class="row" [routerLink]="leagues.link('teams', team.id)">
           <span class="badge" aria-hidden="true">{{ team.shortName }}</span>
           <span class="info">
             <strong>{{ team.name }}</strong>

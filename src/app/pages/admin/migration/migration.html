@@ -1,0 +1,50 @@
+<section class="card">
+  <h2>{{ 'migration.title' | t }}</h2>
+  <p class="muted">{{ 'migration.help' | t }}</p>
+
+  @if (done()) {
+    <p role="status">
+      {{ 'migration.alreadyDone' | t }}
+      <a class="link" [routerLink]="['/l', leagueId, 'admin']">{{ 'migration.open' | t }}</a>
+    </p>
+  }
+
+  <label>
+    {{ 'migration.name' | t }}
+    <input
+      type="text"
+      maxlength="40"
+      [value]="name()"
+      (input)="setName($any($event.target).value)"
+    />
+  </label>
+
+  <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="preview()">
+    {{ 'migration.preview' | t }}
+  </button>
+
+  @if (plan(); as p) {
+    <ul>
+      <li>
+        {{ 'migration.league' | t }}: <strong>{{ name() }}</strong> ({{ p.season }})
+      </li>
+      <li>
+        {{ 'migration.code' | t }}: <strong>{{ joinCode(p) }}</strong>
+      </li>
+      <li>{{ p.counts.teams }} {{ 'migration.teams' | t }}</li>
+      <li>{{ p.counts.teamCodes }} {{ 'migration.teamCodes' | t }}</li>
+      <li>{{ p.counts.ownership }} {{ 'migration.ownership' | t }}</li>
+      <li>{{ p.counts.users }} {{ 'migration.users' | t }}</li>
+    </ul>
+    @if (done()) {
+      <p class="error">{{ 'migration.rerunWarning' | t }}</p>
+    }
+    <button type="button" class="btn" [disabled]="busy()" (click)="migrate()">
+      {{ (busy() ? 'migration.working' : 'migration.run') | t }}
+    </button>
+  }
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  }
+</section>

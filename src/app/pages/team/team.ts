@@ -1,16 +1,18 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService, TeamSaveError } from '../../core/fantasy-team.service';
-import { TEAM_NAME_MAX, TEAM_SLOGAN_MAX, normalizeTeamInfo } from '../../core/fantasy-team';
+import { LeagueService } from '../../core/league.service';
+import { TeamInfo } from '../../models/fantasy-team';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { TeamForm } from '../../shared/team-form/team-form';
 import { Roster } from './roster/roster';
 import { TeamTransfers } from './transfers/transfers';
 
 @Component({
   selector: 'app-team',
-  imports: [ReactiveFormsModule, TranslatePipe, DatePipe, Roster, TeamTransfers],
+  imports: [RouterLink, TranslatePipe, DatePipe, Roster, TeamTransfers, TeamForm],
   templateUrl: './team.html',
   styleUrl: './team.scss',
 })
@@ -18,25 +20,16 @@ export class Team {
   private readonly auth = inject(AuthService);
   protected readonly teams = inject(FantasyTeamService);
 
-  protected readonly nameMax = TEAM_NAME_MAX;
-  protected readonly sloganMax = TEAM_SLOGAN_MAX;
+  protected readonly leagues = inject(LeagueService);
+  protected readonly leagueId = this.leagues.id;
 
+  /** The user's team in this league: a league admin may have none. */
   protected readonly team = this.teams.myTeam;
   protected readonly loadError = signal(false);
   protected readonly editing = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<StringKey | null>(null);
   protected readonly saved = signal(false);
-  protected readonly codeTaken = signal(false);
-
-  /** The form shows when there is no team yet, or while editing. */
-  protected readonly showForm = computed(() => this.team() === null || this.editing());
-
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    name: [''],
-    shortName: [''],
-    slogan: [''],
-  });
 
   constructor() {
     void this.load();
@@ -57,9 +50,6 @@ export class Team {
   }
 
   protected startEdit(): void {
-    const t = this.team();
-    if (!t) return;
-    this.form.setValue({ name: t.name, shortName: t.shortName, slogan: t.slogan });
     this.reset();
     this.editing.set(true);
   }
@@ -69,41 +59,15 @@ export class Team {
     this.reset();
   }
 
-  /** Uppercases the short name while typing. */
-  protected upperShortName(): void {
-    const c = this.form.controls.shortName;
-    const upper = c.value.toLocaleUpperCase('sv');
-    if (upper !== c.value) c.setValue(upper, { emitEvent: false });
-    this.codeTaken.set(false);
-  }
-
-  /** Checks availability when leaving the field, so the user knows before saving. */
-  protected async checkShortName(): Promise<void> {
-    const { shortName } = normalizeTeamInfo(this.form.getRawValue());
-    if (shortName.length !== 3 || shortName === this.team()?.shortName) return;
-    try {
-      this.codeTaken.set(await this.teams.isCodeTaken(shortName, this.uid));
-    } catch {
-      // Not critical: saving checks again.
-    }
-  }
-
-  protected async submit(): Promise<void> {
+  protected async submit(input: TeamInfo): Promise<void> {
     this.reset();
     this.busy.set(true);
     try {
-      const input = this.form.getRawValue();
-      if (this.team()) {
-        await this.teams.update(this.uid, input);
-      } else {
-        await this.teams.create(this.uid, input);
-      }
+      await this.teams.update(this.uid, input);
       this.editing.set(false);
       this.saved.set(true);
     } catch (err) {
-      const key = err instanceof TeamSaveError ? err.key : 'team.error.generic';
-      this.error.set(key);
-      this.codeTaken.set(key === 'team.error.codeTaken');
+      this.error.set(err instanceof TeamSaveError ? err.key : 'team.error.generic');
     } finally {
       this.busy.set(false);
     }
@@ -112,6 +76,5 @@ export class Team {
   private reset(): void {
     this.error.set(null);
     this.saved.set(false);
-    this.codeTaken.set(false);
   }
 }

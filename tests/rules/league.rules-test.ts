@@ -22,8 +22,8 @@ import {
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
-// League-scoped rules (Milestone 4). The legacy single-league paths are tested in
-// firestore.rules-test.ts until they are removed.
+// League-scoped rules (Milestone 4): creating, joining, visibility and admins per league.
+// The detailed roster and transfer rules are in league-rosters.rules-test.ts.
 
 let env: RulesTestEnvironment;
 

@@ -45,7 +45,7 @@ Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring
 - [x] Platform admins (`admins/{uid}`, shared data) and per-league admins (`adminUids`), with guards and security rules plus emulator tests
 - [x] League id in the routes (`#/l/:leagueId/...`), a `LeagueService`, and a league switcher; `users/{uid}.leagueIds` for "my leagues"
 - [x] Anyone signed in can create a league and invite others with a join code
-- [x] Done when: two leagues run side by side with their own admins, teams and settings (removing the pre-league data follows once the live migration is checked)
+- [x] Done when: two leagues run side by side with their own admins, teams and settings
 
 ### ⬜ Milestone 5: Platform admin console
 A separate area only for the super user (platform admin): everything central and shared by all leagues. League admins keep their league's admin page.
@@ -107,7 +107,7 @@ Trades between teams, waivers, automated stats import, head-to-head matchups, no
 1. Firebase console → Authentication → Sign-in method: enable **Google** and **Email/Password**.
 2. Authentication → Settings → Authorized domains: add `nordiskpalm.github.io` (`localhost` is there by default).
 3. Deploy the Firestore security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
-4. Optional: create `config/season` with a Timestamp field `openingDay`. Team details lock from that moment (unset = always editable). Rosters and roles lock then too, unless the admin page's Season settings say otherwise (`rosterLock`).
+4. Optional: create `seasons/{year}` (e.g. `seasons/2027`) with a Timestamp field `openingDay`. Team details in that season's leagues lock from that moment (unset = always editable). Rosters and roles lock then too, unless a league's Season settings say otherwise (`rosterLock`). New leagues play the latest season listed here.
 5. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
 
 ## Testing security rules

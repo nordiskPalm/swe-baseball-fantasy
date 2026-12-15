@@ -193,26 +193,6 @@ const en = {
   'leagueAdmin.inviteHelp': 'Share the code, or this link, with the people who should join.',
   'leagueAdmin.teams': 'teams',
 
-  'migration.title': 'Move to leagues',
-  'migration.help':
-    'Copies the teams, short names, ownership, settings and opening day from before leagues into one league, with you as its admin. The old data is kept. Preview first: it only reads.',
-  'migration.alreadyDone': 'The league already exists.',
-  'migration.open': 'Open it',
-  'migration.name': 'League name',
-  'migration.preview': 'Preview',
-  'migration.league': 'League',
-  'migration.code': 'Join code',
-  'migration.teams': 'teams',
-  'migration.teamCodes': 'short names',
-  'migration.ownership': 'owned players',
-  'migration.users': 'users (with you)',
-  'migration.rerunWarning':
-    'Running it again overwrites the league with the old data, including changes made in the league since.',
-  'migration.run': 'Run migration',
-  'migration.working': 'Working…',
-  'migration.done': 'Done. The league is ready.',
-  'migration.error': 'The migration failed. Nothing is lost: you can run it again.',
-
   'players.title': 'Players',
   'players.search': 'Search by name',
   'players.club': 'Club',

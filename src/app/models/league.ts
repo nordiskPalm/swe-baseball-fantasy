@@ -21,6 +21,8 @@ export interface League {
   /** Shared with friends to join; also `leagueCodes/{joinCode}`. */
   joinCode: string;
   teamCount: number;
+  /** Read-only for everyone but the platform admin, who archives and restores it. */
+  archived: boolean;
   settings: LeagueSettings;
 }
 
@@ -52,6 +54,12 @@ export function randomJoinCode(random: () => number = Math.random): string {
 export function normalizeJoinCode(input: string): string {
   const code = input.trim().toUpperCase();
   return /^[A-Z0-9]{6,10}$/.test(code) ? code : '';
+}
+
+/** A pasted user ID (from the Firebase console): '' if it can't be one. */
+export function normalizeUid(input: string): string {
+  const uid = input.trim();
+  return /^[^/\s]{1,128}$/.test(uid) ? uid : '';
 }
 
 /** League names: 1–40 characters, trimmed (same as the rules). */

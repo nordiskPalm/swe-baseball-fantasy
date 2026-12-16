@@ -9,7 +9,9 @@
   <h1>{{ 'team.title' | t }}</h1>
   <p class="muted">{{ 'team.noTeam' | t }}</p>
   @if (leagues.league(); as l) {
-    <a class="btn" [routerLink]="['/join', l.joinCode]">{{ 'team.joinOwn' | t }}</a>
+    @if (!l.archived) {
+      <a class="btn" [routerLink]="['/join', l.joinCode]">{{ 'team.joinOwn' | t }}</a>
+    }
   }
 } @else if (editing()) {
   <h1>{{ 'team.editTitle' | t }}</h1>
@@ -49,7 +51,7 @@
     <button type="button" class="btn btn-secondary" (click)="startEdit()">
       {{ 'team.edit' | t }}
     </button>
-  } @else {
+  } @else if (!teams.archived()) {
     <p class="muted">{{ 'team.lockedInfo' | t }}</p>
   }
 

@@ -24,7 +24,7 @@
         {{ 'team.roster.lockAtOpeningDay' | t }}
       }
     </p>
-  } @else if (!complete()) {
+  } @else if (!complete() && !archived()) {
     <p class="muted">{{ 'team.roster.missingLocked' | t }}</p>
   }
   @if (poolError()) {

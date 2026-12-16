@@ -168,6 +168,18 @@ service cloud.firestore {
       return signedIn() && (isPlatformAdmin() || request.auth.uid in league(leagueId).adminUids);
     }
 
+    // Archived leagues are read-only for everyone but the platform admin.
+    function lActive(leagueId) {
+      return league(leagueId).get('archived', false) != true;
+    }
+
+    // League admin who may make changes: not in an archived league. Use this for writes;
+    // isLeagueAdmin() is for reading.
+    function canRunLeague(leagueId) {
+      return signedIn() && (isPlatformAdmin()
+        || (request.auth.uid in league(leagueId).adminUids && lActive(leagueId)));
+    }
+
     function lTeamPath(leagueId, uid) {
       return /databases/$(database)/documents/leagues/$(leagueId)/teams/$(uid);
     }
@@ -221,11 +233,12 @@ service cloud.firestore {
 
     function lRostersOpen(leagueId) {
       let lock = league(leagueId).settings.rosterLock;
-      return lock == 'open' || (lock != 'locked' && lBeforeOpeningDay(leagueId));
+      return lActive(leagueId)
+        && (lock == 'open' || (lock != 'locked' && lBeforeOpeningDay(leagueId)));
     }
 
     function lTransferPhase(leagueId) {
-      return league(leagueId).settings.transferPhase;
+      return lActive(leagueId) ? league(leagueId).settings.transferPhase : 'closed';
     }
 
     function lOwnsCodeAfter(leagueId, code, uid) {
@@ -276,11 +289,11 @@ service cloud.firestore {
         && getAfter(leaguePath(request.resource.data.leagueId)).data.name == request.resource.data.name
         && request.auth.uid in getAfter(leaguePath(request.resource.data.leagueId)).data.adminUids;
       // Kept in step when the league is renamed.
-      allow update: if isLeagueAdmin(resource.data.leagueId)
+      allow update: if canRunLeague(resource.data.leagueId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
         && getAfter(leaguePath(resource.data.leagueId)).data.name == request.resource.data.name;
       // Released when the league gets a new code.
-      allow delete: if isLeagueAdmin(resource.data.leagueId)
+      allow delete: if canRunLeague(resource.data.leagueId)
         && getAfter(leaguePath(resource.data.leagueId)).data.joinCode != code;
       allow write: if isPlatformAdmin();
     }
@@ -322,7 +335,7 @@ service cloud.firestore {
         && validJoinCode(request.resource.data.joinCode)
         && getAfter(leagueCodePath(request.resource.data.joinCode)).data.leagueId == leagueId;
       // League admins rename the league, change settings and replace the join code.
-      allow update: if isLeagueAdmin(leagueId)
+      allow update: if canRunLeague(leagueId)
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['name', 'settings', 'joinCode'])
         && validLeagueName(request.resource.data.name)
@@ -333,12 +346,13 @@ service cloud.firestore {
           || getAfter(leagueCodePath(request.resource.data.joinCode)).data.leagueId == leagueId);
       // Joining: the new team bumps teamCount by one, up to maxTeams.
       allow update: if signedIn()
+        && lActive(leagueId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teamCount'])
         && request.resource.data.teamCount == resource.data.teamCount + 1
         && request.resource.data.teamCount <= resource.data.settings.maxTeams
         && !exists(lTeamPath(leagueId, request.auth.uid))
         && existsAfter(lTeamPath(leagueId, request.auth.uid));
-      // The platform admin migrates and repairs data.
+      // The platform admin repairs data, sets adminUids and archives leagues.
       allow create, update: if isPlatformAdmin();
       allow delete: if false;
 
@@ -351,6 +365,7 @@ service cloud.firestore {
         allow get: if signedIn() && request.auth.uid == uid;
         // Join with the league's code; teamCount and the short name in the same batch.
         allow create: if signedIn() && request.auth.uid == uid
+          && lActive(leagueId)
           && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'shortName', 'slogan',
             'createdAt', 'rosterV1', 'rosterV2', 'transfersUsed', 'seasonPoints', 'joinCode'])
           && request.resource.data.ownerUid == uid
@@ -367,6 +382,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'shortName', 'slogan'])
           && validTeamInfo(request.resource.data)
+          && lActive(leagueId)
           && lBeforeOpeningDay(leagueId)
           && lOwnsCodeAfter(leagueId, request.resource.data.shortName, uid);
         // The owner chooses roles for the drafted players, while rosters are open.
@@ -379,7 +395,7 @@ service cloud.firestore {
           && lRostersOpen(leagueId);
         // The league admin enters the draft while rosters are open; when locked, only
         // roles an owner never set. Once transfers are saved the draft is final.
-        allow update: if isLeagueAdmin(leagueId)
+        allow update: if canRunLeague(leagueId)
           && onlyRosterV1Changes()
           && validRoster(request.resource.data.rosterV1)
           && (resource.data.get('rosterV2', null) == null
@@ -409,7 +425,7 @@ service cloud.firestore {
             || (request.resource.data.reservation == null
               && lOwnsAfter(leagueId, resource.data.reservation)));
         // The league admin removes a reservation that was never picked up.
-        allow update: if isLeagueAdmin(leagueId)
+        allow update: if canRunLeague(leagueId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reservation'])
           && request.resource.data.reservation == null;
         allow create, update: if isPlatformAdmin();
@@ -435,7 +451,7 @@ service cloud.firestore {
       // ownership/{playerId} = { uid, reserved }: one team per player in this league.
       match /ownership/{playerId} {
         allow read: if isMember(leagueId);
-        allow write: if isLeagueAdmin(leagueId)
+        allow write: if canRunLeague(leagueId)
           && (request.resource == null
             || (request.resource.data.keys().hasOnly(['uid', 'reserved'])
               && request.resource.data.uid is string
@@ -469,7 +485,7 @@ service cloud.firestore {
       // league admins (later also meta/standings); the team on turn moves it on by one.
       match /meta/{docId} {
         allow read: if isMember(leagueId);
-        allow write: if isLeagueAdmin(leagueId);
+        allow write: if canRunLeague(leagueId);
         allow update: if docId == 'reservations' && signedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turn'])
           && request.resource.data.turn == resource.data.turn + 1

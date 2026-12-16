@@ -53,6 +53,11 @@ export const routes: Routes = [
           import('./pages/platform/players/platform-players').then((m) => m.PlatformPlayers),
       },
       {
+        path: 'leagues',
+        loadComponent: () =>
+          import('./pages/platform/leagues/platform-leagues').then((m) => m.PlatformLeagues),
+      },
+      {
         path: 'seasons',
         loadComponent: () =>
           import('./pages/platform/seasons/platform-seasons').then((m) => m.PlatformSeasons),

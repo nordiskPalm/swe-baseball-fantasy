@@ -1,0 +1,108 @@
+<section class="card">
+  <h2>{{ 'platform.stats.title' | t }}</h2>
+  <p class="muted">{{ 'platform.stats.help' | t }}</p>
+  <p>
+    <a href="sample-stats.csv" download>{{ 'admin.import.sample' | t }}</a>
+  </p>
+
+  <label>
+    {{ 'admin.import.file' | t }}
+    <input type="file" accept=".csv,text/csv,text/plain" (change)="onFile($event)" />
+  </label>
+  <label>
+    {{ 'admin.import.paste' | t }}
+    <textarea
+      rows="6"
+      spellcheck="false"
+      [value]="csv()"
+      (input)="setCsv($any($event.target).value)"
+    ></textarea>
+  </label>
+
+  <button type="button" class="btn" [disabled]="busy() || !csv().trim()" (click)="makePreview()">
+    {{ (busy() ? 'admin.import.working' : 'admin.import.preview') | t }}
+  </button>
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  }
+
+  @if (preview(); as p) {
+    @if (p.errors.length) {
+      <h3 class="error">{{ 'platform.stats.errors' | t }}</h3>
+      <ul class="errors">
+        @for (e of p.errors; track $index) {
+          <li>{{ 'admin.import.line' | t }} {{ e.line }}: {{ e.message }}</li>
+        }
+      </ul>
+    }
+    @if (p.warnings.length) {
+      <h3>{{ 'platform.stats.warnings' | t }}</h3>
+      <ul class="errors">
+        @for (w of p.warnings; track $index) {
+          <li>{{ 'admin.import.line' | t }} {{ w.line }}: {{ w.message }}</li>
+        }
+      </ul>
+    }
+
+    @if (p.lines.length) {
+      <h3>{{ 'platform.stats.players' | t }} ({{ p.lines.length }})</h3>
+      <div class="table" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'players.name' | t }}</th>
+              @for (
+                c of [
+                  'AB',
+                  'H',
+                  '2B',
+                  '3B',
+                  'HR',
+                  'R',
+                  'RBI',
+                  'BB',
+                  'SB',
+                  'SO',
+                  'IP',
+                  'K',
+                  'ER',
+                  'W',
+                  'SV',
+                ];
+                track c
+              ) {
+                <th scope="col">{{ c }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of p.lines; track l.playerId) {
+              <tr>
+                <td>{{ playerNames().get(l.playerId) ?? l.playerId }}</td>
+                <td>{{ l.batting.atBat }}</td>
+                <td>{{ hits(l.batting) }}</td>
+                <td>{{ l.batting.double }}</td>
+                <td>{{ l.batting.triple }}</td>
+                <td>{{ l.batting.homeRun }}</td>
+                <td>{{ l.batting.run }}</td>
+                <td>{{ l.batting.rbi }}</td>
+                <td>{{ l.batting.walk }}</td>
+                <td>{{ l.batting.stolenBase }}</td>
+                <td>{{ l.batting.strikeout }}</td>
+                <td>{{ innings(l.pitching.out) }}</td>
+                <td>{{ l.pitching.strikeout }}</td>
+                <td>{{ l.pitching.earnedRun }}</td>
+                <td>{{ l.pitching.win }}</td>
+                <td>{{ l.pitching.save }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <button type="button" class="btn" disabled>{{ 'platform.stats.apply' | t }}</button>
+    <p class="muted">{{ 'platform.stats.notYet' | t }}</p>
+  }
+</section>

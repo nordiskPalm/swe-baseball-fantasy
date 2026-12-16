@@ -152,6 +152,7 @@ const en = {
   'platform.nav.leagues': 'Leagues',
   'platform.nav.seasons': 'Seasons',
   'platform.nav.scoring': 'Scoring',
+  'platform.nav.stats': 'Stats',
   'platform.nav.actions': 'Actions',
   'platform.loading': 'Loading…',
   'platform.retry': 'Try again',
@@ -186,6 +187,14 @@ const en = {
   'platform.leagues.loadError': 'Could not load the leagues. Try again.',
   'platform.leagues.teamsError': 'Could not load the teams. Try again.',
   'platform.leagues.saveError': 'Could not save. Try again.',
+  'platform.stats.title': 'Import stats',
+  'platform.stats.help':
+    'One CSV file per game, with a header row and one row per player who played: clubShort, name, AB, H, 2B, 3B, HR, R, RBI, BB, SB, SO, IP, K, ER, W, SV. H includes all hits. SO is strikeouts as a batter, K as a pitcher.',
+  'platform.stats.errors': 'Fix these first',
+  'platform.stats.warnings': 'Check these',
+  'platform.stats.players': 'Players',
+  'platform.stats.apply': 'Save stats',
+  'platform.stats.notYet': 'Saving comes with Milestone 6.',
   'platform.actions.title': 'Central actions',
   'platform.actions.help':
     'Repairs for when stored summaries no longer match the data. Safe to run again.',

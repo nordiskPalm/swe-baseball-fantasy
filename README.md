@@ -54,9 +54,9 @@ A separate area only for the super user (platform admin): everything central and
 - [x] Seasons (`seasons/{year}`: opening day) and central settings such as the shared scoring table
 - [x] Leagues overview: every league with its admins and team count; add or remove a league admin, archive a league
 - [x] Central actions in one place, each with a confirm step and a result log (rebuild the player list, sync ownership, repair team counts; recompute comes with scoring in Milestone 6)
-- [ ] Stats import from CSV (per game: preview and validate) for when no stats API is available; the format is documented in `docs/`. Saving comes with the data model in Milestone 6
+- [x] Stats import from CSV (per game: preview and validate) for when no stats API is available; the format is documented in [docs/stats-csv.md](docs/stats-csv.md). Saving comes with the data model in Milestone 6
 - [x] Firestore usage hints (reads and writes the app makes) to stay within the free quota
-- [ ] Done when: the super user runs everything central from one page, and league admins cannot open it
+- [x] Done when: the super user runs everything central from one page, and league admins cannot open it
 
 ### ⬜ Milestone 6: Stats and scoring
 Stat entry, the stats CSV import and "Publish round" live in the platform admin console.

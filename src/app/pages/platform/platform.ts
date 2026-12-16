@@ -25,6 +25,7 @@ export class Platform {
     { path: 'leagues', label: 'platform.nav.leagues' },
     { path: 'seasons', label: 'platform.nav.seasons' },
     { path: 'scoring', label: 'platform.nav.scoring' },
+    { path: 'stats', label: 'platform.nav.stats' },
     { path: 'actions', label: 'platform.nav.actions' },
   ];
 }

@@ -68,6 +68,11 @@ export const routes: Routes = [
           import('./pages/platform/scoring/platform-scoring').then((m) => m.PlatformScoring),
       },
       {
+        path: 'stats',
+        loadComponent: () =>
+          import('./pages/platform/stats/platform-stats').then((m) => m.PlatformStats),
+      },
+      {
         path: 'actions',
         loadComponent: () =>
           import('./pages/platform/actions/platform-actions').then((m) => m.PlatformActions),

@@ -141,4 +141,23 @@ describe('platform console', () => {
     const names = (docs['meta/playerPool']['players'] as { name: string }[]).map((p) => p.name);
     expect(names).toEqual(['Al', 'Bo']);
   });
+
+  it('previews a stats file with its errors, and cannot save it yet', async () => {
+    await setup(true);
+    docs['meta/playerPool'] = {
+      clubs: [],
+      players: [{ id: 'shk-al', name: 'Al', clubId: 'shk', positions: [], active: true }],
+    };
+    await harness.navigateByUrl('/platform/stats');
+    const button = (n: number) => page().querySelectorAll<HTMLButtonElement>('section button')[n]!;
+    const textarea = page().querySelector('textarea')!;
+    textarea.value = 'clubShort,name,AB,H,IP\nSHK,Al,4,2,5.1\nSHK,Nobody,1,0,';
+    textarea.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(button(0).disabled).toBe(false));
+    button(0).click();
+    await vi.waitFor(() => expect(page().querySelector('tbody')).toBeTruthy());
+    expect(page().querySelector('tbody')!.textContent).toContain('5.1');
+    expect(page().textContent).toContain('Line 3: Nobody (SHK) is not in the player list.');
+    expect(button(1).disabled).toBe(true);
+  });
 });

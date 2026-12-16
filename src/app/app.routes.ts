@@ -67,6 +67,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/platform/scoring/platform-scoring').then((m) => m.PlatformScoring),
       },
+      {
+        path: 'actions',
+        loadComponent: () =>
+          import('./pages/platform/actions/platform-actions').then((m) => m.PlatformActions),
+      },
     ],
   },
   // The platform admin's page before Milestone 5.

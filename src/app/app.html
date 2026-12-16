@@ -5,19 +5,28 @@
       'nav.home' | t
     }}</a>
     <a routerLink="/players" routerLinkActive="active">{{ 'nav.players' | t }}</a>
-    @if (auth.isLoggedIn() && leagues.league(); as l) {
+    @if (auth.isLoggedIn()) {
       @let mine = leagues.myLeagues() ?? [];
       @if (mine.length > 1) {
         <select
+          #switcher
           class="league"
-          [attr.aria-label]="'nav.league' | t"
-          (change)="switchLeague($any($event.target).value)"
+          [attr.aria-label]="'nav.myLeagues' | t"
+          (change)="switchLeague(switcher)"
         >
+          <option value="" disabled hidden>{{ 'nav.myLeagues' | t }}</option>
           @for (m of mine; track m.id) {
-            <option [value]="m.id" [selected]="m.id === l.id">{{ m.name }}</option>
+            <option [value]="m.id">{{ m.name }}</option>
           }
         </select>
-      } @else {
+      } @else if (mine.length === 1) {
+        <a class="league" [routerLink]="['/l', mine[0].id, 'team']" [title]="mine[0].name">{{
+          'nav.myLeague' | t
+        }}</a>
+      }
+    }
+    @if (auth.isLoggedIn() && leagues.league(); as l) {
+      @if (visiting()) {
         <span class="league" [title]="'nav.league' | t">{{ l.name }}</span>
       }
       <a [routerLink]="leagues.link('teams')" routerLinkActive="active">{{ 'nav.teams' | t }}</a>
@@ -29,7 +38,7 @@
       }
     }
     @if (auth.isAdmin()) {
-      <a routerLink="/admin" routerLinkActive="active">{{ 'nav.admin' | t }}</a>
+      <a routerLink="/platform" routerLinkActive="active">{{ 'nav.platform' | t }}</a>
     }
   </nav>
   <div class="account">
@@ -47,5 +56,8 @@
 </header>
 
 <main class="content">
+  @if (auth.isLoggedIn() && leagues.league()?.archived) {
+    <p class="notice" role="status">{{ 'league.archived' | t }}</p>
+  }
   <router-outlet />
 </main>

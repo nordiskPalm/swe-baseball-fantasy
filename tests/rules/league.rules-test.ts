@@ -22,8 +22,8 @@ import {
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
-// League-scoped rules (Milestone 4). The legacy single-league paths are tested in
-// firestore.rules-test.ts until they are removed.
+// League-scoped rules (Milestone 4): creating, joining, visibility and admins per league.
+// The detailed roster and transfer rules are in league-rosters.rules-test.ts.
 
 let env: RulesTestEnvironment;
 
@@ -443,5 +443,128 @@ describe("the app's writes", () => {
     await assertSucceeds(migrate());
     await assertSucceeds(migrate());
     await assertSucceeds(getDoc(doc(as('u1'), 'leagues/default')));
+  });
+});
+
+describe('platform admin and archived leagues', () => {
+  const archive = (archived: boolean) =>
+    raw((db) => updateDoc(doc(db, `leagues/${L}`), { archived }));
+  const setSettings = (s: Record<string, unknown>) =>
+    raw((db) => updateDoc(doc(db, `leagues/${L}`), { settings: { ...settings, ...s } }));
+  const team = (db: Firestore) => doc(db, `leagues/${L}/teams/u1`);
+
+  const rename = () => {
+    const db = boss();
+    const batch = writeBatch(db);
+    batch.update(doc(db, `leagues/${L}`), { name: 'Renamed' });
+    batch.update(doc(db, `leagueCodes/${CODE}`), { name: 'Renamed' });
+    return batch.commit();
+  };
+  const newCode = () => {
+    const db = boss();
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'leagueCodes/NEWONE'), { leagueId: L, name: 'Friends' });
+    batch.update(doc(db, `leagues/${L}`), { joinCode: 'NEWONE' });
+    batch.delete(doc(db, `leagueCodes/${CODE}`));
+    return batch.commit();
+  };
+  const reserve = () => {
+    const db = as('u1');
+    const batch = writeBatch(db);
+    batch.set(doc(db, `leagues/${L}/ownership/g`), { uid: 'u1', reserved: true });
+    batch.update(team(db), { reservation: 'g' });
+    batch.update(doc(db, `leagues/${L}/meta/reservations`), { turn: 1 });
+    return batch.commit();
+  };
+  const swap = () => {
+    const db = as('u1');
+    const batch = writeBatch(db);
+    batch.set(doc(db, `leagues/${L}/ownership/g`), { uid: 'u1', reserved: false });
+    batch.delete(doc(db, `leagues/${L}/ownership/f`));
+    batch.update(team(db), {
+      rosterV2: roster('PPBBBB', ['a', 'b', 'c', 'd', 'e', 'g']),
+      transfersUsed: 1,
+    });
+    return batch.commit();
+  };
+
+  beforeEach(async () => {
+    await join(as('u1'), 'u1', 0);
+    await raw(async (db) => {
+      await updateDoc(team(db), { rosterV1: roster('PPBBBB') });
+      await setDoc(doc(db, `leagues/${L}/meta/reservations`), { order: ['u1'], turn: 0 });
+      for (const id of ids) {
+        await setDoc(doc(db, `leagues/${L}/ownership/${id}`), { uid: 'u1', reserved: false });
+      }
+    });
+  });
+
+  it('only the platform admin archives a league and changes its admins', async () => {
+    const admin2 = { adminUids: arrayUnion('u1') };
+    await assertFails(updateDoc(doc(boss(), `leagues/${L}`), { archived: true }));
+    await assertFails(updateDoc(doc(boss(), `leagues/${L}`), admin2));
+    await assertSucceeds(updateDoc(doc(platform(), `leagues/${L}`), { archived: true }));
+    await assertFails(updateDoc(doc(boss(), `leagues/${L}`), { archived: false }));
+    await assertSucceeds(updateDoc(doc(platform(), `leagues/${L}`), { archived: false }));
+
+    const db = platform();
+    const batch = writeBatch(db);
+    batch.update(doc(db, `leagues/${L}`), admin2);
+    batch.set(doc(db, 'users/u1'), { leagueIds: arrayUnion(L) }, { merge: true });
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(updateDoc(doc(as('u1'), `leagues/${L}/teams/u1`), { slogan: 'Boss' }));
+  });
+
+  it('a new league cannot start out archived', async () => {
+    await assertFails(createLeague(as('u9'), 'u9', 'new', 'NEWCODE', { archived: true }));
+  });
+
+  it('members and league admins still read an archived league', async () => {
+    await archive(true);
+    for (const db of [as('u1'), boss()]) {
+      await assertSucceeds(getDoc(doc(db, `leagues/${L}`)));
+      await assertSucceeds(getDocs(collection(db, `leagues/${L}/teams`)));
+      await assertSucceeds(getDocs(collection(db, `leagues/${L}/ownership`)));
+    }
+    await assertFails(getDoc(doc(as('stranger'), `leagues/${L}`)));
+  });
+
+  // Each write must fail while archived and work again after restoring, so a write that is
+  // broken for another reason can't pass as "blocked".
+  const writes: [string, Record<string, unknown>, () => Promise<unknown>][] = [
+    ['joining', {}, () => join(as('u2'), 'u2', 1, newTeam('u2', 'FAL'))],
+    ['team details', {}, () => updateDoc(team(as('u1')), { slogan: 'Hi' })],
+    ['roles', {}, () => updateDoc(team(as('u1')), { rosterV1: roster('BBPPBB') })],
+    ['the draft', {}, () => updateDoc(team(boss()), { rosterV1: roster('------') })],
+    ['league settings', {}, () => updateDoc(doc(boss(), `leagues/${L}`), { settings })],
+    ['renaming', {}, rename],
+    ['a new join code', {}, newCode],
+    ['ownership', {}, () => deleteDoc(doc(boss(), `leagues/${L}/ownership/a`))],
+    [
+      'the turn order',
+      {},
+      () => setDoc(doc(boss(), `leagues/${L}/meta/reservations`), { order: ['u1'], turn: 0 }),
+    ],
+    ['removing a reservation', {}, () => updateDoc(team(boss()), { reservation: null })],
+    ['reserving', { transferPhase: 'reservations' }, reserve],
+    ['swapping', { transferPhase: 'open' }, swap],
+  ];
+  for (const [name, leagueSettings, write] of writes) {
+    it(`blocks ${name} while archived`, async () => {
+      await setSettings(leagueSettings);
+      await archive(true);
+      await assertFails(write());
+      await archive(false);
+      await assertSucceeds(write());
+    });
+  }
+
+  it('an admin cannot fill in missing roles in an archived league', async () => {
+    await raw((db) => updateDoc(team(db), { rosterV1: roster('------') }));
+    await setSettings({ rosterLock: 'locked' });
+    await archive(true);
+    await assertFails(updateDoc(team(boss()), { rosterV1: roster('PPBBBB') }));
+    await archive(false);
+    await assertSucceeds(updateDoc(team(boss()), { rosterV1: roster('PPBBBB') }));
   });
 });

@@ -5,18 +5,15 @@ import { Reservations } from '../models/season';
 import { FirestoreLoader } from './firebase';
 import { FantasyTeamService, TeamSaveError } from './fantasy-team.service';
 import { LeagueService } from './league.service';
+import { syncLeagueOwnership } from './ownership-sync';
 import {
   Ownership,
   TeamWithId,
   countTransfers,
   currentRoster,
-  ownershipSync,
   reservationOrder,
   transferSteps,
 } from './roster';
-
-/** Firestore allows at most 500 writes per batch. */
-const BATCH_LIMIT = 450;
 
 /**
  * The transfer window of the open league: a pre-window where teams reserve 1 free agent
@@ -185,29 +182,17 @@ export class TransferService {
 
   /** Admin: make `ownership/` match every current roster (a few reads and writes). */
   private async syncOwnership(teams: TeamWithId[]): Promise<void> {
-    const existing = await this.loadOwnership();
-    const { set, remove } = ownershipSync(teams, existing);
-    const { db, sdk } = await this.firestore.load();
-    const writes = [
-      ...set.map(
-        ([id, o]) =>
-          (b: ReturnType<typeof sdk.writeBatch>) =>
-            b.set(sdk.doc(db, 'leagues', this.leagueId(), 'ownership', id), o),
-      ),
-      ...remove.map(
-        (id) => (b: ReturnType<typeof sdk.writeBatch>) =>
-          b.delete(sdk.doc(db, 'leagues', this.leagueId(), 'ownership', id)),
-      ),
-    ];
-    for (let i = 0; i < writes.length; i += BATCH_LIMIT) {
-      const batch = sdk.writeBatch(db);
-      writes.slice(i, i + BATCH_LIMIT).forEach((write) => write(batch));
-      await this.commit(batch, 'admin.transfers.error.failed');
+    try {
+      const { ownership } = await syncLeagueOwnership(
+        await this.firestore.load(),
+        this.leagueId(),
+        teams,
+      );
+      this.ownership.set(ownership);
+    } catch (err) {
+      console.error('Syncing ownership failed', err);
+      throw new TeamSaveError('admin.transfers.error.failed');
     }
-    const synced = new Map(existing);
-    for (const [id, o] of set) synced.set(id, o);
-    for (const id of remove) synced.delete(id);
-    this.ownership.set(synced);
   }
 
   /** The open league's id; the league routes guarantee one. */

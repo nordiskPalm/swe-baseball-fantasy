@@ -1,5 +1,6 @@
 import { Club } from '../models/club';
 import { Player } from '../models/player';
+import { csvLines, detectDelimiter, splitCsvLine } from './csv';
 import { slugify } from './slug';
 
 /**
@@ -38,7 +39,7 @@ export interface ImportDiff {
 }
 
 export function parsePlayerCsv(text: string): ParsedImport {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+  const lines = csvLines(text);
   const errors: ImportRowError[] = [];
   const headerIndex = lines.findIndex((l) => l.trim() !== '');
   if (headerIndex < 0) {
@@ -182,38 +183,4 @@ function samePlayer(a: Player, b: Player): boolean {
     a.active === b.active &&
     a.positions.join('/') === b.positions.join('/')
   );
-}
-
-function detectDelimiter(headerLine: string): string {
-  // Swedish Excel exports CSV with semicolons.
-  return (headerLine.match(/;/g)?.length ?? 0) > (headerLine.match(/,/g)?.length ?? 0) ? ';' : ',';
-}
-
-/** Splits one CSV line, honouring double-quoted cells with "" escapes. */
-export function splitCsvLine(line: string, delimiter = ','): string[] {
-  const cells: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') {
-        cell += '"';
-        i++;
-      } else if (ch === '"') {
-        quoted = false;
-      } else {
-        cell += ch;
-      }
-    } else if (ch === '"') {
-      quoted = true;
-    } else if (ch === delimiter) {
-      cells.push(cell);
-      cell = '';
-    } else {
-      cell += ch;
-    }
-  }
-  cells.push(cell);
-  return cells;
 }

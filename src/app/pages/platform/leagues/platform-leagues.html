@@ -1,0 +1,107 @@
+<section class="card">
+  <h2>{{ 'platform.leagues.title' | t }}</h2>
+  <p class="muted">{{ 'platform.leagues.help' | t }}</p>
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  }
+
+  @if (leagues(); as list) {
+    <div>
+      @for (l of list; track l.id) {
+        <details (toggle)="toggled($event, l)">
+          <summary>
+            <strong>{{ l.name }}</strong>
+            <span class="muted">
+              {{ 'platform.leagues.season' | t }} {{ l.season }} · {{ l.teamCount }}/{{
+                l.settings.maxTeams
+              }}
+              {{ 'platform.leagues.teams' | t }}
+            </span>
+            @if (l.archived) {
+              <span class="tag">{{ 'platform.leagues.archived' | t }}</span>
+            }
+          </summary>
+
+          <div class="body">
+            <a class="link" [routerLink]="['/l', l.id, 'teams']">{{
+              'platform.leagues.open' | t
+            }}</a>
+
+            <h3>{{ 'platform.leagues.admins' | t }}</h3>
+            <ul class="admins">
+              @for (uid of l.adminUids; track uid) {
+                <li>
+                  @if (teamOf(l, uid); as team) {
+                    <strong>{{ team.name }}</strong>
+                  } @else if (teams()[l.id]) {
+                    <span class="muted">{{ 'platform.leagues.noTeam' | t }}</span>
+                  }
+                  <code>{{ uid }}</code>
+                  @if (uid === l.ownerUid) {
+                    <span class="muted">({{ 'platform.leagues.creator' | t }})</span>
+                  }
+                  @if (l.adminUids.length > 1) {
+                    <button type="button" class="link" [disabled]="busy()" (click)="remove(l, uid)">
+                      {{ 'platform.leagues.remove' | t }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+            @if (l.adminUids.length === 1) {
+              <p class="muted">{{ 'platform.leagues.lastAdmin' | t }}</p>
+            }
+
+            @if (candidates(l); as options) {
+              @if (options.length) {
+                <form class="row" (submit)="add($event, l, team)">
+                  <label>
+                    {{ 'platform.leagues.addFromTeams' | t }}
+                    <select #team [disabled]="busy()">
+                      <option value="">{{ 'platform.leagues.chooseTeam' | t }}</option>
+                      @for (o of options; track o.id) {
+                        <option [value]="o.id">{{ o.name }} ({{ o.shortName }})</option>
+                      }
+                    </select>
+                  </label>
+                  <button type="submit" class="btn btn-secondary" [disabled]="busy()">
+                    {{ 'platform.leagues.add' | t }}
+                  </button>
+                </form>
+              }
+            }
+
+            <form class="row" (submit)="add($event, l, uidInput)">
+              <label>
+                {{ 'platform.leagues.addByUid' | t }}
+                <span class="muted">{{ 'platform.leagues.uidHelp' | t }}</span>
+                <input #uidInput type="text" autocomplete="off" required [disabled]="busy()" />
+              </label>
+              <button type="submit" class="btn btn-secondary" [disabled]="busy()">
+                {{ 'platform.leagues.add' | t }}
+              </button>
+            </form>
+
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="busy()"
+              (click)="setArchived(l, !l.archived)"
+            >
+              {{ (l.archived ? 'platform.leagues.restore' : 'platform.leagues.archive') | t }}
+            </button>
+          </div>
+        </details>
+      } @empty {
+        <p>{{ 'platform.leagues.empty' | t }}</p>
+      }
+    </div>
+  } @else if (busy()) {
+    <p>{{ 'platform.loading' | t }}</p>
+  } @else {
+    <button type="button" class="btn btn-secondary" (click)="load()">
+      {{ 'platform.retry' | t }}
+    </button>
+  }
+</section>

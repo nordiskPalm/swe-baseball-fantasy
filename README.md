@@ -45,23 +45,23 @@ Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring
 - [x] Platform admins (`admins/{uid}`, shared data) and per-league admins (`adminUids`), with guards and security rules plus emulator tests
 - [x] League id in the routes (`#/l/:leagueId/...`), a `LeagueService`, and a league switcher; `users/{uid}.leagueIds` for "my leagues"
 - [x] Anyone signed in can create a league and invite others with a join code
-- [x] Done when: two leagues run side by side with their own admins, teams and settings (removing the pre-league data follows once the live migration is checked)
+- [x] Done when: two leagues run side by side with their own admins, teams and settings
 
-### ⬜ Milestone 5: Platform admin console
+### ✅ Milestone 5: Platform admin console (v0.5.0)
 A separate area only for the super user (platform admin): everything central and shared by all leagues. League admins keep their league's admin page.
-- [ ] `#/platform`, guarded by the platform admin (`admins/{uid}`), with security rules plus emulator tests
-- [ ] Player pool import moves here from today's `/admin`
-- [ ] Seasons (`seasons/{year}`: opening day, rounds) and central settings such as the shared scoring table
-- [ ] Leagues overview: every league with its admins and team count; add or remove a league admin, archive a league
-- [ ] Central actions in one place, each with a confirm step and a result log (recompute, sync ownership, migration tools)
-- [ ] Stats import from CSV (per game: preview, validate, then apply) for when no stats API is available; the format is documented in `docs/` and the import writes the data model from Milestone 6
-- [ ] Firestore usage hints (reads and writes the app makes) to stay within the free quota
-- [ ] Done when: the super user runs everything central from one page, and league admins cannot open it
+- [x] `#/platform`, guarded by the platform admin (`admins/{uid}`), with security rules plus emulator tests
+- [x] Player pool import moves here from `/admin`
+- [x] Seasons (`seasons/{year}`: opening day) and central settings such as the shared scoring table
+- [x] Leagues overview: every league with its admins and team count; add or remove a league admin, archive a league
+- [x] Central actions in one place, each with a confirm step and a result log (rebuild the player list, sync ownership, repair team counts; recompute comes with scoring in Milestone 6)
+- [x] Stats import from CSV (per game: preview and validate) for when no stats API is available; the format is documented in [docs/stats-csv.md](docs/stats-csv.md). Saving comes with the data model in Milestone 6
+- [x] Firestore usage hints (reads and writes the app makes) to stay within the free quota
+- [x] Done when: the super user runs everything central from one page, and league admins cannot open it
 
 ### ⬜ Milestone 6: Stats and scoring
 Stat entry, the stats CSV import and "Publish round" live in the platform admin console.
 - [ ] Platform admin creates rounds and games, and enters per-game player stat lines; points are calculated on save
-- [ ] Stats CSV import (from Milestone 5) writes `playerGameStats`
+- [ ] Stats CSV import (preview from Milestone 5) gets its apply step and writes `playerGameStats`
 - [ ] "Publish round" recomputes `playerRoundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
 - [ ] Done when: entering or importing one game's stats updates the standings in every league
 
@@ -107,8 +107,8 @@ Trades between teams, waivers, automated stats import, head-to-head matchups, no
 1. Firebase console → Authentication → Sign-in method: enable **Google** and **Email/Password**.
 2. Authentication → Settings → Authorized domains: add `nordiskpalm.github.io` (`localhost` is there by default).
 3. Deploy the Firestore security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
-4. Optional: create `config/season` with a Timestamp field `openingDay`. Team details lock from that moment (unset = always editable). Rosters and roles lock then too, unless the admin page's Season settings say otherwise (`rosterLock`).
-5. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
+4. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
+5. Optional: add a season and its opening day on `#/platform/seasons`. Team details in that season's leagues lock from that moment (unset = always editable). Rosters and roles lock then too, unless a league's Season settings say otherwise (`rosterLock`). New leagues play the latest season listed here.
 
 ## Testing security rules
 
@@ -177,6 +177,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v0.5.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.5.0) | Milestone 5: Platform admin console |
 | [v0.4.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.4.0) | Milestone 4: Multi-league foundation |
 | [v0.3.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.3.0) | Milestone 3: Fantasy teams and rosters |
 | [v0.2.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.2.0) | Milestone 2: Player pool |

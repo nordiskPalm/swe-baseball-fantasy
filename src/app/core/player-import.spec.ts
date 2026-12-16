@@ -1,17 +1,10 @@
 import { Player } from '../models/player';
-import { diffImport, mergeImport, parsePlayerCsv, splitCsvLine } from './player-import';
+import { diffImport, mergeImport, parsePlayerCsv } from './player-import';
 
 const csv = `club,clubShort,name,jersey,positions
 Exempelby Eagles,EXE,Anna Andersson,12,P/SS
 Exempelby Eagles,EXE,Björn Berg,,c
 Fiktiva Falcons,FIK,Greta Grön,15,SS`;
-
-describe('splitCsvLine', () => {
-  it('handles quotes, escaped quotes and delimiters inside quotes', () => {
-    expect(splitCsvLine('a,"b, c","say ""hi""",')).toEqual(['a', 'b, c', 'say "hi"', '']);
-    expect(splitCsvLine('a;b', ';')).toEqual(['a', 'b']);
-  });
-});
 
 describe('parsePlayerCsv', () => {
   it('parses clubs and players with stable ids', () => {

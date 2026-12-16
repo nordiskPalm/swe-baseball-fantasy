@@ -1,4 +1,10 @@
-import { normalizeJoinCode, normalizeLeagueName, randomJoinCode, validMaxTeams } from './league';
+import {
+  normalizeJoinCode,
+  normalizeLeagueName,
+  normalizeUid,
+  randomJoinCode,
+  validMaxTeams,
+} from './league';
 
 describe('league helpers', () => {
   it('makes 6-character codes without look-alike characters', () => {
@@ -27,5 +33,12 @@ describe('league helpers', () => {
     expect(validMaxTeams(4, 5)).toBe(false);
     expect(validMaxTeams(5, 5)).toBe(true);
     expect(validMaxTeams(6.5, 0)).toBe(false);
+  });
+});
+
+describe('normalizeUid', () => {
+  it('trims, and rejects text that cannot be an ID', () => {
+    expect(normalizeUid(' abC123 ')).toBe('abC123');
+    for (const bad of ['', '  ', 'a b', 'a/b', 'x'.repeat(129)]) expect(normalizeUid(bad)).toBe('');
   });
 });

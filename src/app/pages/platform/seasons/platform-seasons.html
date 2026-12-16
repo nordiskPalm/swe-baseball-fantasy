@@ -1,0 +1,52 @@
+<section class="card">
+  <h2>{{ 'platform.seasons.title' | t }}</h2>
+  <p class="muted">{{ 'platform.seasons.help' | t }}</p>
+
+  @if (seasons(); as list) {
+    @for (s of list; track s.year) {
+      <form class="row" (submit)="save($event, s)" novalidate>
+        <label>
+          {{ s.year }}: {{ 'platform.seasons.openingDay' | t }}
+          <input
+            type="datetime-local"
+            [value]="s.text"
+            [disabled]="busy()"
+            (input)="setText(s.year, value($event))"
+          />
+        </label>
+        <button type="submit" class="btn btn-secondary" [disabled]="busy() || !changed(s)">
+          {{ 'platform.save' | t }}
+        </button>
+      </form>
+    } @empty {
+      <p>{{ 'platform.seasons.empty' | t }}</p>
+    }
+
+    <form class="row" (submit)="add($event)" novalidate>
+      <label>
+        {{ 'platform.seasons.newYear' | t }}
+        <input
+          type="text"
+          inputmode="numeric"
+          maxlength="4"
+          [value]="newYear()"
+          [disabled]="busy()"
+          (input)="newYear.set(value($event))"
+        />
+      </label>
+      <button type="submit" class="btn btn-secondary" [disabled]="busy() || yearToAdd() === null">
+        {{ 'platform.seasons.add' | t }}
+      </button>
+    </form>
+  } @else if (busy()) {
+    <p>{{ 'platform.loading' | t }}</p>
+  } @else {
+    <button type="button" class="btn btn-secondary" (click)="load()">
+      {{ 'platform.retry' | t }}
+    </button>
+  }
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  }
+</section>

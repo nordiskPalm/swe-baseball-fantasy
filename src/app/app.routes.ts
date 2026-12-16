@@ -42,10 +42,45 @@ export const routes: Routes = [
     ],
   },
   {
-    path: 'admin',
+    path: 'platform',
     canActivate: [authGuard, adminGuard],
-    loadComponent: () => import('./pages/admin/admin').then((m) => m.Admin),
+    loadComponent: () => import('./pages/platform/platform').then((m) => m.Platform),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'players' },
+      {
+        path: 'players',
+        loadComponent: () =>
+          import('./pages/platform/players/platform-players').then((m) => m.PlatformPlayers),
+      },
+      {
+        path: 'leagues',
+        loadComponent: () =>
+          import('./pages/platform/leagues/platform-leagues').then((m) => m.PlatformLeagues),
+      },
+      {
+        path: 'seasons',
+        loadComponent: () =>
+          import('./pages/platform/seasons/platform-seasons').then((m) => m.PlatformSeasons),
+      },
+      {
+        path: 'scoring',
+        loadComponent: () =>
+          import('./pages/platform/scoring/platform-scoring').then((m) => m.PlatformScoring),
+      },
+      {
+        path: 'stats',
+        loadComponent: () =>
+          import('./pages/platform/stats/platform-stats').then((m) => m.PlatformStats),
+      },
+      {
+        path: 'actions',
+        loadComponent: () =>
+          import('./pages/platform/actions/platform-actions').then((m) => m.PlatformActions),
+      },
+    ],
   },
+  // The platform admin's page before Milestone 5.
+  { path: 'admin', redirectTo: 'platform' },
   // Links from before leagues (Milestone 4): pick a league on the start page.
   { path: '**', redirectTo: '' },
 ];

@@ -11,7 +11,7 @@ import { LeagueSettingsCard } from './settings/league-settings';
   selector: 'app-league-admin',
   imports: [TranslatePipe, Draft, Season, Transfers, LeagueSettingsCard],
   templateUrl: './league-admin.html',
-  styleUrl: '../admin/admin.scss',
+  styleUrl: '../../shared/admin-card.scss',
 })
 export class LeagueAdmin {
   protected readonly leagues = inject(LeagueService);

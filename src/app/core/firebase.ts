@@ -3,6 +3,7 @@ import { FirebaseApp, initializeApp } from 'firebase/app';
 import { Auth, getAuth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 import { environment } from '../../environments/environment';
+import { Usage, countUsage } from './usage';
 
 export const FIREBASE_APP = new InjectionToken<FirebaseApp>('FIREBASE_APP', {
   providedIn: 'root',
@@ -21,12 +22,13 @@ export const FIREBASE_AUTH = new InjectionToken<Auth>('FIREBASE_AUTH', {
 @Injectable({ providedIn: 'root' })
 export class FirestoreLoader {
   private readonly app = inject(FIREBASE_APP);
+  private readonly usage = inject(Usage);
   private loading?: Promise<{ db: Firestore; sdk: typeof import('firebase/firestore') }>;
 
   load() {
     return (this.loading ??= import('firebase/firestore').then((sdk) => ({
       db: sdk.getFirestore(this.app),
-      sdk,
+      sdk: countUsage(sdk, this.usage),
     })));
   }
 }

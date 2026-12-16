@@ -77,10 +77,19 @@ export class PlayerPoolService {
       await batch.commit();
     }
 
-    const pool: PlayerPool = {
-      updatedAt: Date.now(),
-      ...mergeImport(existing.clubs, existing.players, parsed),
-    };
+    return this.writePool(mergeImport(existing.clubs, existing.players, parsed));
+  }
+
+  /** Admin only: rewrites `meta/playerPool` from the `clubs` and `players` collections. */
+  async rebuild(): Promise<PlayerPool> {
+    const { clubs, players } = await this.readCollections();
+    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'sv');
+    return this.writePool({ clubs: clubs.sort(byName), players: players.sort(byName) });
+  }
+
+  private async writePool(data: Pick<PlayerPool, 'clubs' | 'players'>): Promise<PlayerPool> {
+    const { db, sdk } = await this.firestore.load();
+    const pool: PlayerPool = { updatedAt: Date.now(), ...data };
     await sdk.setDoc(sdk.doc(db, 'meta', 'playerPool'), pool);
     this.pool.set(pool);
     this.loading = Promise.resolve(pool);

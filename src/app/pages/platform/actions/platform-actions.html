@@ -1,0 +1,97 @@
+<section class="card">
+  <h2>{{ 'platform.actions.title' | t }}</h2>
+  <p class="muted">{{ 'platform.actions.help' | t }}</p>
+
+  @for (a of sharedActions; track a.title) {
+    <div class="action">
+      <div>
+        <h3>{{ a.title | t }}</h3>
+        <p class="muted">{{ a.help | t }}</p>
+      </div>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="busy()"
+        [attr.aria-label]="('platform.actions.run' | t) + ': ' + (a.title | t)"
+        (click)="run(a)"
+      >
+        {{ 'platform.actions.run' | t }}
+      </button>
+    </div>
+  }
+
+  @if (loadError()) {
+    <p class="error" role="alert">{{ 'platform.leagues.loadError' | t }}</p>
+    <button type="button" class="btn btn-secondary" (click)="load()">
+      {{ 'platform.retry' | t }}
+    </button>
+  } @else {
+    <label>
+      {{ 'platform.actions.league' | t }}
+      <select [disabled]="busy() || !leagues()" (change)="leagueId.set($any($event.target).value)">
+        <option value="">{{ 'platform.actions.chooseLeague' | t }}</option>
+        @for (l of leagues() ?? []; track l.id) {
+          <option [value]="l.id">{{ l.name }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  @for (a of leagueActions; track a.title) {
+    <div class="action">
+      <div>
+        <h3>{{ a.title | t }}</h3>
+        <p class="muted">{{ a.help | t }}</p>
+      </div>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="busy() || !leagueId()"
+        [attr.aria-label]="('platform.actions.run' | t) + ': ' + (a.title | t)"
+        (click)="run(a, leagueId())"
+      >
+        {{ 'platform.actions.run' | t }}
+      </button>
+    </div>
+  }
+</section>
+
+<section class="card">
+  <h2>{{ 'platform.actions.log' | t }}</h2>
+  <p class="muted">{{ 'platform.actions.logHelp' | t }}</p>
+  <ul class="log" aria-live="polite">
+    @for (e of log(); track $index) {
+      <li [class.error]="e.error">
+        {{ e.at | date: 'HH:mm:ss' }}
+        <strong>{{ e.action | t }}</strong>
+        @if (e.target) {
+          ({{ e.target }})
+        }
+        @if (e.note) {
+          · {{ e.note | t }}
+        }
+        @for (c of e.counts; track c.label) {
+          · {{ c.value }} {{ c.label | t }}
+        }
+      </li>
+    } @empty {
+      <li>{{ 'platform.actions.logEmpty' | t }}</li>
+    }
+  </ul>
+</section>
+
+<section class="card">
+  <h2>{{ 'platform.usage.title' | t }}</h2>
+  <p class="muted">{{ 'platform.usage.help' | t }}</p>
+  <dl>
+    @for (k of usageKinds; track k.key) {
+      <dt>{{ k.label | t }}</dt>
+      <dd>
+        {{ usage()[k.key] | number }} {{ 'platform.usage.of' | t }} {{ quota[k.key] | number }}
+      </dd>
+    }
+  </dl>
+  <a class="link" [href]="consoleUrl" target="_blank" rel="noopener">{{
+    'platform.usage.console' | t
+  }}</a>
+</section>

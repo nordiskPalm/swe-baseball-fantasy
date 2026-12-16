@@ -85,7 +85,7 @@ Feasible on the Spark plan, with no backend.
 The Spark quota is shared by **all** leagues: 50k reads, 20k writes and 20k deletes per day.
 - League pages must read summary docs (`meta/standings`, `meta/playerPool`), not one doc per team or player.
 - Publishing a round runs in the platform admin's browser: global player points once, then `roundScores` for every team in every league, plus one `meta/standings` per league. About (teams + leagues) writes per round, in batches of 500.
-- That leaves room for roughly a few hundred active teams and a few thousand page views a day. Watch usage in the Firebase console. If growth needs more, the next step is a summary doc per round for all leagues, or the Blaze plan (a decision for later, not now).
+- That leaves room for roughly a few hundred active teams and a few thousand page views a day. Watch usage in the Firebase console; `#/platform/actions` shows what the admin's own browser has used. If growth needs more, the next step is a summary doc per round for all leagues, or the Blaze plan (a decision for later, not now).
 
 ## Migration (done)
 In v0.4.0 the platform admin copied the single-league data (`fantasyTeams`, `teamCodes`, `ownership`, `config/season`, `config/reservations`) into `leagues/default` from the browser, with a one-off "Move to leagues" action. After it was verified, the app code for it and the rules for the old paths were removed, so those paths are now denied. Any old docs left in Firestore are unused and can be deleted in the Firebase console.

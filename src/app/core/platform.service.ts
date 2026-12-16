@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { fromDoc } from './fantasy-team.service';
 import { FirestoreLoader } from './firebase';
 import { LeagueService, toLeague } from './league.service';
+import { syncLeagueOwnership } from './ownership-sync';
 import { TeamWithId } from './roster';
 
 /** Data shared by all leagues that only the platform admin writes (the `#/platform` pages). */
@@ -119,5 +120,32 @@ export class PlatformService {
     const { db, sdk } = await this.firestore.load();
     await sdk.updateDoc(sdk.doc(db, 'leagues', league.id), { archived });
     this.leagues.close();
+  }
+
+  /**
+   * Makes a league's `ownership/` match its rosters. Null if the league's transfer window
+   * is open: owners may be swapping players right now.
+   */
+  async syncOwnership(leagueId: string): Promise<{ set: number; removed: number } | null> {
+    const firestore = await this.firestore.load();
+    const { db, sdk } = firestore;
+    const snap = await sdk.getDoc(sdk.doc(db, 'leagues', leagueId));
+    const league = toLeague(leagueId, snap.data() ?? {});
+    if (league.settings.transferPhase === 'open' && !league.archived) return null;
+    return syncLeagueOwnership(firestore, leagueId, await this.loadTeams(leagueId));
+  }
+
+  /** Sets a league's `teamCount` to its actual number of teams. */
+  async repairTeamCount(leagueId: string): Promise<{ before: number; after: number }> {
+    const { db, sdk } = await this.firestore.load();
+    const ref = sdk.doc(db, 'leagues', leagueId);
+    const before = Number((await sdk.getDoc(ref)).get('teamCount') ?? 0);
+    const after = (await this.loadTeams(leagueId)).length;
+    if (after !== before) {
+      // A change instead of a fixed number, so a team that joins meanwhile still counts.
+      await sdk.updateDoc(ref, { teamCount: sdk.increment(after - before) });
+      this.leagues.close();
+    }
+    return { before, after };
   }
 }

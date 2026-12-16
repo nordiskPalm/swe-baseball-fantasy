@@ -123,4 +123,22 @@ describe('platform console', () => {
       gamesCapPerRound: null,
     });
   });
+
+  it('runs an action after confirming, and logs the result', async () => {
+    await setup(true);
+    docs['clubs/shk'] = { name: 'Hawks', shortName: 'SHK' };
+    docs['players/shk-b'] = { name: 'Bo', clubId: 'shk', active: true };
+    docs['players/shk-a'] = { name: 'Al', clubId: 'shk', active: false };
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await harness.navigateByUrl('/platform/actions');
+    const run = () => page().querySelector<HTMLButtonElement>('.action button')!.click();
+    run();
+    expect(docs['meta/playerPool']).toBeUndefined();
+
+    confirm.mockReturnValue(true);
+    run();
+    await vi.waitFor(() => expect(page().textContent).toMatch(/1 clubs\s+· 2 players/));
+    const names = (docs['meta/playerPool']['players'] as { name: string }[]).map((p) => p.name);
+    expect(names).toEqual(['Al', 'Bo']);
+  });
 });

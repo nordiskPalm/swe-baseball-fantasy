@@ -273,6 +273,8 @@ const en = {
 
   'nav.players': 'Players',
   'nav.league': 'League',
+  'nav.myLeague': 'My league',
+  'nav.myLeagues': 'My leagues',
   'nav.leagueAdmin': 'League admin',
   'league.archived': 'This league is archived. You can look around, but nothing can be changed.',
 

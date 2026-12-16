@@ -47,7 +47,7 @@ Target design: [docs/multi-league.md](docs/multi-league.md). Done before scoring
 - [x] Anyone signed in can create a league and invite others with a join code
 - [x] Done when: two leagues run side by side with their own admins, teams and settings
 
-### 🚧 Milestone 5: Platform admin console
+### ✅ Milestone 5: Platform admin console (v0.5.0)
 A separate area only for the super user (platform admin): everything central and shared by all leagues. League admins keep their league's admin page.
 - [x] `#/platform`, guarded by the platform admin (`admins/{uid}`), with security rules plus emulator tests
 - [x] Player pool import moves here from `/admin`
@@ -177,6 +177,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v0.5.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.5.0) | Milestone 5: Platform admin console |
 | [v0.4.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.4.0) | Milestone 4: Multi-league foundation |
 | [v0.3.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.3.0) | Milestone 3: Fantasy teams and rosters |
 | [v0.2.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.2.0) | Milestone 2: Player pool |

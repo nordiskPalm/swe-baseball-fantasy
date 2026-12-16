@@ -31,7 +31,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 | `admins/{uid}`, `adminGuard`, `isAdmin()` in rules | One admin for everything | `admins/{uid}` = platform admins for shared data, plus `leagues/{id}.adminUids` per league |
 | `config/season` | Mixes a real-world fact (`openingDay`) with league settings (`rosterLock`, `transferPhase`, `transferRound`, roster size) | `seasons/{year}` for facts, `leagues/{id}.settings` for settings |
 | `FantasyTeamService` hard-codes paths and caches `myTeam` / `allTeams` | Global state, one league only | Services take a `leagueId`; caches are keyed by league |
-| Routes `#/team`, `#/teams`, `#/admin` | No league in the URL | `#/l/:leagueId/team`, `#/l/:leagueId/teams`, `#/l/:leagueId/admin`; shared pages (`#/players`) stay global |
+| Routes `#/team`, `#/teams`, `#/admin` | No league in the URL | `#/l/:leagueId/team`, `#/l/:leagueId/teams`, `#/l/:leagueId/admin`; shared pages (`#/players`) stay global. The shared `#/admin` became `#/platform` in Milestone 5 |
 | `ownership/{playerId}` (enforced by the rules since the owner-run transfer window) | Global, one league only | `leagues/{id}/ownership/{playerId}`, same rules |
 
 ## Target data model

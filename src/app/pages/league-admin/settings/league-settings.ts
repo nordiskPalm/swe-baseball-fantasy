@@ -8,7 +8,7 @@ import { StringKey, TranslatePipe } from '../../../i18n/strings';
   selector: 'app-league-settings',
   imports: [TranslatePipe],
   templateUrl: './league-settings.html',
-  styleUrl: '../../admin/admin.scss',
+  styleUrl: '../../../shared/admin-card.scss',
 })
 export class LeagueSettingsCard {
   protected readonly leagues = inject(LeagueService);

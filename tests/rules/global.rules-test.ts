@@ -89,11 +89,39 @@ describe('admins', () => {
   });
 });
 
+const scoring = {
+  batting: {
+    single: 1,
+    double: 2,
+    triple: 3,
+    homeRun: 4,
+    run: 1,
+    rbi: 1,
+    walk: 1,
+    stolenBase: 1,
+    strikeout: -0.5,
+  },
+  pitching: { out: 0.5, strikeout: 1, earnedRun: -1, win: 3, save: 2 },
+  gamesCapPerRound: null,
+};
+
 describe('shared config', () => {
   it('scoring is public and written by the platform admin only', async () => {
     await assertSucceeds(getDoc(doc(anon(), 'config/scoring')));
-    await assertSucceeds(setDoc(doc(admin(), 'config/scoring'), { hit: 1 }));
-    await assertFails(setDoc(doc(user(), 'config/scoring'), { hit: 9 }));
+    await assertSucceeds(setDoc(doc(admin(), 'config/scoring'), scoring));
+    await assertFails(setDoc(doc(user(), 'config/scoring'), scoring));
+  });
+
+  it('rejects malformed scoring, even from the platform admin', async () => {
+    const save = (data: object) => setDoc(doc(admin(), 'config/scoring'), data);
+    const { win: _win, ...noWin } = scoring.pitching;
+    await assertSucceeds(save({ ...scoring, gamesCapPerRound: 2 }));
+    await assertFails(save({ ...scoring, gamesCapPerRound: 0 }));
+    await assertFails(save({ ...scoring, extra: 1 }));
+    await assertFails(save({ ...scoring, pitching: noWin }));
+    await assertFails(save({ ...scoring, batting: { ...scoring.batting, run: '1' } }));
+    await assertFails(save({ ...scoring, batting: { ...scoring.batting, hit: 1 } }));
+    await assertFails(deleteDoc(doc(admin(), 'config/scoring')));
   });
 });
 

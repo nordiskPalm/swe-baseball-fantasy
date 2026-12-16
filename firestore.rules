@@ -51,9 +51,28 @@ service cloud.firestore {
 
     // Shared settings (point values per stat, from the scoring milestone): public read,
     // platform admin writes. League settings live in leagues/{id}.settings.
+    // Same shape as src/app/models/scoring.ts.
+    function validScoring(d) {
+      return d.keys().hasOnly(['batting', 'pitching', 'gamesCapPerRound'])
+        && d.batting is map && d.pitching is map
+        && d.batting.keys().hasOnly(['single', 'double', 'triple', 'homeRun', 'run', 'rbi',
+          'walk', 'stolenBase', 'strikeout'])
+        && d.batting.single is number && d.batting.double is number
+        && d.batting.triple is number && d.batting.homeRun is number
+        && d.batting.run is number && d.batting.rbi is number
+        && d.batting.walk is number && d.batting.stolenBase is number
+        && d.batting.strikeout is number
+        && d.pitching.keys().hasOnly(['out', 'strikeout', 'earnedRun', 'win', 'save'])
+        && d.pitching.out is number && d.pitching.strikeout is number
+        && d.pitching.earnedRun is number && d.pitching.win is number
+        && d.pitching.save is number
+        && (d.gamesCapPerRound == null
+          || (d.gamesCapPerRound is int && d.gamesCapPerRound >= 1));
+    }
+
     match /config/scoring {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, update: if isAdmin() && validScoring(request.resource.data);
     }
 
     // Fantasy team details and rosters, used by the league rules below.

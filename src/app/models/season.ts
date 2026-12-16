@@ -20,3 +20,10 @@ export interface Reservations {
   order: string[];
   turn: number;
 }
+
+/** `seasons/{year}`: real-world facts shared by all leagues. */
+export interface SeasonInfo {
+  year: number;
+  /** Milliseconds; null = not set (rosters and team details stay open). */
+  openingDay: number | null;
+}

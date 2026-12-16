@@ -1,9 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
-import { PlayerPoolService } from '../../core/player-pool.service';
-import { ImportDiff, ParsedImport, diffImport, parsePlayerCsv } from '../../core/player-import';
-import { Club } from '../../models/club';
-import { Player } from '../../models/player';
-import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { PlayerPoolService } from '../../../core/player-pool.service';
+import { ImportDiff, ParsedImport, diffImport, parsePlayerCsv } from '../../../core/player-import';
+import { Club } from '../../../models/club';
+import { Player } from '../../../models/player';
+import { StringKey, TranslatePipe } from '../../../i18n/strings';
 
 interface Preview {
   parsed: ParsedImport;
@@ -11,13 +11,14 @@ interface Preview {
   diff: ImportDiff;
 }
 
+/** Platform admin: imports the shared player pool from CSV (preview, then apply). */
 @Component({
-  selector: 'app-admin',
+  selector: 'app-platform-players',
   imports: [TranslatePipe],
-  templateUrl: './admin.html',
-  styleUrl: './admin.scss',
+  templateUrl: './platform-players.html',
+  styleUrl: '../../../shared/admin-card.scss',
 })
-export class Admin {
+export class PlatformPlayers {
   private readonly pool = inject(PlayerPoolService);
 
   protected readonly csv = signal('');

@@ -1,0 +1,54 @@
+<section class="card">
+  <h2>{{ 'platform.scoring.title' | t }}</h2>
+  <p class="muted">{{ 'platform.scoring.help' | t }}</p>
+
+  @if (form(); as f) {
+    <form (submit)="save($event)" novalidate>
+      @for (g of groups; track g.key) {
+        <fieldset [disabled]="busy()">
+          <legend>{{ g.title | t }}</legend>
+          @for (s of g.stats; track s.key) {
+            @let text = f[g.key][s.key];
+            <label>
+              {{ s.label | t }}
+              <input
+                type="text"
+                [value]="text"
+                [attr.aria-invalid]="pointsInvalid(text)"
+                (input)="setPoints(g.key, s.key, value($event))"
+              />
+            </label>
+          }
+        </fieldset>
+      }
+      <label>
+        {{ 'platform.scoring.gamesCap' | t }}
+        <span class="muted">{{ 'platform.scoring.gamesCapHelp' | t }}</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          [value]="f.gamesCapPerRound"
+          [disabled]="busy()"
+          [attr.aria-invalid]="capInvalid(f.gamesCapPerRound)"
+          (input)="setCap(value($event))"
+        />
+      </label>
+      @if (!parsed()) {
+        <p class="muted">{{ 'platform.scoring.incomplete' | t }}</p>
+      }
+      <button type="submit" class="btn" [disabled]="busy() || !parsed()">
+        {{ 'platform.save' | t }}
+      </button>
+    </form>
+  } @else if (busy()) {
+    <p>{{ 'platform.loading' | t }}</p>
+  } @else {
+    <button type="button" class="btn btn-secondary" (click)="load()">
+      {{ 'platform.retry' | t }}
+    </button>
+  }
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  }
+</section>

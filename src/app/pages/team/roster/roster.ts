@@ -31,6 +31,7 @@ export class Roster {
   protected readonly transferRound = this.teams.transferRound;
   /** Roles can change (see the league's `rosterLock`) until transfers are saved. */
   protected readonly editable = computed(() => this.teams.rostersEditable() && !this.transfers());
+  protected readonly archived = this.teams.archived;
   protected readonly lock = this.teams.rosterLock;
   protected readonly saved = computed(() => this.teams.myTeam()?.rosterV1 ?? null);
   /** Unsaved roles; null = same as saved. */

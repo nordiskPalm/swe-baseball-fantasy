@@ -22,6 +22,7 @@ import { StringKey, TranslatePipe } from '../../i18n/strings';
 export class Platform {
   protected readonly pages: { path: string; label: StringKey }[] = [
     { path: 'players', label: 'platform.nav.players' },
+    { path: 'leagues', label: 'platform.nav.leagues' },
     { path: 'seasons', label: 'platform.nav.seasons' },
     { path: 'scoring', label: 'platform.nav.scoring' },
   ];

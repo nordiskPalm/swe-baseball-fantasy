@@ -44,7 +44,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - `rounds`, `games`, `playerGameStats`, `playerRoundPoints`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
 
 ### Per league
-- `leagues/{leagueId}`: `name`, `season` (year, for `seasons/{year}`), `ownerUid`, `adminUids` (list), `joinCode`, `teamCount`, `createdAt`, `settings` (`rosterLock`, `transferPhase`, `transferRound`, `maxTeams` 2–30; later `draftType`: `offline` | `live`). Roster size stays fixed in the code.
+- `leagues/{leagueId}`: `name`, `season` (year, for `seasons/{year}`), `ownerUid`, `adminUids` (list), `joinCode`, `teamCount`, `createdAt`, `archived` (optional, missing = false), `settings` (`rosterLock`, `transferPhase`, `transferRound`, `maxTeams` 2–30; later `draftType`: `offline` | `live`). Roster size stays fixed in the code.
 - `leagues/{id}/teams/{uid}`: a fantasy team (`rosterV1`, `rosterV2`, roles, `reservation`, `seasonPoints`) plus the `joinCode` used to join.
 - `leagues/{id}/teamCodes/{CODE}`: `{ uid }`, short names unique per league.
 - `leagues/{id}/ownership/{playerId}`: `{ uid, reserved }`, so the rules can enforce one team per player. Already in use (globally) by the transfer window.
@@ -63,7 +63,8 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - `isMember(leagueId)`: `exists(leagues/$(leagueId)/teams/$(uid))`, or a league admin. Members read the league, its teams, ownership and meta docs. Only the platform admin lists leagues.
 - **Create a league:** any signed-in user, with `ownerUid == uid`, `adminUids == [uid]`, `teamCount == 0`, valid settings, and `leagueCodes/{joinCode}` created in the same batch. A taken code fails, because code docs are create-only.
 - **Join:** one batch that creates `leagues/{id}/teams/{uid}` (with `joinCode == league.joinCode`), reserves the short name in `leagues/{id}/teamCodes`, and moves `teamCount` up by one, up to `settings.maxTeams`. The app also adds the league to `users/{uid}.leagueIds`.
-- **League admins** rename the league, change settings (never `maxTeams` below `teamCount`) and replace the join code (new `leagueCodes` doc, old one deleted). They enter the draft, fill in missing roles, run the transfer window (`meta/reservations`, `ownership`) and remove reservations, **in their own league only**. `adminUids` changes are left to the platform admin (Milestone 5).
+- **League admins** rename the league, change settings (never `maxTeams` below `teamCount`) and replace the join code (new `leagueCodes` doc, old one deleted). They enter the draft, fill in missing roles, run the transfer window (`meta/reservations`, `ownership`) and remove reservations, **in their own league only**. Only the platform admin changes `adminUids` (on `#/platform/leagues`).
+- **Archived leagues** (`archived: true`, set by the platform admin) are read-only: members still read everything, but nobody else can join or write. In the rules, league admin writes go through `canRunLeague()`, and `lRostersOpen()` and `lTransferPhase()` treat an archived league as locked and closed.
 - **Owners** keep today's rights over their own team: details until opening day (from `seasons/{league.season}`), roles while rosters are open, reservations and transfers in the window phases.
 - Everything the rules read with `get()` counts as a read; a transfer swap still fits in one batch within the 1000-expression limit.
 

@@ -47,5 +47,8 @@
 </header>
 
 <main class="content">
+  @if (auth.isLoggedIn() && leagues.league()?.archived) {
+    <p class="notice" role="status">{{ 'league.archived' | t }}</p>
+  }
   <router-outlet />
 </main>

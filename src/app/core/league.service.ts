@@ -246,7 +246,7 @@ export class LeagueService {
   }
 }
 
-function toLeague(id: string, data: Record<string, unknown>): League {
+export function toLeague(id: string, data: Record<string, unknown>): League {
   const s = (data['settings'] ?? {}) as Record<string, unknown>;
   return {
     id,
@@ -256,6 +256,7 @@ function toLeague(id: string, data: Record<string, unknown>): League {
     adminUids: (data['adminUids'] as string[] | undefined) ?? [],
     joinCode: String(data['joinCode'] ?? ''),
     teamCount: Number(data['teamCount'] ?? 0),
+    archived: data['archived'] === true,
     settings: {
       rosterLock: parseRosterLock(s['rosterLock']),
       transferPhase: parseTransferPhase(s['transferPhase']),

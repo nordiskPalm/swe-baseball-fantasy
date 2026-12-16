@@ -32,8 +32,10 @@ const team = (name: string) => ({
 const docs: Record<string, Record<string, unknown>> = {
   'leagues/a': league('League A'),
   'leagues/b': league('League B'),
+  'leagues/c': { ...league('League C'), archived: true },
   'leagues/a/teams/u1': team('Alpha'),
   'leagues/b/teams/u1': team('Bravo'),
+  'leagues/c/teams/u1': team('Charlie'),
 };
 
 /** Firestore stub over `docs`; reads take a moment, like real ones. */
@@ -107,5 +109,19 @@ describe('switching league', () => {
     await harness.navigateByUrl('/l/b/admin');
     await vi.waitFor(() => expect(text()).toContain('Bravo'));
     expect([...listeners]).toEqual(['leagues/b/meta/reservations']);
+  });
+
+  it('an archived league shows the team and no editing', async () => {
+    await harness.navigateByUrl('/l/b/team');
+    await vi.waitFor(() => expect(text()).toContain('Bravo'));
+    expect(text()).toContain('Edit');
+
+    await harness.navigateByUrl('/l/c/team');
+    await vi.waitFor(() => expect(text()).toContain('Charlie'));
+    expect(text()).not.toContain('Edit');
+
+    await harness.navigateByUrl('/l/c/admin');
+    expect(text()).toContain('League C');
+    expect(text()).not.toContain('League settings');
   });
 });

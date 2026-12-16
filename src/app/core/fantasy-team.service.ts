@@ -40,20 +40,26 @@ export class FantasyTeamService {
 
   /** From `seasons/{league.season}`; null = not set. */
   readonly openingDay = this.leagues.openingDay;
+  /** Archived leagues are read-only. */
+  readonly archived = computed(() => !!this.leagues.league()?.archived);
   /** Team details can be changed until opening day. */
   readonly editable = computed(() => {
+    if (this.archived()) return false;
     const day = this.openingDay();
     return day === null || Date.now() < day;
   });
   readonly rosterLock = computed(() => this.leagues.league()?.settings.rosterLock ?? 'auto');
-  readonly transferPhase = computed(
-    () => this.leagues.league()?.settings.transferPhase ?? 'closed',
+  /** Closed in an archived league, like `lTransferPhase()` in the rules. */
+  readonly transferPhase = computed(() =>
+    this.archived() ? 'closed' : (this.leagues.league()?.settings.transferPhase ?? 'closed'),
   );
   readonly transferRound = computed(() => this.leagues.league()?.settings.transferRound ?? null);
   /** True once the league is loaded, so settings are not saved from defaults. */
   readonly seasonLoaded = computed(() => !!this.leagues.league());
   /** Draft picks and roles can be changed (see `rostersOpen`). */
-  readonly rostersEditable = computed(() => rostersOpen(this.rosterLock(), this.openingDay()));
+  readonly rostersEditable = computed(
+    () => !this.archived() && rostersOpen(this.rosterLock(), this.openingDay()),
+  );
 
   constructor() {
     // Another league: its teams are different.
@@ -289,7 +295,7 @@ export class FantasyTeamService {
   }
 }
 
-function fromDoc(data: Record<string, unknown>): FantasyTeam {
+export function fromDoc(data: Record<string, unknown>): FantasyTeam {
   const createdAt = data['createdAt'] as Timestamp | null | undefined;
   return {
     ...(data as unknown as FantasyTeam),

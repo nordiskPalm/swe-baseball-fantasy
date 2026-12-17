@@ -69,8 +69,10 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 
 ### 🚧 Milestone 7: Standings
 - [x] Season totals per player (`playerTotals`), updated when a round is published
-- [ ] League table, team page, player page with points history and games played
-- [ ] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards-planned-milestone-7))
+- [x] League table on `#/l/:leagueId/standings`, the first page of a league, for the season or one round
+- [ ] Points and games played per round on the team pages
+- [ ] Player page with points history and games played
+- [x] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards))
 
 ### ⬜ Milestone 8: Design and user experience
 - [ ] Visual identity: colours, type, logo and team badges, light and dark themes; a small design system (tokens and shared components)

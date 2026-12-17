@@ -19,7 +19,7 @@ import { TranslatePipe } from '../../i18n/strings';
           <ul class="leagues">
             @for (l of list; track l.id) {
               <li>
-                <a class="link" [routerLink]="['/l', l.id, 'team']">{{ l.name }}</a>
+                <a class="link" [routerLink]="['/l', l.id, 'standings']">{{ l.name }}</a>
               </li>
             }
           </ul>

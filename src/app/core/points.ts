@@ -4,6 +4,7 @@ import {
   PlayerTotals,
   RoundPoints,
   RoundScores,
+  Standings,
   StandingsRow,
   TeamRoundScore,
 } from '../models/scores';
@@ -163,6 +164,23 @@ export function standingsRows(
     }
     return row;
   });
+  rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
+  return setRanks(rows);
+}
+
+/**
+ * The league table to show: the saved standings, with today's team names. Teams that joined
+ * after the last publish are not in them yet, and get 0 points.
+ */
+export function seasonTable(
+  teams: Pick<TeamWithId, 'id' | 'name' | 'shortName'>[],
+  standings: Standings | null,
+): StandingsRow[] {
+  const saved = new Map(standings?.teams.map((r) => [r.id, r]));
+  const rows = teams.map(({ id, name, shortName }) => ({
+    ...(saved.get(id) ?? { points: 0, games: 0, rounds: {} }),
+    ...{ id, name, shortName, rank: 0 },
+  }));
   rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
   return setRanks(rows);
 }

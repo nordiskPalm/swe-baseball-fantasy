@@ -5,6 +5,7 @@ import {
   leaderboard,
   playerRoundPoints,
   rosterForRound,
+  seasonTable,
   seasonTotals,
   standingsRows,
   statPoints,
@@ -208,5 +209,23 @@ describe('leaderboard', () => {
       [5, 'last', 1],
     ]);
     expect(top(players, 3)).toHaveLength(3);
+  });
+});
+
+describe('seasonTable', () => {
+  it("uses today's names, and gives teams that joined later 0 points", () => {
+    const old = { id: '1', name: 'Old name', shortName: 'OLD' };
+    const score = { points: -2, games: 1, source: 'rosterV1' as const, roster: [] };
+    const teams = standingsRows([old], [{ season: 2027, number: 1, teams: { 1: score } }]);
+    const now = [
+      { id: '1', name: 'New name', shortName: 'NEW' },
+      { id: '2', name: 'Late', shortName: 'LAT' },
+    ];
+    const rows = seasonTable(now, { season: 2027, rounds: [1], teams });
+    expect(rows.map((r) => [r.rank, r.name, r.points, r.games])).toEqual([
+      [1, 'Late', 0, 0],
+      [2, 'New name', -2, 1],
+    ]);
+    expect(seasonTable(now, null).map((r) => r.rank)).toEqual([1, 1]);
   });
 });

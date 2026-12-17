@@ -64,10 +64,10 @@ export class App {
     });
   }
 
-  /** Opens the picked league, on the same page if a league page is open. */
+  /** Opens the picked league, on the same page if a league page is open, else its standings. */
   protected async switchLeague(select: HTMLSelectElement): Promise<void> {
     const page = this.router.url.split('/')[3]?.split(/[?#]/)[0];
-    const keep = page === 'teams' || page === 'admin' ? page : 'team';
+    const keep = page && ['teams', 'team', 'admin'].includes(page) ? page : 'standings';
     await this.router.navigate(['/l', select.value, keep]);
     // If the league could not be opened, show the one that still is.
     select.value = this.currentId();

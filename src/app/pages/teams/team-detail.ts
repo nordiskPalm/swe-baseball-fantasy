@@ -6,11 +6,12 @@ import { LeagueService } from '../../core/league.service';
 import { TeamWithId } from '../../core/roster';
 import { TranslatePipe } from '../../i18n/strings';
 import { RosterList } from '../../shared/roster-list/roster-list';
+import { TeamPoints } from '../../shared/team-points/team-points';
 
 /** One team, read-only. From the cached team list, or 1 read. */
 @Component({
   selector: 'app-team-detail',
-  imports: [TranslatePipe, RouterLink, RosterList],
+  imports: [TranslatePipe, RouterLink, RosterList, TeamPoints],
   templateUrl: './team-detail.html',
   styleUrl: './team-detail.scss',
 })

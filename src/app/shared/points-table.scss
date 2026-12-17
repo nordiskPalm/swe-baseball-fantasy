@@ -1,0 +1,39 @@
+/* Tables with points: rank, name, points and games. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.5rem 0.25rem;
+  text-align: right;
+  border-bottom: 1px solid var(--color-border);
+}
+
+th {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.rank {
+  width: 2rem;
+}
+
+.who {
+  padding-left: 0.75rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.points {
+  font-weight: 700;
+}
+
+.sub {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}

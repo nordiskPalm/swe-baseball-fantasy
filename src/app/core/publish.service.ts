@@ -5,7 +5,7 @@ import { Scoring } from '../models/scoring';
 import { FirestoreLoader } from './firebase';
 import { byStart, toGame, toRound, toStatLines } from './games.service';
 import { PlatformService } from './platform.service';
-import { playerRoundPoints, standingsRows, teamRoundScore } from './points';
+import { playerRoundPoints, seasonTotals, standingsRows, teamRoundScore } from './points';
 import { rolesComplete } from './roster';
 import { completeScoring } from './scoring';
 
@@ -53,9 +53,10 @@ export class PublishService {
       .map((d) => toRound(d.id, d.data()))
       .filter((r) => r.publishedRevision !== null)
       .sort((a, b) => a.number - b.number);
+    const seasonPoints = await this.seasonPoints(season);
     const results: PublishResult[] = [];
     for (const round of rounds) {
-      results.push(await this.publish(round.id, scoring, leagues, false));
+      results.push(await this.publish(round.id, scoring, leagues, false, seasonPoints));
     }
     return results;
   }
@@ -65,6 +66,8 @@ export class PublishService {
     scoring: Scoring,
     allLeagues: League[],
     currentRosters: boolean,
+    /** The season's `roundPoints` by round id, if already read. Kept up to date here. */
+    seasonPoints?: Map<string, RoundPoints>,
   ): Promise<PublishResult> {
     const { db, sdk } = await this.firestore.load();
     const roundRef = sdk.doc(db, 'rounds', roundId);
@@ -86,6 +89,12 @@ export class PublishService {
     const players = playerRoundPoints(stats, scoring);
     const points: RoundPoints = { season: round.season, number: round.number, players };
     await sdk.setDoc(sdk.doc(db, 'roundPoints', roundId), points);
+    const allPoints = seasonPoints ?? (await this.seasonPoints(round.season));
+    allPoints.set(roundId, points);
+    await sdk.setDoc(
+      sdk.doc(db, 'playerTotals', String(round.season)),
+      seasonTotals(round.season, [...allPoints.values()]),
+    );
 
     const leagues: LeagueResult[] = [];
     for (const league of allLeagues.filter((l) => l.season === round.season)) {
@@ -158,6 +167,15 @@ export class PublishService {
     await batch.commit();
     const incomplete = Object.values(scores.teams).filter((s) => !rolesComplete(s.roster));
     return { teams: teams.length, incomplete: incomplete.length };
+  }
+
+  /** Every player's points in the season's rounds, by round id (1 read per round). */
+  private async seasonPoints(season: number): Promise<Map<string, RoundPoints>> {
+    const { db, sdk } = await this.firestore.load();
+    const snap = await sdk.getDocs(
+      sdk.query(sdk.collection(db, 'roundPoints'), sdk.where('season', '==', season)),
+    );
+    return new Map(snap.docs.map((d) => [d.id, d.data() as RoundPoints]));
   }
 
   private async scoring(): Promise<Scoring> {

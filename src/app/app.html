@@ -20,7 +20,7 @@
           }
         </select>
       } @else if (mine.length === 1) {
-        <a class="league" [routerLink]="['/l', mine[0].id, 'team']" [title]="mine[0].name">{{
+        <a class="league" [routerLink]="['/l', mine[0].id, 'standings']" [title]="mine[0].name">{{
           'nav.myLeague' | t
         }}</a>
       }
@@ -29,6 +29,9 @@
       @if (visiting()) {
         <span class="league" [title]="'nav.league' | t">{{ l.name }}</span>
       }
+      <a [routerLink]="leagues.link('standings')" routerLinkActive="active">{{
+        'nav.standings' | t
+      }}</a>
       <a [routerLink]="leagues.link('teams')" routerLinkActive="active">{{ 'nav.teams' | t }}</a>
       <a [routerLink]="leagues.link('team')" routerLinkActive="active">{{ 'nav.team' | t }}</a>
       @if (leagues.isAdmin()) {

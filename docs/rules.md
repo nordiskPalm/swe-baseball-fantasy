@@ -43,7 +43,7 @@ The first season is a pilot with players from **one club only**, so the game sch
 - Admin assigns games to rounds manually. Season total is the main standing; round scores are a breakdown.
 - Default: plain sum of all games played in the round.
 - Optional games cap (`gamesCapPerRound` in `config/scoring`): only a player's first N games in a round count. Off by default.
-- Games played (G) is shown next to points everywhere.
+- Games played (G) is shown next to points everywhere except in the league table.
 - Postponed games count in the round when they are played: the admin moves the game to that round.
 
 ## Two-way players

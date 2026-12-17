@@ -1,4 +1,5 @@
 import { Player } from '../models/player';
+import { PlayerRoundPoints } from '../models/scores';
 
 export interface PlayerFilter {
   search: string;
@@ -17,7 +18,8 @@ export interface Owner {
   shortName: string;
 }
 
-export type SortKey = 'jersey' | 'name' | 'club' | 'positions' | 'team';
+export type SortKey =
+  'jersey' | 'name' | 'club' | 'positions' | 'team' | 'batting' | 'pitching' | 'games';
 
 export interface PlayerSort {
   key: SortKey;
@@ -64,13 +66,17 @@ export function filterPlayers(
 }
 
 /**
- * Sorts a copy. Empty values (no jersey, no position, free agent) go last in both
+ * Sorts a copy. Empty values (no jersey, no position, free agent, not played) go last in both
  * directions; ties are broken by name.
  */
 export function sortPlayers(
   players: Player[],
   sort: PlayerSort,
-  ctx: { clubNames: Map<string, string>; owners?: Map<string, Owner> },
+  ctx: {
+    clubNames: Map<string, string>;
+    owners?: Map<string, Owner>;
+    points?: Record<string, PlayerRoundPoints>;
+  },
 ): Player[] {
   const byName = (a: Player, b: Player) => a.name.localeCompare(b.name, 'sv');
   const value = (p: Player): string | number | null => {
@@ -85,6 +91,10 @@ export function sortPlayers(
         return p.positions.length ? [...p.positions].sort(comparePositions)[0] : null;
       case 'team':
         return ctx.owners?.get(p.id)?.shortName ?? null;
+      case 'batting':
+      case 'pitching':
+      case 'games':
+        return ctx.points?.[p.id]?.[sort.key] ?? null;
     }
   };
   const compare = (a: string | number, b: string | number): number => {

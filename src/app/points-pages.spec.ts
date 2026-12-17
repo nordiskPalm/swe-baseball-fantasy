@@ -1,0 +1,322 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { appConfig } from './app.config';
+import { FIREBASE_AUTH, FirestoreLoader } from './core/firebase';
+import { seasonTotals, standingsRows, teamRoundScore } from './core/points';
+import { StatRow, checkStatRows } from './core/stats-import';
+import { RoundPoints, RoundScores } from './models/scores';
+import { DEFAULT_SCORING } from './models/scoring';
+
+const user = { uid: 'u1', displayName: 'Test' };
+
+vi.mock('firebase/auth', () => ({
+  getAuth: vi.fn(),
+  GoogleAuthProvider: class {},
+  onAuthStateChanged: (_: unknown, l: (u: unknown) => void) => l(user),
+}));
+
+/** Firestore stub over `docs`; reads take a moment, like real ones, and are listed. */
+function fakeFirestore(docs: Record<string, unknown>, reads: string[]) {
+  const join = (_db: unknown, ...parts: string[]) => parts.join('/');
+  const snap = (path: string) => {
+    const data = docs[path] as Record<string, unknown> | undefined;
+    return {
+      id: path.split('/').pop()!,
+      exists: () => !!data,
+      data: () => data,
+      get: (field: string) => data?.[field],
+    };
+  };
+  const read = async (path: string) => {
+    reads.push(path);
+    await new Promise((r) => setTimeout(r, 5));
+  };
+  const sdk = {
+    doc: join,
+    collection: join,
+    where: (field: string, _op: string, value: unknown) => ({ field, value }),
+    query: (path: string, filter: { field: string; value: unknown }) => ({ path, filter }),
+    getDoc: async (path: string) => {
+      await read(path);
+      return snap(path);
+    },
+    getDocs: async (q: string | { path: string; filter: { field: string; value: unknown } }) => {
+      const { path, filter } = typeof q === 'string' ? { path: q, filter: null } : q;
+      await read(path);
+      const found = Object.keys(docs).filter((p) => p.slice(0, p.lastIndexOf('/')) === path);
+      return {
+        docs: found.map(snap).filter((d) => !filter || d.get(filter.field) === filter.value),
+      };
+    },
+    onSnapshot: () => () => undefined,
+  };
+  return { load: async () => ({ db: {}, sdk }) };
+}
+
+// Two rounds in a league with two teams. a–f are on Alfa (a and b pitch), g–l on Beta.
+const IDS = 'abcdefghijkl';
+const roster = (ids: string) =>
+  [...ids].map((playerId, i) => ({ playerId, role: i < 2 ? ('P' as const) : ('B' as const) }));
+const team = (id: string, name: string, ids: string) => ({
+  ...{ id, ownerUid: id, name, shortName: name.slice(0, 3).toUpperCase(), slogan: '' },
+  ...{ rosterV1: roster(ids), rosterV2: null, transfersUsed: 0, seasonPoints: 0 },
+});
+const teams = [team('u1', 'Alfa', 'abcdef'), team('u2', 'Beta', 'ghijkl')];
+const p = (batting: number, pitching = 0, games = 1) => ({ batting, pitching, games });
+const rounds: RoundPoints[] = [
+  {
+    season: 2027,
+    number: 1,
+    players: { a: p(1, 12), c: p(8), d: p(3), i: p(4), j: p(5), k: p(6), m: p(7, -2) },
+  },
+  { season: 2027, number: 2, players: { a: p(2, 4), g: p(0, 30), c: p(-1) } },
+];
+const scores: RoundScores[] = rounds.map(({ season, number, players }) => ({
+  ...{ season, number },
+  teams: Object.fromEntries(teams.map((t) => [t.id, teamRoundScore(t, number, null, players)])),
+}));
+
+const baseDocs = () => ({
+  'leagues/l1': { name: 'League', season: 2027, adminUids: ['x'], settings: {} },
+  'users/u1': { leagueIds: ['l1'] },
+  'seasons/2027': {},
+  'leagues/l1/teams/u1': teams[0],
+  'leagues/l1/teams/u2': teams[1],
+  'meta/playerPool': {
+    clubs: [{ id: 'exe', name: 'Eagles', shortName: 'EXE' }],
+    players: [...IDS, 'm'].map((id) => ({
+      ...{ id, name: `Player ${id}`, clubId: 'exe', positions: ['OF'], jersey: 1, active: true },
+    })),
+  },
+});
+const published = () => ({
+  ...baseDocs(),
+  'leagues/l1/meta/standings': {
+    ...{ season: 2027, rounds: [1, 2] },
+    teams: standingsRows(teams, scores),
+  },
+  'leagues/l1/roundScores/2027-1': scores[0],
+  'leagues/l1/roundScores/2027-2': scores[1],
+  'roundPoints/2027-1': rounds[0],
+  'roundPoints/2027-2': rounds[1],
+  'playerTotals/2027': seasonTotals(2027, rounds),
+});
+
+describe('pages with points', () => {
+  let harness: RouterTestingHarness;
+  let reads: string[];
+  const page = () => harness.routeNativeElement!;
+  const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+  const rows = (table: string) =>
+    [...page().querySelectorAll(`${table} tbody tr`)].map((tr) =>
+      [...tr.querySelectorAll('td')].map((td) => text(td)),
+    );
+
+  async function open(path: string, docs: Record<string, unknown>) {
+    reads = [];
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        {
+          provide: FIREBASE_AUTH,
+          useValue: { currentUser: user, authStateReady: () => Promise.resolve() },
+        },
+        { provide: FirestoreLoader, useValue: fakeFirestore(docs, reads) },
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(path);
+  }
+
+  describe('standings', () => {
+    const choose = (value: string) => {
+      const select = page().querySelector('select')!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    };
+
+    it('are the first page of a league, for the season', async () => {
+      await open('/l/l1', published());
+      expect(TestBed.inject(Router).url).toBe('/l/l1/standings');
+      await vi.waitFor(() =>
+        expect(rows('.league-table')).toEqual([
+          ['1', 'Beta BET', '45'], // i, j and k in round 1, g in round 2.
+          ['2', 'Alfa ALF Your team', '26'],
+        ]),
+      );
+      const [batting, pitching] = ['batting', 'pitching'].map((k) => `[kind=${k}]`);
+      expect(rows(batting).map((r) => [r[0], r[2]])).toEqual([
+        ['1', '7'],
+        ['1', '7'],
+        ['3', '6'],
+        ['4', '5'],
+        ['5', '4'],
+      ]);
+      expect(rows(batting)[0][1]).toBe('Player m EXE · Free agent'); // 1 game, c has 2.
+      expect(rows(batting)[1][1]).toBe('Player c EXE · Alfa');
+      expect(rows(pitching).map((r) => r.slice(0, 1).concat(r.slice(2)))).toEqual([
+        ['1', '30', '1'],
+        ['2', '16', '2'],
+      ]);
+
+      const buttons = page().querySelectorAll<HTMLButtonElement>('app-leaderboard button');
+      expect(buttons).toHaveLength(1); // Two pitchers: nothing more to show.
+      buttons[0].click();
+      await vi.waitFor(() => expect(rows(batting)).toHaveLength(7));
+    });
+
+    it('show one round when chosen, and read it once', async () => {
+      await open('/l/l1/standings', published());
+      await vi.waitFor(() => expect(page().querySelector('select')).toBeTruthy());
+      for (const [value, first] of [
+        ['1', ['1', 'Alfa ALF Your team', '23']],
+        ['2', ['1', 'Beta BET', '30']],
+        ['1', ['1', 'Alfa ALF Your team', '23']],
+      ] as const) {
+        choose(value);
+        await vi.waitFor(() => expect(rows('.league-table')[0]).toEqual(first));
+      }
+      expect(rows('[kind=pitching]').map((r) => r[2])).toEqual(['12']);
+      expect(reads.filter((r) => r === 'roundPoints/2027-1')).toHaveLength(1);
+      choose('');
+      await vi.waitFor(() => expect(rows('.league-table')[0][2]).toBe('45'));
+    });
+
+    it('explain that no round is published yet', async () => {
+      await open('/l/l1/standings', baseDocs());
+      await vi.waitFor(() => expect(text(page())).toContain('No round has been published yet'));
+      expect(page().querySelector('a.btn')?.getAttribute('href')).toContain('/l/l1/team');
+    });
+  });
+
+  describe('team points', () => {
+    const details = () => [...page().querySelectorAll('app-team-points details')];
+
+    for (const [name, path] of [
+      ['the team page', '/l/l1/teams/u1'],
+      ['My team', '/l/l1/team'],
+    ]) {
+      it(`show the season and each round with its roster on ${name}`, async () => {
+        await open(path, published());
+        await vi.waitFor(() => expect(details()).toHaveLength(2));
+        expect(text(page().querySelector('.total'))).toBe('26 points · 5 G · place 2 of 2');
+        expect(details().map((d) => text(d.querySelector('summary')))).toEqual([
+          'Round 2 3 2 G',
+          'Round 1 23 3 G',
+        ]);
+        expect(reads).not.toContain('leagues/l1/roundScores/2027-1');
+
+        const round = details()[1] as HTMLDetailsElement;
+        round.open = true;
+        round.dispatchEvent(new Event('toggle'));
+        await vi.waitFor(() => expect(round.querySelectorAll('li')).toHaveLength(6));
+        expect([...round.querySelectorAll('li')].map(text).slice(0, 3)).toEqual([
+          'P Player a 12 1 G',
+          'P Player b 0 0 G',
+          'B Player c 8 1 G',
+        ]);
+      });
+    }
+
+    it('are left out until a round is published', async () => {
+      await open('/l/l1/teams/u1', baseDocs());
+      await vi.waitFor(() => expect(text(page())).toContain('Player a'));
+      expect(page().querySelector('app-team-points')?.textContent).toBe('');
+    });
+  });
+
+  describe('players', () => {
+    const game = (id: string, number: number, day: number, status = 'played') => ({
+      ...{ season: 2027, roundId: `2027-${number}`, status },
+      ...{ startsAt: { toMillis: () => Date.UTC(2027, 3, day, 12) } },
+      ...{ homeClubId: 'exe', awayClubId: 'fik' },
+      id,
+    });
+    const stats = (playerId: string, values: StatRow['values']) => ({
+      lines: { [playerId]: checkStatRows([{ playerId, values }], [], []).lines[0] },
+    });
+    const withGames = (cap: number | null = null) => ({
+      ...published(),
+      'config/scoring': { ...DEFAULT_SCORING, gamesCapPerRound: cap },
+      'games/g2': game('g2', 1, 25),
+      'games/g1': game('g1', 1, 24),
+      'games/g3': game('g3', 1, 26, 'scheduled'),
+      'games/g4': game('g4', 2, 30),
+      'gameStats/g1': stats('a', { AB: '4', IP: '5.1', K: '3' }),
+      'gameStats/g2': stats('a', { AB: '3', H: '2', HR: '1', R: '1', RBI: '1' }),
+      'gameStats/g4': stats('a', { IP: '1' }),
+    });
+    const openRound = async (index: number) => {
+      await vi.waitFor(() => expect(page().querySelectorAll('details')).toHaveLength(2));
+      const round = page().querySelectorAll('details')[index];
+      round.open = true;
+      round.dispatchEvent(new Event('toggle'));
+      await vi.waitFor(() => expect(round.querySelector('li')).toBeTruthy());
+      return [...round.querySelectorAll('li')].map(text);
+    };
+
+    it('have a page with the season, each round and the stats of its games', async () => {
+      await open('/players/a', withGames());
+      const items = await openRound(1);
+      expect(text(page().querySelector('h1'))).toBe('Player a');
+      expect(text(page().querySelector('dl'))).toBe('Batting3Pitching16Games played2');
+      expect([...page().querySelectorAll('summary')].map(text)).toEqual([
+        'Round 2 Bat 2 Pitch 4 1 G',
+        'Round 1 Bat 1 Pitch 12 1 G',
+      ]);
+      expect(items).toEqual([
+        'Eagles – fik 2027-04-24 Batting: AB 4 · H 0 0 Pitching: IP 5.1 · K 3 · ER 0 19',
+        'Eagles – fik 2027-04-25 Batting: AB 3 · H 2 · HR 1 · R 1 · RBI 1 7',
+      ]);
+      expect(reads).not.toContain('gameStats/g4');
+      expect(text(page())).not.toContain('Fantasy team'); // No league open.
+    });
+
+    it('mark games over the games cap', async () => {
+      await open('/players/a', withGames(1));
+      const items = await openRound(1);
+      expect(items.map((i) => i!.includes('does not count'))).toEqual([false, true]);
+      expect(text(page())).toContain('at most 1.');
+    });
+
+    it('show their fantasy team when a league is open', async () => {
+      await open('/l/l1/standings', withGames());
+      await harness.navigateByUrl('/players/a');
+      await vi.waitFor(() => expect(text(page())).toContain('Fantasy team: Alfa'));
+      await harness.navigateByUrl('/players/m');
+      await vi.waitFor(() => expect(text(page())).toContain('Fantasy team: Free agent'));
+    });
+
+    it('say so without points, or when unknown', async () => {
+      await open('/players/b', withGames());
+      await vi.waitFor(() => expect(text(page())).toContain('No points yet this season'));
+      await harness.navigateByUrl('/players/nobody');
+      await vi.waitFor(() => expect(text(page())).toContain('Player not found'));
+    });
+
+    it('are listed with season points, most first when sorted by them', async () => {
+      await open('/players', withGames());
+      const button = () => page().querySelector<HTMLButtonElement>('.col-pitching');
+      await vi.waitFor(() => expect(button()).toBeTruthy());
+      button()!.click();
+      const first = () =>
+        [...page().querySelectorAll('.list li')]
+          .slice(0, 2)
+          .map((li) => [text(li.querySelector('.name')), text(li.querySelector('.season'))]);
+      await vi.waitFor(() =>
+        expect(first()).toEqual([
+          ['Player g', 'Bat 0 Pitch 30 G 1'],
+          ['Player a', 'Bat 3 Pitch 16 G 2'],
+        ]),
+      );
+    });
+
+    it('are listed without points until a round is published', async () => {
+      await open('/players', baseDocs());
+      await vi.waitFor(() => expect(text(page())).toContain('Player a'));
+      expect(page().querySelector('.col-pitching')).toBeNull();
+      expect(page().querySelector('.season')).toBeNull();
+    });
+  });
+});

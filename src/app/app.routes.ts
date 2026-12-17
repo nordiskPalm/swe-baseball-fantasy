@@ -7,6 +7,10 @@ export const routes: Routes = [
     path: 'players',
     loadComponent: () => import('./pages/players/players').then((m) => m.Players),
   },
+  {
+    path: 'players/:id',
+    loadComponent: () => import('./pages/players/player-detail').then((m) => m.PlayerDetail),
+  },
   { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
   {
     path: 'join',
@@ -27,7 +31,11 @@ export const routes: Routes = [
     path: 'l/:leagueId',
     canActivate: [authGuard, leagueGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'team' },
+      { path: '', pathMatch: 'full', redirectTo: 'standings' },
+      {
+        path: 'standings',
+        loadComponent: () => import('./pages/standings/standings').then((m) => m.StandingsPage),
+      },
       { path: 'team', loadComponent: () => import('./pages/team/team').then((m) => m.Team) },
       { path: 'teams', loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams) },
       {

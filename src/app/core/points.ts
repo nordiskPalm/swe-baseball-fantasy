@@ -1,6 +1,15 @@
 import { RosterEntry } from '../models/fantasy-team';
-import { PlayerRoundPoints, RoundScores, StandingsRow, TeamRoundScore } from '../models/scores';
+import {
+  PlayerRoundPoints,
+  PlayerTotals,
+  RoundPoints,
+  RoundScores,
+  Standings,
+  StandingsRow,
+  TeamRoundScore,
+} from '../models/scores';
 import { BATTING_STATS, PITCHING_STATS, Scoring } from '../models/scoring';
+import { Game } from '../models/game';
 import { StatLine } from '../models/stats';
 import { TeamWithId, rolesComplete } from './roster';
 
@@ -45,6 +54,60 @@ export function playerRoundPoints(
     }
   }
   return players;
+}
+
+/** Every player's points in a season, summed from all its rounds. */
+export function seasonTotals(season: number, rounds: RoundPoints[]): PlayerTotals {
+  const inOrder = [...rounds].sort((a, b) => a.number - b.number);
+  const players: PlayerTotals['players'] = {};
+  for (const round of inOrder) {
+    for (const [id, p] of Object.entries(round.players)) {
+      const sum = (players[id] ??= { batting: 0, pitching: 0, games: 0 });
+      sum.batting = tidy(sum.batting + p.batting);
+      sum.pitching = tidy(sum.pitching + p.pitching);
+      sum.games += p.games;
+    }
+  }
+  return { season, rounds: inOrder.map((r) => r.number), players };
+}
+
+export interface LeaderboardRow {
+  playerId: string;
+  /** Players with the same points share a rank. */
+  rank: number;
+  points: number;
+  games: number;
+}
+
+/**
+ * The players with the most batting or pitching points, at most `size`. Only those above 0,
+ * so someone who never pitched is not on the pitching list. Ties: fewer games first, then name.
+ */
+export function leaderboard(
+  players: Record<string, PlayerRoundPoints>,
+  kind: keyof RolePoints,
+  size: number,
+  nameOf: (playerId: string) => string,
+): LeaderboardRow[] {
+  const rows = Object.entries(players)
+    .filter(([, p]) => p[kind] > 0)
+    .map(([playerId, p]) => ({ playerId, rank: 0, points: p[kind], games: p.games }))
+    .sort(
+      (a, b) =>
+        b.points - a.points ||
+        a.games - b.games ||
+        nameOf(a.playerId).localeCompare(nameOf(b.playerId), 'sv'),
+    );
+  return setRanks(rows).slice(0, size);
+}
+
+/** Ranks rows that are in order; the same points give the same rank (1, 2, 2, 4). */
+function setRanks<T extends { rank: number; points: number }>(rows: T[]): T[] {
+  rows.forEach((row, i) => {
+    const above = rows[i - 1];
+    row.rank = above && above.points === row.points ? above.rank : i + 1;
+  });
+  return rows;
 }
 
 /** The roster that counts in a round: the one after transfers from `transferRound` on. */
@@ -92,20 +155,72 @@ export function standingsRows(
   rounds: RoundScores[],
 ): StandingsRow[] {
   const rows = teams.map(({ id, name, shortName }) => {
-    const row: StandingsRow = { id, name, shortName, rank: 0, points: 0, games: 0, rounds: {} };
+    const roundGames: Record<string, number> = {};
+    const row: StandingsRow = {
+      ...{ id, name, shortName, rank: 0, points: 0, games: 0, rounds: {}, roundGames },
+    };
     for (const round of rounds) {
       const score = round.teams[id];
       if (!score) continue; // Joined after the round.
       row.points = tidy(row.points + score.points);
       row.games += score.games;
       row.rounds[round.number] = score.points;
+      roundGames[round.number] = score.games;
     }
     return row;
   });
   rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
-  rows.forEach((row, i) => {
-    const above = rows[i - 1];
-    row.rank = above && above.points === row.points ? above.rank : i + 1;
-  });
-  return rows;
+  return setRanks(rows);
+}
+
+/**
+ * The league table to show: the saved standings, with today's team names. Teams that joined
+ * after the last publish are not in them yet, and get 0 points.
+ */
+export function seasonTable(
+  teams: Pick<TeamWithId, 'id' | 'name' | 'shortName'>[],
+  standings: Standings | null,
+): StandingsRow[] {
+  const saved = new Map(standings?.teams.map((r) => [r.id, r]));
+  const rows = teams.map(({ id, name, shortName }) => ({
+    ...(saved.get(id) ?? { points: 0, games: 0, rounds: {} }),
+    ...{ id, name, shortName, rank: 0 },
+  }));
+  rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
+  return setRanks(rows);
+}
+
+/** A game with its stats. */
+export interface GameWithStats {
+  game: Game;
+  lines: StatLine[];
+}
+
+/** One player's game: the stats and their points. */
+export interface PlayerGame {
+  game: Game;
+  line: StatLine;
+  /** null = the point values are not complete. */
+  points: RolePoints | null;
+  /** False if it was over the games cap. */
+  counted: boolean;
+}
+
+/** A player's games in a round, by start time. */
+export function playerGames(
+  playerId: string,
+  games: GameWithStats[],
+  scoring: Scoring | null,
+): PlayerGame[] {
+  const cap = scoring?.gamesCapPerRound ?? null;
+  return games
+    .flatMap(({ game, lines }) => {
+      const line = lines.find((l) => l.playerId === playerId);
+      return line ? [{ game, line }] : [];
+    })
+    .map(({ game, line }, i) => ({
+      ...{ game, line },
+      points: scoring && statPoints(line, scoring),
+      counted: cap === null || i < cap,
+    }));
 }

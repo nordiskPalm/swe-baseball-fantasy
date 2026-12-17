@@ -145,6 +145,16 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/rounds/$(roundId));
     }
 
+    // playerTotals/{season} = { season, rounds, players }: the season's points, by Publish.
+    match /playerTotals/{season} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['season', 'rounds', 'players'])
+        && string(request.resource.data.season) == season
+        && request.resource.data.rounds is list
+        && request.resource.data.players is map;
+    }
+
     // Fantasy team details and rosters, used by the league rules below.
     // Team details: name, a 3-letter short name and a slogan.
     function validTeamInfo(d) {

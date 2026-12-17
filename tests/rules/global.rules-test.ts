@@ -179,6 +179,21 @@ describe('rounds and games', () => {
     }
   });
 
+  it('points are public, and written by the platform admin only', async () => {
+    const totals = { season: 2027, rounds: [1], players: {} };
+    for (const [path, data] of [
+      ['roundPoints/2027-1', { season: 2027, number: 1, players: {} }],
+      ['playerTotals/2027', totals],
+    ] as const) {
+      await assertSucceeds(save(path, data));
+      await assertSucceeds(getDoc(doc(anon(), path)));
+      await assertFails(setDoc(doc(user(), path), data));
+      await assertFails(deleteDoc(doc(user(), path)));
+      await assertFails(save(path, { ...data, extra: 1 }));
+    }
+    await assertFails(save('playerTotals/2026', totals));
+  });
+
   it('rejects malformed rounds', async () => {
     await assertSucceeds(save('rounds/2027-2', { ...round, number: 2 }));
     await assertFails(save('rounds/2027-3', { ...round, number: 2 }));

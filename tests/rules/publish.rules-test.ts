@@ -8,7 +8,7 @@ import { PlatformService } from '../../src/app/core/platform.service';
 import { PublishService, ScoringIncompleteError } from '../../src/app/core/publish.service';
 import { StatRow, checkStatRows } from '../../src/app/core/stats-import';
 import { roundState } from '../../src/app/models/game';
-import { RoundScores, Standings } from '../../src/app/models/scores';
+import { PlayerTotals, RoundScores, Standings } from '../../src/app/models/scores';
 import { DEFAULT_SCORING } from '../../src/app/models/scoring';
 import { serviceAs, startEnv } from './app';
 
@@ -65,6 +65,7 @@ const table = async (id: string) =>
     r.points,
     r.games,
   ]);
+const totals = () => read<PlayerTotals>('playerTotals/2027');
 const states = async () => (await games.loadSeason(2027)).rounds.map(roundState);
 
 beforeAll(async () => void (env = await startEnv('publish')));
@@ -184,7 +185,32 @@ describe('publishing a round', () => {
     await raw('config/scoring', { ...scoring, pitching: { ...scoring.pitching, out: 2 } });
     expect((await publisher.publishAgain(2027)).map((r) => r.number)).toEqual([1]);
     expect((await table('l1'))?.[0]).toEqual([1, 'Alfa', 12, 1]);
+    expect((await totals())?.players['a']).toEqual({ batting: 0, pitching: 12, games: 1 });
     expect(await states()).toEqual(['published', 'unpublished']); // Round 2 is left alone.
+  });
+
+  it('keeps the season totals per player, without counting anything twice', async () => {
+    const game = await addGame(1);
+    await play(game, { a: { IP: '2', R: '1' }, g: { IP: '1' } });
+    await play(await addGame(2), { a: { IP: '1' } });
+    await publisher.publishRound('2027-2');
+    await publisher.publishRound('2027-1');
+    await publisher.publishRound('2027-1');
+    const expected = {
+      season: 2027,
+      rounds: [1, 2],
+      players: {
+        a: { batting: 1, pitching: 9, games: 2 },
+        g: { batting: 0, pitching: 3, games: 1 },
+      },
+    };
+    expect(await totals()).toEqual(expected);
+    await publisher.publishAgain(2027);
+    expect(await totals()).toEqual(expected);
+
+    await play(game, { a: { IP: '1' } }); // g did not play after all.
+    await publisher.publishRound('2027-1');
+    expect((await totals())?.players).toEqual({ a: { batting: 0, pitching: 6, games: 2 } });
   });
 
   it('counts teams without complete roles', async () => {

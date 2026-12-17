@@ -13,6 +13,14 @@ export interface RoundPoints {
   players: Record<string, PlayerRoundPoints>;
 }
 
+/** `playerTotals/{season}`: every player's points in the season, shared by all leagues. */
+export interface PlayerTotals {
+  season: number;
+  /** The round numbers included, in order. */
+  rounds: number[];
+  players: Record<string, PlayerRoundPoints>;
+}
+
 /** A player on the roster a team was scored with, with the points for that role. */
 export interface ScoredEntry extends RosterEntry {
   points: number;

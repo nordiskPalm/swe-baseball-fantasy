@@ -44,6 +44,16 @@ Run by the platform admin on `#/platform/games` (`src/app/core/publish.service.t
 
 **After changing the point values,** "Publish all rounds again" recalculates the published rounds of the chosen season.
 
+## Leaderboards (planned, Milestone 7)
+Two lists on the league's standings page: the players with the most batting points and the most pitching points. Top 5, expandable to 10, for the season (default) or one round. Each row shows rank, player, club, fantasy team (or "Free agent"), points and games played (G).
+
+- **New doc:** `playerTotals/{season}` **(global)**: `season`, `rounds` (the round numbers included) and `players`, by player id: `batting`, `pitching` and `games`. Publish recalculates it from all the season's `roundPoints`, never by adding to the old total. Everyone reads it, only the platform admin writes it.
+- **Reads:** 1 for the season, and 1 `roundPoints` doc per round opened. Names come from `meta/playerPool`. Fantasy teams come from the cached team list (1 read per team, shared with the Teams page).
+- **Who is listed:** every player with more than 0 points, owned or not. A two-way player can be on both lists, whichever role their fantasy team uses.
+- **Ties:** equal points share a rank, ordered by fewer games, then name. The list still stops at 5 or 10 rows.
+- **Fantasy team:** today's owner, also when showing an old round.
+- Rounds published before this exists need "Publish all rounds again" once.
+
 ## Draft and transfer window
 - "Rosters open" below means: `rosterLock` is `open`, or it is `auto`/unset and it is before `openingDay`.
 - The admin enters the draft (`rosterV1`, players only) while rosters are open. A re-draft keeps the roles of players who stay; new players get `null`.

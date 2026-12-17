@@ -141,8 +141,8 @@ describe('pages with points', () => {
       expect(TestBed.inject(Router).url).toBe('/l/l1/standings');
       await vi.waitFor(() =>
         expect(rows('.league-table')).toEqual([
-          ['1', 'Beta BET', '45', '4'], // i, j and k in round 1, g in round 2.
-          ['2', 'Alfa ALF Your team', '26', '5'],
+          ['1', 'Beta BET', '45'], // i, j and k in round 1, g in round 2.
+          ['2', 'Alfa ALF Your team', '26'],
         ]),
       );
       const [batting, pitching] = ['batting', 'pitching'].map((k) => `[kind=${k}]`);
@@ -170,9 +170,9 @@ describe('pages with points', () => {
       await open('/l/l1/standings', published());
       await vi.waitFor(() => expect(page().querySelector('select')).toBeTruthy());
       for (const [value, first] of [
-        ['1', ['1', 'Alfa ALF Your team', '23', '3']],
-        ['2', ['1', 'Beta BET', '30', '1']],
-        ['1', ['1', 'Alfa ALF Your team', '23', '3']],
+        ['1', ['1', 'Alfa ALF Your team', '23']],
+        ['2', ['1', 'Beta BET', '30']],
+        ['1', ['1', 'Alfa ALF Your team', '23']],
       ] as const) {
         choose(value);
         await vi.waitFor(() => expect(rows('.league-table')[0]).toEqual(first));

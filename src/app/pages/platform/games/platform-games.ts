@@ -9,6 +9,7 @@ import {
 } from '../../../core/games.service';
 import { ActionLog } from '../../../core/action-log';
 import { PlatformService } from '../../../core/platform.service';
+import { PointsService } from '../../../core/points.service';
 import { PlayerPoolService } from '../../../core/player-pool.service';
 import {
   PublishResult,
@@ -49,6 +50,7 @@ export class PlatformGames {
   private readonly service = inject(GamesService);
   private readonly pool = inject(PlayerPoolService);
   private readonly publisher = inject(PublishService);
+  private readonly points = inject(PointsService);
   private readonly log = inject(ActionLog);
 
   /** Years, latest first; null = not loaded. */
@@ -236,7 +238,8 @@ export class PlatformGames {
 
   private runPublish(work: () => Promise<PublishResult[]>): Promise<void> {
     return this.run(async () => {
-      const results = await work();
+      // Also after a failure: some rounds may have been published.
+      const results = await work().finally(() => this.points.clear());
       results.forEach((r) => this.logResult(r));
       const failed = results.some((r) => r.leagues.some((l) => !l.scored));
       this.currentRosters.set(null);

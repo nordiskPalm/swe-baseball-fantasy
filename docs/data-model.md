@@ -46,7 +46,7 @@ Run by the platform admin on `#/platform/games` (`src/app/core/publish.service.t
 
 **After changing the point values,** "Publish all rounds again" recalculates the published rounds of the chosen season.
 
-## Leaderboards (planned, Milestone 7)
+## Leaderboards
 Two lists on the league's standings page: the players with the most batting points and the most pitching points. Top 5, expandable to 10, for the season (default) or one round. Each row shows rank, player, club, fantasy team (or "Free agent"), points and games played (G).
 
 - **Reads:** 1 for the season (`playerTotals`), and 1 `roundPoints` doc per round opened. Names come from `meta/playerPool`. Fantasy teams come from the cached team list (1 read per team, shared with the Teams page).

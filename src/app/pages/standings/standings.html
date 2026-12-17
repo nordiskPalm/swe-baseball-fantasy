@@ -1,0 +1,60 @@
+<h1>{{ 'standings.title' | t }}</h1>
+
+@if (error()) {
+  <p class="error" role="alert">{{ 'standings.error' | t }}</p>
+  <div>
+    <button type="button" class="btn" (click)="load()">{{ 'players.retry' | t }}</button>
+  </div>
+} @else if (standings() === undefined) {
+  <p class="muted" aria-live="polite">{{ 'standings.loading' | t }}</p>
+} @else if (!standings()?.rounds?.length) {
+  <p>{{ 'standings.empty' | t }}</p>
+  <div>
+    <a class="btn" [routerLink]="leagues.link('team')">{{ 'standings.toMyTeam' | t }}</a>
+  </div>
+} @else {
+  <label>
+    {{ 'standings.show' | t }}
+    <select #picker (change)="chooseRound(picker.value)">
+      <option value="">{{ 'standings.season' | t }} {{ standings()!.season }}</option>
+      @for (n of standings()!.rounds; track n) {
+        <option [value]="n">{{ 'standings.round' | t }} {{ n }}</option>
+      }
+    </select>
+  </label>
+
+  @if (rows(); as list) {
+    <table class="league-table">
+      <thead>
+        <tr>
+          <th scope="col" class="rank">{{ 'standings.rank' | t }}</th>
+          <th scope="col" class="who">{{ 'standings.team' | t }}</th>
+          <th scope="col">{{ 'standings.points' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of list; track r.id) {
+          <tr [class.mine]="r.id === auth.user()?.uid">
+            <td class="rank">{{ r.rank }}</td>
+            <td class="who">
+              <a class="link" [routerLink]="leagues.link('teams', r.id)">{{ r.name }}</a>
+              <span class="muted">&ngsp;{{ r.shortName }}</span>
+              @if (r.id === auth.user()?.uid) {
+                &ngsp;<span class="tag">{{ 'teams.yours' | t }}</span>
+              }
+            </td>
+            <td class="points">{{ r.points }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="boards">
+      <app-leaderboard kind="batting" [players]="players()" [owners]="owners()" />
+      <app-leaderboard kind="pitching" [players]="players()" [owners]="owners()" />
+    </div>
+    <p class="muted">{{ 'standings.help' | t }}</p>
+  } @else {
+    <p class="muted" aria-live="polite">{{ 'standings.loading' | t }}</p>
+  }
+}

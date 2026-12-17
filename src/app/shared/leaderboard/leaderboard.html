@@ -1,0 +1,43 @@
+<h2>{{ (kind() === 'batting' ? 'leaderboard.batting' : 'leaderboard.pitching') | t }}</h2>
+@if (rows().length) {
+  <table>
+    <thead>
+      <tr>
+        <th scope="col" class="rank">{{ 'standings.rank' | t }}</th>
+        <th scope="col" class="who">{{ 'standings.player' | t }}</th>
+        <th scope="col">{{ 'standings.points' | t }}</th>
+        <th scope="col">
+          <abbr [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.playerId) {
+        @let team = owners().get(r.playerId);
+        <tr>
+          <td class="rank">{{ r.rank }}</td>
+          <td class="who">
+            {{ name(r.playerId) }}
+            <span class="sub">
+              {{ club(r.playerId) }} ·
+              @if (team) {
+                <a class="link" [routerLink]="leagues.link('teams', team.id)">{{ team.name }}</a>
+              } @else {
+                {{ 'players.freeAgent' | t }}
+              }
+            </span>
+          </td>
+          <td class="points">{{ r.points }}</td>
+          <td>{{ r.games }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  @if (hasMore()) {
+    <button type="button" class="link more" (click)="expanded.set(!expanded())">
+      {{ (expanded() ? 'leaderboard.less' : 'leaderboard.more') | t }}
+    </button>
+  }
+} @else {
+  <p class="muted">{{ 'leaderboard.empty' | t }}</p>
+}

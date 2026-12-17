@@ -76,7 +76,7 @@ describe('my leagues in the header', () => {
 
     select()!.value = 'b';
     select()!.dispatchEvent(new Event('change'));
-    await vi.waitFor(() => expect(url()).toBe('/l/b/team'));
+    await vi.waitFor(() => expect(url()).toBe('/l/b/standings'));
     await vi.waitFor(() => expect(shown()).toBe('League B'));
   });
 
@@ -88,7 +88,7 @@ describe('my leagues in the header', () => {
 
     select()!.value = 'a';
     select()!.dispatchEvent(new Event('change'));
-    await vi.waitFor(() => expect(url()).toBe('/l/a/team'));
+    await vi.waitFor(() => expect(url()).toBe('/l/a/standings'));
     await vi.waitFor(() => expect(shown()).toBe('League A'));
   });
 
@@ -97,7 +97,7 @@ describe('my leagues in the header', () => {
     await vi.waitFor(() => expect(nav().textContent).toContain('My league'));
     const link = nav().querySelector<HTMLAnchorElement>('a.league')!;
     expect(link.textContent?.trim()).toBe('My league');
-    expect(link.getAttribute('href')).toContain('/l/a/team');
+    expect(link.getAttribute('href')).toContain('/l/a/standings');
     expect(link.title).toBe('League A');
     expect(select()).toBeNull();
   });

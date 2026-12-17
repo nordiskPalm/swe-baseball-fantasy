@@ -1,0 +1,190 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { appConfig } from './app.config';
+import { FIREBASE_AUTH, FirestoreLoader } from './core/firebase';
+import { seasonTotals, standingsRows, teamRoundScore } from './core/points';
+import { RoundPoints, RoundScores } from './models/scores';
+
+const user = { uid: 'u1', displayName: 'Test' };
+
+vi.mock('firebase/auth', () => ({
+  getAuth: vi.fn(),
+  GoogleAuthProvider: class {},
+  onAuthStateChanged: (_: unknown, l: (u: unknown) => void) => l(user),
+}));
+
+/** Firestore stub over `docs`; reads take a moment, like real ones, and are listed. */
+function fakeFirestore(docs: Record<string, unknown>, reads: string[]) {
+  const join = (_db: unknown, ...parts: string[]) => parts.join('/');
+  const snap = (path: string) => {
+    const data = docs[path] as Record<string, unknown> | undefined;
+    return {
+      id: path.split('/').pop()!,
+      exists: () => !!data,
+      data: () => data,
+      get: (field: string) => data?.[field],
+    };
+  };
+  const read = async (path: string) => {
+    reads.push(path);
+    await new Promise((r) => setTimeout(r, 5));
+  };
+  const sdk = {
+    doc: join,
+    collection: join,
+    where: (field: string, _op: string, value: unknown) => ({ field, value }),
+    query: (path: string, filter: { field: string; value: unknown }) => ({ path, filter }),
+    getDoc: async (path: string) => {
+      await read(path);
+      return snap(path);
+    },
+    getDocs: async (q: string | { path: string; filter: { field: string; value: unknown } }) => {
+      const { path, filter } = typeof q === 'string' ? { path: q, filter: null } : q;
+      await read(path);
+      const found = Object.keys(docs).filter((p) => p.slice(0, p.lastIndexOf('/')) === path);
+      return {
+        docs: found.map(snap).filter((d) => !filter || d.get(filter.field) === filter.value),
+      };
+    },
+    onSnapshot: () => () => undefined,
+  };
+  return { load: async () => ({ db: {}, sdk }) };
+}
+
+// Two rounds in a league with two teams. a–f are on Alfa (a and b pitch), g–l on Beta.
+const IDS = 'abcdefghijkl';
+const roster = (ids: string) =>
+  [...ids].map((playerId, i) => ({ playerId, role: i < 2 ? ('P' as const) : ('B' as const) }));
+const team = (id: string, name: string, ids: string) => ({
+  ...{ id, ownerUid: id, name, shortName: name.slice(0, 3).toUpperCase(), slogan: '' },
+  ...{ rosterV1: roster(ids), rosterV2: null, transfersUsed: 0, seasonPoints: 0 },
+});
+const teams = [team('u1', 'Alfa', 'abcdef'), team('u2', 'Beta', 'ghijkl')];
+const p = (batting: number, pitching = 0, games = 1) => ({ batting, pitching, games });
+const rounds: RoundPoints[] = [
+  {
+    season: 2027,
+    number: 1,
+    players: { a: p(1, 12), c: p(8), d: p(3), i: p(4), j: p(5), k: p(6), m: p(7, -2) },
+  },
+  { season: 2027, number: 2, players: { a: p(2, 4), g: p(0, 30), c: p(-1) } },
+];
+const scores: RoundScores[] = rounds.map(({ season, number, players }) => ({
+  ...{ season, number },
+  teams: Object.fromEntries(teams.map((t) => [t.id, teamRoundScore(t, number, null, players)])),
+}));
+
+const baseDocs = () => ({
+  'leagues/l1': { name: 'League', season: 2027, adminUids: ['x'], settings: {} },
+  'users/u1': { leagueIds: ['l1'] },
+  'seasons/2027': {},
+  'leagues/l1/teams/u1': teams[0],
+  'leagues/l1/teams/u2': teams[1],
+  'meta/playerPool': {
+    clubs: [{ id: 'exe', name: 'Eagles', shortName: 'EXE' }],
+    players: [...IDS, 'm'].map((id) => ({
+      ...{ id, name: `Player ${id}`, clubId: 'exe', positions: ['OF'], jersey: 1, active: true },
+    })),
+  },
+});
+const published = () => ({
+  ...baseDocs(),
+  'leagues/l1/meta/standings': {
+    ...{ season: 2027, rounds: [1, 2] },
+    teams: standingsRows(teams, scores),
+  },
+  'leagues/l1/roundScores/2027-1': scores[0],
+  'leagues/l1/roundScores/2027-2': scores[1],
+  'roundPoints/2027-1': rounds[0],
+  'roundPoints/2027-2': rounds[1],
+  'playerTotals/2027': seasonTotals(2027, rounds),
+});
+
+describe('pages with points', () => {
+  let harness: RouterTestingHarness;
+  let reads: string[];
+  const page = () => harness.routeNativeElement!;
+  const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+  const rows = (table: string) =>
+    [...page().querySelectorAll(`${table} tbody tr`)].map((tr) =>
+      [...tr.querySelectorAll('td')].map((td) => text(td)),
+    );
+
+  async function open(path: string, docs: Record<string, unknown>) {
+    reads = [];
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        {
+          provide: FIREBASE_AUTH,
+          useValue: { currentUser: user, authStateReady: () => Promise.resolve() },
+        },
+        { provide: FirestoreLoader, useValue: fakeFirestore(docs, reads) },
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(path);
+  }
+
+  describe('standings', () => {
+    const choose = (value: string) => {
+      const select = page().querySelector('select')!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    };
+
+    it('are the first page of a league, for the season', async () => {
+      await open('/l/l1', published());
+      expect(TestBed.inject(Router).url).toBe('/l/l1/standings');
+      await vi.waitFor(() =>
+        expect(rows('.league-table')).toEqual([
+          ['1', 'Beta BET', '45'], // i, j and k in round 1, g in round 2.
+          ['2', 'Alfa ALF Your team', '26'],
+        ]),
+      );
+      const [batting, pitching] = ['batting', 'pitching'].map((k) => `[kind=${k}]`);
+      expect(rows(batting).map((r) => [r[0], r[2]])).toEqual([
+        ['1', '7'],
+        ['1', '7'],
+        ['3', '6'],
+        ['4', '5'],
+        ['5', '4'],
+      ]);
+      expect(rows(batting)[0][1]).toBe('Player m EXE · Free agent'); // 1 game, c has 2.
+      expect(rows(batting)[1][1]).toBe('Player c EXE · Alfa');
+      expect(rows(pitching).map((r) => r.slice(0, 1).concat(r.slice(2)))).toEqual([
+        ['1', '30', '1'],
+        ['2', '16', '2'],
+      ]);
+
+      const buttons = page().querySelectorAll<HTMLButtonElement>('app-leaderboard button');
+      expect(buttons).toHaveLength(1); // Two pitchers: nothing more to show.
+      buttons[0].click();
+      await vi.waitFor(() => expect(rows(batting)).toHaveLength(7));
+    });
+
+    it('show one round when chosen, and read it once', async () => {
+      await open('/l/l1/standings', published());
+      await vi.waitFor(() => expect(page().querySelector('select')).toBeTruthy());
+      for (const [value, first] of [
+        ['1', ['1', 'Alfa ALF Your team', '23']],
+        ['2', ['1', 'Beta BET', '30']],
+        ['1', ['1', 'Alfa ALF Your team', '23']],
+      ] as const) {
+        choose(value);
+        await vi.waitFor(() => expect(rows('.league-table')[0]).toEqual(first));
+      }
+      expect(rows('[kind=pitching]').map((r) => r[2])).toEqual(['12']);
+      expect(reads.filter((r) => r === 'roundPoints/2027-1')).toHaveLength(1);
+      choose('');
+      await vi.waitFor(() => expect(rows('.league-table')[0][2]).toBe('45'));
+    });
+
+    it('explain that no round is published yet', async () => {
+      await open('/l/l1/standings', baseDocs());
+      await vi.waitFor(() => expect(text(page())).toContain('No round has been published yet'));
+      expect(page().querySelector('a.btn')?.getAttribute('href')).toContain('/l/l1/team');
+    });
+  });
+});

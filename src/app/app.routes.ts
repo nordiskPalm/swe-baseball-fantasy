@@ -27,7 +27,11 @@ export const routes: Routes = [
     path: 'l/:leagueId',
     canActivate: [authGuard, leagueGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'team' },
+      { path: '', pathMatch: 'full', redirectTo: 'standings' },
+      {
+        path: 'standings',
+        loadComponent: () => import('./pages/standings/standings').then((m) => m.StandingsPage),
+      },
       { path: 'team', loadComponent: () => import('./pages/team/team').then((m) => m.Team) },
       { path: 'teams', loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams) },
       {

@@ -33,6 +33,14 @@ function fakeFirestore(docs: Record<string, Record<string, unknown>>) {
         .map(snap),
     }),
     setDoc: async (path: string, data: Record<string, unknown>) => void (docs[path] = data),
+    query: (path: string) => path,
+    where: () => undefined,
+    increment: (n: number) => n, // Only used from 0 here.
+    writeBatch: () => ({
+      update: (path: string, data: Record<string, unknown>) => Object.assign(docs[path], data),
+      set: (path: string, data: Record<string, unknown>) => void (docs[path] = data),
+      commit: async () => undefined,
+    }),
   };
   return { load: async () => ({ db: {}, sdk }) };
 }
@@ -143,23 +151,66 @@ describe('platform console', () => {
     expect(names).toEqual(['Al', 'Bo']);
   });
 
-  it('previews a stats file with its errors, and cannot save it yet', async () => {
+  it('imports a stats file into the table, and saves it once corrected', async () => {
     await setup(true);
+    const player = (id: string, name: string) => ({ id, name, clubId: 'shk', active: true });
     docs['meta/playerPool'] = {
-      clubs: [],
-      players: [{ id: 'shk-al', name: 'Al', clubId: 'shk', positions: [], active: true }],
+      clubs: [{ id: 'shk', name: 'Hawks', shortName: 'SHK' }],
+      players: [player('shk-al', 'Al'), player('shk-bo', 'Bo')],
     };
-    await harness.navigateByUrl('/platform/stats');
-    const button = (n: number) => page().querySelectorAll<HTMLButtonElement>('section button')[n]!;
-    const textarea = page().querySelector('textarea')!;
-    textarea.value = 'clubShort,name,AB,H,IP\nSHK,Al,4,2,5.1\nSHK,Nobody,1,0,';
-    textarea.dispatchEvent(new Event('input'));
-    await vi.waitFor(() => expect(button(0).disabled).toBe(false));
-    button(0).click();
-    await vi.waitFor(() => expect(page().querySelector('tbody')).toBeTruthy());
-    expect(page().querySelector('tbody')!.textContent).toContain('5.1');
-    expect(page().textContent).toContain('Line 3: Nobody (SHK) is not in the player list.');
-    expect(button(1).disabled).toBe(true);
+    docs['config/scoring'] = { ...DEFAULT_SCORING, gamesCapPerRound: null };
+    docs['seasons/2027'] = {};
+    docs['rounds/2027-1'] = { season: 2027, number: 1, revision: 0, publishedRevision: null };
+    docs['games/g1'] = {
+      ...{ season: 2027, roundId: '2027-1', startsAt: { toMillis: () => 0 } },
+      ...{ homeClubId: 'shk', awayClubId: 'lek', status: 'scheduled' },
+    };
+    await harness.navigateByUrl('/platform/stats?game=g1');
+    const button = (text: string) =>
+      [...page().querySelectorAll('button')].find((b) => b.textContent!.trim() === text)!;
+    const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      el.value = value;
+      el.dispatchEvent(new Event('input'));
+    };
+    const importCsv = async (rows: string) => {
+      type(page().querySelector('textarea')!, `clubShort,name,AB,H,IP\n${rows}`);
+      await vi.waitFor(() => expect(button('Put in the table').disabled).toBe(false));
+      button('Put in the table').click();
+    };
+    await vi.waitFor(() => expect(page().querySelector('textarea')).toBeTruthy());
+
+    await importCsv('SHK,Al,4,2,\nSHK,Nobody,1,0,');
+    await vi.waitFor(() =>
+      expect(page().textContent).toContain('Line 3: Nobody (SHK) is not in the player list.'),
+    );
+    expect(page().querySelector('tbody')).toBeNull();
+
+    await importCsv('SHK,Al,4,5,\nSHK,Bo,0,0,2.1');
+    await vi.waitFor(() => expect(page().textContent).toContain('Al: H is more than AB.'));
+    expect(button('Save stats').disabled).toBe(true);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await harness.navigateByUrl('/platform/games').catch(() => undefined);
+    expect(confirm).toHaveBeenCalled(); // Unsaved stats: stays on the page.
+    expect(url()).toContain('/platform/stats');
+
+    type(page().querySelector('input[aria-label="Al H"]')!, '2');
+    await vi.waitFor(() => expect(button('Save stats').disabled).toBe(false));
+    const cells = [...page().querySelectorAll('tbody tr')].map((tr) =>
+      [...tr.querySelectorAll('td')].slice(-3, -1).map((td) => td.textContent!.trim()),
+    );
+    expect(cells).toEqual([
+      ['2', '0'],
+      ['0', '7'],
+    ]);
+
+    button('Save stats').click();
+    await vi.waitFor(() => expect(docs['gameStats/g1']).toBeDefined());
+    expect(docs['gameStats/g1']['lines']).toMatchObject({
+      'shk-al': { batting: { atBat: 4, single: 2 } },
+      'shk-bo': { pitching: { out: 7 } },
+    });
+    expect(docs['games/g1']['status']).toBe('played');
+    expect(docs['rounds/2027-1']['revision']).toBe(1);
   });
 
   it('fills in the default scoring, and saves it only when asked', async () => {

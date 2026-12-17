@@ -1,12 +1,12 @@
-import { Club } from '../models/club';
 import { Player } from '../models/player';
 import { StatLine } from '../models/stats';
 import { csvLines, detectDelimiter, splitCsvLine } from './csv';
 import { slugify } from './slug';
 
 /**
- * Pure parser for a stats CSV: one file per game, one row per player. The format is
- * documented in docs/stats-csv.md. No Firebase here, so it is easy to unit test.
+ * Pure helpers for entering one game's stats. A CSV (docs/stats-csv.md) is read into the
+ * same rows as the form uses, and `checkStatRows` checks them however they were entered.
+ * No Firebase here, so it is easy to unit test.
  */
 
 const KEY_COLUMNS = ['clubShort', 'name'] as const;
@@ -34,23 +34,41 @@ export const STAT_COLUMNS = [
   'L',
   'SV',
 ] as const;
-type StatColumn = (typeof STAT_COLUMNS)[number];
+export type StatColumn = (typeof STAT_COLUMNS)[number];
 
 export const STATS_CSV_COLUMNS: readonly string[] = [...KEY_COLUMNS, ...STAT_COLUMNS];
 
-export interface StatsIssue {
+/** One player's row as entered: the text per column, missing or '' = 0. */
+export interface StatRow {
+  playerId: string;
+  values: Partial<Record<StatColumn, string>>;
+}
+
+export interface StatsFileIssue {
   /** 1-based line number in the file. */
   line: number;
   message: string;
 }
 
-export interface ParsedStats {
-  /** Rows without errors. */
+export interface StatsFile {
+  rows: StatRow[];
+  /** The file can't be used until these are fixed. */
+  errors: StatsFileIssue[];
+  warnings: StatsFileIssue[];
+}
+
+export interface StatRowIssue {
+  playerId: string;
+  message: string;
+}
+
+export interface CheckedStats {
+  /** The stats of every row without errors. */
   lines: StatLine[];
-  /** Must be fixed before the file can be saved. */
-  errors: StatsIssue[];
+  /** Must be fixed before saving. */
+  errors: StatRowIssue[];
   /** Worth a look, but fine to save. */
-  warnings: StatsIssue[];
+  warnings: StatRowIssue[];
 }
 
 /** Innings such as `5`, `5.1` or `5,2` (⅓ and ⅔) as outs; null if invalid. */
@@ -59,11 +77,14 @@ export function inningsToOuts(text: string): number | null {
   return match ? Number(match[1]) * 3 + Number(match[2] ?? 0) : null;
 }
 
-export function parseStatsCsv(
-  text: string,
-  pool: { clubs: Club[]; players: Player[] },
-): ParsedStats {
-  const result: ParsedStats = { lines: [], errors: [], warnings: [] };
+/** 16 outs = `5.1` innings. */
+export function outsToInnings(outs: number): string {
+  return outs % 3 ? `${Math.floor(outs / 3)}.${outs % 3}` : String(outs / 3);
+}
+
+/** Reads a CSV into rows: finds the columns and the players. Values are checked later. */
+export function readStatsCsv(text: string, players: Player[]): StatsFile {
+  const result: StatsFile = { rows: [], errors: [], warnings: [] };
   const lines = csvLines(text);
   const headerIndex = lines.findIndex((l) => l.trim() !== '');
   if (headerIndex < 0) {
@@ -101,19 +122,12 @@ export function parseStatsCsv(
     });
   }
 
-  const players = new Map(pool.players.map((p) => [p.id, p]));
+  const playerIds = new Set(players.map((p) => p.id));
   const seen = new Map<string, number>();
-  const clubs = new Set<string>();
-  /** The line that has the game's win, loss or save. */
-  const decisions: { W?: number; L?: number; SV?: number } = {};
-
   for (let i = headerIndex + 1; i < lines.length; i++) {
     const cells = splitCsvLine(lines[i], delimiter).map((c) => c.trim());
     if (cells.every((c) => c === '')) continue;
     const line = i + 1;
-    const problems: string[] = [];
-    const cell = (name: string) => (col(name) >= 0 ? (cells[col(name)] ?? '') : '');
-
     // E.g. `5,1` innings in a comma separated file: every value after it would be shifted.
     // Counts empty cells too, as the last columns are often empty.
     if (cells.length > header.length) {
@@ -123,48 +137,70 @@ export function parseStatsCsv(
       });
       continue;
     }
-
+    const cell = (name: string) => cells[col(name)] ?? '';
     const name = cell('name').replace(/\s+/g, ' ');
     const clubShort = cell('clubShort');
     if (!name || !clubShort) {
       result.errors.push({ line, message: 'clubShort and name are required.' });
       continue;
     }
-    const clubId = slugify(clubShort);
-    const playerId = `${clubId}-${slugify(name)}`;
-    const player = players.get(playerId);
-    if (!player) {
-      problems.push(`${name} (${clubShort}) is not in the player list.`);
-    } else if (!player.active) {
-      result.warnings.push({ line, message: `${name} is inactive in the player list.` });
-    }
+    const playerId = `${slugify(clubShort)}-${slugify(name)}`;
     const firstLine = seen.get(playerId);
-    if (firstLine !== undefined) problems.push(`${name} is already on line ${firstLine}.`);
-    else seen.set(playerId, line);
-    clubs.add(clubId);
+    if (!playerIds.has(playerId)) {
+      result.errors.push({ line, message: `${name} (${clubShort}) is not in the player list.` });
+    } else if (firstLine !== undefined) {
+      result.errors.push({ line, message: `${name} is already on line ${firstLine}.` });
+    } else {
+      seen.set(playerId, line);
+      result.rows.push({
+        playerId,
+        values: Object.fromEntries(STAT_COLUMNS.map((c) => [c, cell(c)])),
+      });
+    }
+  }
+  if (!result.rows.length && !result.errors.length) {
+    result.errors.push({ line: headerLine, message: 'The file has no players.' });
+  }
+  return result;
+}
+
+/** Checks the rows of one game, from a CSV or the form. `clubIds` are the game's clubs. */
+export function checkStatRows(rows: StatRow[], players: Player[], clubIds: string[]): CheckedStats {
+  const result: CheckedStats = { lines: [], errors: [], warnings: [] };
+  const byId = new Map(players.map((p) => [p.id, p]));
+  /** Who has the game's win, loss or save. */
+  const decisions: { W?: string; L?: string; SV?: string } = {};
+
+  for (const { playerId, values } of rows) {
+    const problems: string[] = [];
+    const player = byId.get(playerId);
+    const name = player?.name ?? playerId;
+    const text = (column: StatColumn) => (values[column] ?? '').trim();
+    const warn = (message: string) => result.warnings.push({ playerId, message });
+    if (player && !player.active) warn('Inactive in the player list.');
+    if (player && !clubIds.includes(player.clubId)) warn('Not from one of the clubs in this game.');
 
     const count = (column: StatColumn): number => {
-      const value = cell(column);
+      const value = text(column);
       if (value === '') return 0;
       if (/^\d{1,3}$/.test(value)) return Number(value);
       problems.push(`${column} "${value}" is not a whole number from 0.`);
       return 0;
     };
-    const before = problems.length;
     const hits = count('H');
     const double = count('2B');
     const triple = count('3B');
     const homeRun = count('HR');
     const atBat = count('AB');
     // Only compare numbers that could be read.
-    if (problems.length === before) {
+    if (!problems.length) {
       if (double + triple + homeRun > hits) {
         problems.push('2B + 3B + HR is more than H (H includes all hits).');
       }
-      if (hits > atBat && col('AB') >= 0) problems.push('H is more than AB.');
+      if (hits > atBat) problems.push('H is more than AB.');
     }
 
-    const innings = cell('IP');
+    const innings = text('IP');
     const out = innings === '' ? 0 : inningsToOuts(innings);
     if (out === null) {
       problems.push(`IP "${innings}" is not valid. Use 5, 5.1 (5⅓) or 5.2 (5⅔).`);
@@ -175,12 +211,12 @@ export function parseStatsCsv(
       if (!value) return 0;
       if (value > 1) problems.push(`${column} can only be 0 or 1.`);
       else if (decisions[column] !== undefined) {
-        problems.push(`${column} is already on line ${decisions[column]}: only one per game.`);
-      } else decisions[column] = line;
+        problems.push(`${decisions[column]} already has the ${column}: only one per game.`);
+      } else decisions[column] = name;
       return value;
     };
 
-    const stats: StatLine = {
+    const line: StatLine = {
       playerId,
       batting: {
         atBat,
@@ -209,24 +245,46 @@ export function parseStatsCsv(
         save: decision('SV'),
       },
     };
-    if (stats.pitching.win && stats.pitching.loss) {
+    if (line.pitching.win && line.pitching.loss) {
       problems.push('A pitcher cannot have both W and L.');
     }
     if (problems.length) {
-      result.errors.push(...problems.map((message) => ({ line, message })));
+      result.errors.push(...problems.map((message) => ({ playerId, message })));
     } else {
-      result.lines.push(stats);
+      result.lines.push(line);
     }
   }
-
-  if (!seen.size && !result.errors.length) {
-    result.errors.push({ line: headerLine, message: 'The file has no players.' });
-  }
-  if (clubs.size > 2) {
-    result.warnings.push({
-      line: headerLine,
-      message: `${clubs.size} clubs in the file, but a game has 2. Use one file per game.`,
-    });
-  }
   return result;
+}
+
+/** The form row of saved stats; zeros are left empty, so the table is easy to read. */
+export function toStatRow({ playerId, batting: b, pitching: p }: StatLine): StatRow {
+  const numbers: Record<Exclude<StatColumn, 'IP'>, number> = {
+    AB: b.atBat,
+    H: b.single + b.double + b.triple + b.homeRun,
+    '2B': b.double,
+    '3B': b.triple,
+    HR: b.homeRun,
+    R: b.run,
+    RBI: b.rbi,
+    BB: b.walk,
+    HBP: b.hitByPitch,
+    SB: b.stolenBase,
+    CS: b.caughtStealing,
+    SO: b.strikeout,
+    GDP: b.groundedIntoDoublePlay,
+    K: p.strikeout,
+    ER: p.earnedRun,
+    HA: p.hitAllowed,
+    BBA: p.walkIssued,
+    HB: p.hitBatter,
+    W: p.win,
+    L: p.loss,
+    SV: p.save,
+  };
+  const values: StatRow['values'] = { IP: p.out ? outsToInnings(p.out) : '' };
+  for (const [column, n] of Object.entries(numbers)) {
+    values[column as StatColumn] = n ? String(n) : '';
+  }
+  return { playerId, values };
 }

@@ -2,6 +2,7 @@ import { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { GameInUseError, GamesService } from '../../src/app/core/games.service';
+import { checkStatRows } from '../../src/app/core/stats-import';
 import { roundState } from '../../src/app/models/game';
 import { serviceAs, startEnv } from './app';
 
@@ -94,5 +95,28 @@ describe('rounds and games', () => {
     const left = await service.loadSeason(2027);
     expect(left.rounds.map((r) => r.number)).toEqual([1]);
     expect(left.games.map((g) => g.id)).toEqual([id]);
+  });
+
+  it('saves, replaces and removes the stats of a game', async () => {
+    const line = (playerId: string, AB: string) =>
+      checkStatRows([{ playerId, values: { AB } }], [], []).lines[0];
+    const { id } = await service.addGame(game('2027-1'));
+    expect(await service.loadStats(id)).toEqual([]);
+
+    await service.saveStats(id, [line('a', '3'), line('b', '4')]);
+    expect(await service.loadStats(id)).toEqual([line('a', '3'), line('b', '4')]);
+    expect((await service.loadSeason(2027)).games[0].status).toBe('played');
+
+    // A correction replaces everything: b did not play after all.
+    await service.saveStats(id, [line('a', '5')]);
+    expect(await service.loadStats(id)).toEqual([line('a', '5')]);
+
+    await service.removeStats(id);
+    expect(await service.loadStats(id)).toEqual([]);
+    expect((await service.loadSeason(2027)).games[0].status).toBe('scheduled');
+    expect(await revisions()).toEqual([
+      [1, 3],
+      [2, 0],
+    ]);
   });
 });

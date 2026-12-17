@@ -62,8 +62,8 @@ A separate area only for the super user (platform admin): everything central and
 Stat entry, the stats CSV import and "Publish round" live in the platform admin console.
 - [x] Default point values, shown as a cheat sheet on the scoring page (see [docs/rules.md](docs/rules.md#scoring-points-based))
 - [x] Platform admin creates rounds and games on `#/platform/games`, and moves postponed games between rounds
-- [ ] Platform admin enters and corrects player stat lines per game, with the points shown while typing
-- [ ] Stats CSV import (preview from Milestone 5) gets its apply step and writes `gameStats`
+- [x] Platform admin enters and corrects player stat lines per game, with the points shown while typing
+- [x] Stats CSV import (preview from Milestone 5) gets its apply step and writes `gameStats`
 - [ ] "Publish round" recomputes `roundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
 - [ ] Done when: entering or importing one game's stats updates the standings in every league
 

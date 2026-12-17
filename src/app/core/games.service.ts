@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { Timestamp } from 'firebase/firestore';
 import { Game, Round, roundId } from '../models/game';
+import { StatLine } from '../models/stats';
 import { FirestoreLoader } from './firebase';
 
 /** What the admin fills in for a game. */
@@ -101,6 +102,45 @@ export class GamesService {
     }
     await sdk.deleteDoc(sdk.doc(db, 'games', id));
   }
+
+  /** The saved stats of a game (1 read); empty = none yet. */
+  async loadStats(gameId: string): Promise<StatLine[]> {
+    const { db, sdk } = await this.firestore.load();
+    return toStatLines((await sdk.getDoc(sdk.doc(db, 'gameStats', gameId))).data());
+  }
+
+  /** Replaces all stats of a game. Its round then needs publishing (again). */
+  saveStats(gameId: string, lines: StatLine[]): Promise<void> {
+    return this.writeStats(gameId, lines);
+  }
+
+  /** Removes a game's stats, e.g. when they were entered for the wrong game. */
+  removeStats(gameId: string): Promise<void> {
+    return this.writeStats(gameId, null);
+  }
+
+  private async writeStats(gameId: string, lines: StatLine[] | null): Promise<void> {
+    const { db, sdk } = await this.firestore.load();
+    const gameRef = sdk.doc(db, 'games', gameId);
+    const statsRef = sdk.doc(db, 'gameStats', gameId);
+    // The game may have been moved since the page was loaded.
+    const game = toGame(gameId, (await sdk.getDoc(gameRef)).data() ?? {});
+    const batch = sdk.writeBatch(db);
+    batch.update(gameRef, { status: lines ? 'played' : 'scheduled' });
+    batch.update(sdk.doc(db, 'rounds', game.roundId), { revision: sdk.increment(1) });
+    if (lines) {
+      batch.set(statsRef, {
+        lines: Object.fromEntries(lines.map(({ playerId, ...stats }) => [playerId, stats])),
+      });
+    } else batch.delete(statsRef);
+    await batch.commit();
+  }
+}
+
+/** The lines of a `gameStats` doc. */
+export function toStatLines(data: Record<string, unknown> | undefined): StatLine[] {
+  const lines = (data?.['lines'] ?? {}) as Record<string, Omit<StatLine, 'playerId'>>;
+  return Object.entries(lines).map(([playerId, stats]) => ({ playerId, ...stats }));
 }
 
 /** By start time; games at the same time in a fixed order. */

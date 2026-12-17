@@ -131,6 +131,9 @@
                 @if (g.status === 'played') {
                   <span class="tag">{{ 'platform.games.hasStats' | t }}</span>
                 }
+                <a class="link" routerLink="/platform/stats" [queryParams]="{ game: g.id }">{{
+                  'platform.games.stats' | t
+                }}</a>
                 <button type="button" class="link" [disabled]="busy()" (click)="editGame(g)">
                   {{ 'platform.games.edit' | t }}
                 </button>

@@ -6,24 +6,25 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 
 ## Collections
 - `admins/{uid}` **(global: platform admins; leagues add their own `adminUids`)**: existence means platform admin. Checked by security rules.
-- `config/scoring` **(global)**, set on `#/platform/scoring`: point values in `batting` (`single`, `double`, `triple`, `homeRun`, `run`, `rbi`, `walk`, `stolenBase`, `strikeout`) and `pitching` (`out` = per out recorded, `strikeout`, `earnedRun`, `win`, `save`), and `gamesCapPerRound` (whole number from 1, or null = off). No doc = not set yet.
+- `config/scoring` **(global)**, set on `#/platform/scoring`: point values in `batting` (`single`, `double`, `triple`, `homeRun`, `run`, `rbi`, `walk`, `hitByPitch`, `stolenBase`, `caughtStealing`, `strikeout`, `groundedIntoDoublePlay`) and `pitching` (`out` = per out recorded, `strikeout`, `win`, `save`, `loss`, `earnedRun`, `hitAllowed`, `walkIssued`, `hitBatter`), and `gamesCapPerRound` (whole number from 1, or null = off). No doc = not set yet.
 - `seasons/{year}` **(global)**, set on `#/platform/seasons`: `openingDay` (Timestamp; team details lock from then, unset = open). A league plays the season in `leagues/{id}.season`.
 - `leagues/{id}.settings` **(per league)**, set on the league admin page: `rosterLock` (`auto` = draft picks and roles lock at `openingDay`, the default; `locked`; `open` = never locked), `transferPhase` (`closed` = the default, `reservations` = the pre-window, or `open`), `transferRound` (int from 1 or null: `rosterV2` counts from this round), `maxTeams` (2–30). Roster size is fixed in the code: 6 players, 2 pitching (`P`) and 4 batting (`B`); no transfer limit.
 - `clubs/{clubId}` **(global)**: name, shortName.
 - `clubs/{clubId}` and `players/{playerId}` use stable IDs derived from the data (`clubId` = slug of the short name, `playerId` = `{clubId}-{slug of name}`), so re-importing updates instead of duplicating.
 - `players/{playerId}` **(global)**: name, clubId, `positions` (list such as `["P", "SS"]`, display and filters only), jersey (number or null), active. Players are never deleted, only set inactive.
 - `meta/playerPool` **(global)**: denormalized copy of all clubs and players (`clubs`, `players`, `updatedAt`), rewritten by the admin import. The player list reads only this doc (1 read).
-- `rounds/{roundId}` **(global)**: season, roundNumber, startDate, endDate, status (`open` | `scored`).
-- `games/{gameId}` **(global)**: roundId, date, homeClubId, awayClubId, status. Each game of a doubleheader is its own record.
-- `playerGameStats/{gameId_playerId}` **(global)**: gameId, roundId, playerId, raw batting/pitching stats (the shape in `src/app/models/stats.ts`, also read from the [stats CSV](stats-csv.md)), `battingPoints`, `pitchingPoints`.
-- `playerRoundPoints/{roundId_playerId}` **(global)**: `battingPoints`, `pitchingPoints`, `gamesPlayed`.
+- `rounds/{season}-{number}` **(global)**, set on `#/platform/games`: season, number, `startDate` and `endDate` (`YYYY-MM-DD`, informative only), `revision` (goes up by one when a game or its stats change the points), `publishedRevision` and `publishedAt` (null = never published). The round has changed since it was published when the two revisions differ.
+- `games/{gameId}` **(global)**, set on `#/platform/games`: season, roundId, `startsAt` (Timestamp), homeClubId, awayClubId, status (`scheduled`, or `played` once it has stats). Each game of a doubleheader is its own record. A postponed game is moved to the round when it is played.
+- `gameStats/{gameId}` **(global)**: `lines`, the raw batting and pitching stats by player id (the shape in `src/app/models/stats.ts`, also read from the [stats CSV](stats-csv.md)). One doc per game, so a game costs 1 read and is always replaced as a whole. No points here.
+- `roundPoints/{roundId}` **(global)**: `players`, by player id: `batting`, `pitching` (points) and `games`. Written by Publish, one doc per round.
 - `leagues/{id}/teams/{uid}` **(per league)**: the doc id is the owner's uid (one team per user per league). ownerUid, name (1–40 chars), `shortName` (3 letters A–Ö, uppercase, unique in the league), `slogan` (0–80 chars, `''` = none), `createdAt`, `rosterV1` (list of 6 `{ playerId, role }` in draft order, where role is `P` (pitching), `B` (batting) or `null` (not chosen yet), effective from round 1), `rosterV2` (same shape or null, effective from `transferRound`), `transfersUsed`, `seasonPoints`, `joinCode` (the code the team joined with, checked by the rules). A roster's roles are complete with exactly 2 `P` and 4 `B` entries; scoring needs complete roles. `transfersUsed` = number of players in `rosterV2` who are not in `rosterV1` (role changes don't count), no limit. `reservation` (player id or null): a pre-window reservation not picked up yet.
 - `leagues/{id}/teamCodes/{CODE}` **(per league)**: `{ uid }`. Reserves a team short name. Written in the same batch as the team, so two teams in a league can never share a code; the old code is deleted when a team changes it.
 - `leagues/{id}/ownership/{playerId}` **(per league)**: `{ uid, reserved }`. The player is on `uid`'s roster (`reserved: false`) or reserved by `uid` in the pre-window (`true`). No doc = free agent. A doc can only be created once, so in the transfer window the rules make sure no two teams have the same player. The league admin syncs it from the rosters when the pre-window starts and when the window opens.
 - `leagues/{id}/meta/reservations` **(per league)**: `{ order, turn }`. The pre-window turn order (team ids, reverse standings) and whose turn it is. The team whose turn it is moves `turn` on by one.
 - `teams/{uid}.reservation`: the reserved player id, until it is picked up or the admin removes it.
 - Security rules check the roster shape: 6 entries, 6 distinct player ids, roles `P`/`B`/`null` with at most 2 `P` and 4 `B`. For the draft (entered by the league admin) unique ownership and active players are checked by the draft board; in the transfer window the rules enforce them through `ownership`.
-- `leagues/{id}/roundScores/{roundId_teamId}` **(per league)**: points for that round and a snapshot of the roster used.
+- `leagues/{id}/roundScores/{roundId}` **(per league)**: season, number and `teams`, by team id: `points`, `games`, `source` (`rosterV1` or `rosterV2`) and `roster`, the roster used with each player's points and games. One doc per round for the whole league.
+- `leagues/{id}/meta/standings` **(per league)**: `season`, `rounds` (published round numbers) and `teams` in table order: name, short name, rank (shared when points are equal), points, games and points per round. The league table in 1 read. Only Publish writes it; league admins can't.
 
 ## Rounds
 - A round is a block of games, not a calendar week. The admin assigns each game to a round manually.
@@ -31,12 +32,27 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 - Postponed games: pick one rule and document it in rules.md (counts in the round where it was actually played).
 
 ## Publish round (full recompute)
-With many leagues, step 1 runs once for everyone (shared scoring), and steps 2–3 run for every league's teams. A per-league `meta/standings` doc is also written so the league table costs 1 read.
+Run by the platform admin on `#/platform/games` (`src/app/core/publish.service.ts`, with the calculations in `points.ts`). Running it again gives the same result.
 
-1. Sum `playerGameStats` for the round into `playerRoundPoints` (apply the games cap if enabled).
-2. For each fantasy team, choose `rosterV2` if roundNumber >= `transferRound` and `rosterV2` is set, otherwise `rosterV1`. Sum each roster entry's round points for its role (`pitchingPoints` for `P`, `battingPoints` for `B`) into `roundScores`.
-3. Recompute each team's `seasonPoints` from all `roundScores`.
-Use batched writes (max 500 per batch). Re-running Publish must give the same result.
+1. Calculate `roundPoints` from the `gameStats` of the round's games, by start time (with a games cap, only a player's first N games count; `games` is the number that counted).
+2. For every league of the season that is not archived, in one batch per league:
+   - Score each team in `roundScores`: `pitching` points for role `P`, `batting` points for `B`, 0 without a role. `rosterV2` counts if it is set and the round is `transferRound` or later, otherwise `rosterV1`.
+   - Set each team's `seasonPoints` and `meta/standings` from all `roundScores`.
+3. Set the round's `publishedRevision` and `publishedAt`, only if every league succeeded. The revision is read before the stats, so a change made while publishing shows as "Changed since published".
+
+**Rosters of past rounds:** publishing again uses the roster saved in `roundScores`, so later roster changes don't change history. Today's roster is used instead if the saved one had incomplete roles, if the other roster counts now because `transferRound` changed, or if the admin asks for it (to fix a wrongly entered draft).
+
+**After changing the point values,** "Publish all rounds again" recalculates the published rounds of the chosen season.
+
+## Leaderboards (planned, Milestone 7)
+Two lists on the league's standings page: the players with the most batting points and the most pitching points. Top 5, expandable to 10, for the season (default) or one round. Each row shows rank, player, club, fantasy team (or "Free agent"), points and games played (G).
+
+- **New doc:** `playerTotals/{season}` **(global)**: `season`, `rounds` (the round numbers included) and `players`, by player id: `batting`, `pitching` and `games`. Publish recalculates it from all the season's `roundPoints`, never by adding to the old total. Everyone reads it, only the platform admin writes it.
+- **Reads:** 1 for the season, and 1 `roundPoints` doc per round opened. Names come from `meta/playerPool`. Fantasy teams come from the cached team list (1 read per team, shared with the Teams page).
+- **Who is listed:** every player with more than 0 points, owned or not. A two-way player can be on both lists, whichever role their fantasy team uses.
+- **Ties:** equal points share a rank, ordered by fewer games, then name. The list still stops at 5 or 10 rows.
+- **Fantasy team:** today's owner, also when showing an old round.
+- Rounds published before this exists need "Publish all rounds again" once.
 
 ## Draft and transfer window
 - "Rosters open" below means: `rosterLock` is `open`, or it is `auto`/unset and it is before `openingDay`.
@@ -51,6 +67,6 @@ Use batched writes (max 500 per batch). Re-running Publish must give the same re
 - Past rounds never change, because they use the roster snapshot stored in `roundScores`.
 
 ## Security rules principles
-- Everyone can read clubs, players, `meta/playerPool` and `seasons` (also logged out). Only the platform admin writes them, and later rounds, games, stats, points and `config/scoring`.
+- Everyone can read clubs, players, `meta/playerPool` and `seasons` (also logged out). Only the platform admin writes them, and `rounds`, `games`, `gameStats`, `roundPoints` and `config/scoring`, which are public too.
 - A league and everything under it is read by its members only (a team in it, its admins, the platform admin).
 - Users join a league with its code by creating one team (doc id and `ownerUid` = their uid) and change only its name, short name and slogan, until opening day. Owners may only change the roles in their `rosterV1` (while rosters are open). Only league admins write the players of `rosterV1`. Owners write `rosterV2`, `transfersUsed` and `reservation` only in the transfer window phases, checked against `ownership`.

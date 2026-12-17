@@ -9,13 +9,48 @@ table {
 
 th,
 td {
-  padding: 0.25rem 0.5rem;
-  text-align: right;
+  padding: 0.25rem;
+  text-align: center;
   border-bottom: 1px solid var(--color-border);
 }
 
+// The name stays visible while the stats scroll sideways.
 th:first-child,
 td:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 9rem;
+  padding-right: 0.5rem;
   text-align: left;
-  white-space: nowrap;
+  background: #fff;
+  border-right: 1px solid var(--color-border);
+}
+
+td input {
+  width: 2.75rem;
+  padding: 0.25rem;
+  text-align: center;
+}
+
+tr.invalid td:first-child {
+  color: var(--color-error);
+}
+
+// Pitching starts here.
+.pitching {
+  border-left: 1px solid var(--color-border);
+}
+
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
 }

@@ -1,0 +1,242 @@
+<ng-template #roundEditor let-f>
+  <form class="edit" (submit)="saveRound($event)" novalidate>
+    @if (!f.id) {
+      <label>
+        {{ 'platform.games.roundNumber' | t }}
+        <input
+          type="text"
+          inputmode="numeric"
+          maxlength="2"
+          [value]="f.number"
+          (input)="setRound({ number: value($event) })"
+        />
+      </label>
+    }
+    <label>
+      {{ 'platform.games.from' | t }}
+      <input type="date" [value]="f.startDate" (input)="setRound({ startDate: value($event) })" />
+    </label>
+    <label>
+      {{ 'platform.games.to' | t }}
+      <input type="date" [value]="f.endDate" (input)="setRound({ endDate: value($event) })" />
+    </label>
+    <div class="actions">
+      <button type="submit" class="btn" [disabled]="busy() || !roundValid(f)">
+        {{ 'platform.save' | t }}
+      </button>
+      <button type="button" class="link" (click)="roundForm.set(null)">
+        {{ 'team.cancel' | t }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+<ng-template #gameEditor let-f>
+  <form class="edit" (submit)="saveGame($event)" novalidate>
+    <label>
+      {{ 'platform.games.starts' | t }}
+      <input
+        type="datetime-local"
+        [value]="f.startsAt"
+        (input)="setGame({ startsAt: value($event) })"
+      />
+    </label>
+    <label>
+      {{ 'platform.games.home' | t }}
+      <select (change)="setGame({ homeClubId: value($event) })">
+        <option value="">{{ 'platform.games.chooseClub' | t }}</option>
+        @for (c of clubs(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === f.homeClubId">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      {{ 'platform.games.away' | t }}
+      <select (change)="setGame({ awayClubId: value($event) })">
+        <option value="">{{ 'platform.games.chooseClub' | t }}</option>
+        @for (c of clubs(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === f.awayClubId">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    @if (f.id) {
+      <label>
+        {{ 'platform.games.round' | t }}
+        <select (change)="setGame({ roundId: value($event) })">
+          @for (r of rounds(); track r.id) {
+            <option [value]="r.id" [selected]="r.id === f.roundId">{{ r.number }}</option>
+          }
+        </select>
+      </label>
+    }
+    <div class="actions">
+      <button type="submit" class="btn" [disabled]="busy() || !gameInput(f)">
+        {{ 'platform.save' | t }}
+      </button>
+      <button type="button" class="link" (click)="gameForm.set(null)">
+        {{ 'team.cancel' | t }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+<section class="card">
+  <h2>{{ 'platform.games.title' | t }}</h2>
+  <p class="muted">{{ 'platform.games.help' | t }}</p>
+
+  @if (seasons(); as years) {
+    @if (years.length) {
+      <label>
+        {{ 'platform.games.season' | t }}
+        <select [disabled]="busy()" (change)="chooseSeason(value($event))">
+          @for (y of years; track y) {
+            <option [value]="y" [selected]="y === season()">{{ y }}</option>
+          }
+        </select>
+      </label>
+    } @else {
+      <p>{{ 'platform.games.noSeasons' | t }}</p>
+    }
+  }
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  }
+
+  @if (rounds(); as list) {
+    @for (r of list; track r.id) {
+      <div class="round">
+        <div class="head">
+          <h3>{{ 'platform.games.round' | t }} {{ r.number }}</h3>
+          <span class="muted">{{ r.startDate }} – {{ r.endDate }}</span>
+          <span class="tag" [class.changed]="state(r) === 'changed'">{{
+            stateLabels[state(r)] | t
+          }}</span>
+        </div>
+
+        @if (roundForm(); as f) {
+          @if (f.id === r.id) {
+            <ng-container *ngTemplateOutlet="roundEditor; context: { $implicit: f }" />
+          }
+        }
+
+        <ul class="games">
+          @for (g of gamesIn(r); track g.id) {
+            <li>
+              <div class="game">
+                <span class="muted">{{ g.startsAt | date: 'yyyy-MM-dd HH:mm' }}</span>
+                <span class="clubs"
+                  >{{ clubName(g.homeClubId) }} – {{ clubName(g.awayClubId) }}</span
+                >
+                @if (g.status === 'played') {
+                  <span class="tag">{{ 'platform.games.hasStats' | t }}</span>
+                }
+                <a class="link" routerLink="/platform/stats" [queryParams]="{ game: g.id }">{{
+                  'platform.games.stats' | t
+                }}</a>
+                <button type="button" class="link" [disabled]="busy()" (click)="editGame(g)">
+                  {{ 'platform.games.edit' | t }}
+                </button>
+                @if (g.status !== 'played') {
+                  <button type="button" class="link" [disabled]="busy()" (click)="deleteGame(g)">
+                    {{ 'platform.games.delete' | t }}
+                  </button>
+                }
+              </div>
+              @if (gameForm(); as f) {
+                @if (f.id === g.id) {
+                  <ng-container *ngTemplateOutlet="gameEditor; context: { $implicit: f }" />
+                }
+              }
+            </li>
+          } @empty {
+            <li class="muted">{{ 'platform.games.noGames' | t }}</li>
+          }
+        </ul>
+
+        @if (gameForm(); as f) {
+          @if (!f.id && f.roundId === r.id) {
+            <ng-container *ngTemplateOutlet="gameEditor; context: { $implicit: f }" />
+          }
+        }
+
+        @if (canPublish(r)) {
+          <div class="actions">
+            <button
+              type="button"
+              class="btn"
+              [class.btn-secondary]="state(r) === 'published'"
+              [disabled]="busy()"
+              (click)="publish(r)"
+            >
+              {{
+                (state(r) === 'unpublished' ? 'platform.publish.title' : 'platform.publish.again')
+                  | t
+              }}
+            </button>
+            @if (state(r) !== 'unpublished') {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="currentRosters() === r.id"
+                  [disabled]="busy()"
+                  (change)="currentRosters.set($any($event.target).checked ? r.id : null)"
+                />
+                {{ 'platform.publish.currentRosters' | t }}
+              </label>
+            }
+          </div>
+        }
+
+        <div class="actions">
+          <button type="button" class="link" [disabled]="busy()" (click)="newGame(r)">
+            {{ 'platform.games.addGame' | t }}
+          </button>
+          <button type="button" class="link" [disabled]="busy()" (click)="editRound(r)">
+            {{ 'platform.games.editDates' | t }}
+          </button>
+          @if (!gamesIn(r).length && state(r) === 'unpublished') {
+            <button type="button" class="link" [disabled]="busy()" (click)="deleteRound(r)">
+              {{ 'platform.games.deleteRound' | t }}
+            </button>
+          }
+        </div>
+      </div>
+    } @empty {
+      <p>{{ 'platform.games.noRounds' | t }}</p>
+    }
+
+    @if (roundForm(); as f) {
+      @if (!f.id) {
+        <ng-container *ngTemplateOutlet="roundEditor; context: { $implicit: f }" />
+      }
+    }
+    <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="newRound()">
+      {{ 'platform.games.addRound' | t }}
+    </button>
+
+    @if (anyPublished()) {
+      <div class="round">
+        <p class="muted">{{ 'platform.publish.allHelp' | t }}</p>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="busy()"
+          (click)="publishAgain()"
+        >
+          {{ 'platform.publish.all' | t }}
+        </button>
+      </div>
+    }
+  } @else if (busy()) {
+    <p>{{ 'platform.loading' | t }}</p>
+  } @else if (!seasons()?.length && seasons()) {
+    <!-- No seasons: the text above says what to do. -->
+  } @else {
+    <button type="button" class="btn btn-secondary" (click)="load()">
+      {{ 'platform.retry' | t }}
+    </button>
+  }
+</section>
+
+<app-action-log />

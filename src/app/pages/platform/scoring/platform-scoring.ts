@@ -2,13 +2,14 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { PlatformService } from '../../../core/platform.service';
 import {
   ScoringForm,
+  fillDefaults,
   parseGamesCap,
   parsePoints,
   parseScoringForm,
   toScoringForm,
 } from '../../../core/scoring';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
-import { BATTING_STATS, PITCHING_STATS } from '../../../models/scoring';
+import { BATTING_STATS, DEFAULT_SCORING, PITCHING_STATS } from '../../../models/scoring';
 
 type Group = 'batting' | 'pitching';
 
@@ -25,17 +26,25 @@ export class PlatformScoring {
   protected readonly groups: {
     key: Group;
     title: StringKey;
-    stats: { key: string; label: StringKey }[];
+    stats: { key: string; label: StringKey; suggested: number }[];
   }[] = [
     {
       key: 'batting',
       title: 'platform.scoring.batting',
-      stats: BATTING_STATS.map((s) => ({ key: s, label: `platform.scoring.batting.${s}` })),
+      stats: BATTING_STATS.map((s) => ({
+        key: s,
+        label: `platform.scoring.batting.${s}`,
+        suggested: DEFAULT_SCORING.batting[s],
+      })),
     },
     {
       key: 'pitching',
       title: 'platform.scoring.pitching',
-      stats: PITCHING_STATS.map((s) => ({ key: s, label: `platform.scoring.pitching.${s}` })),
+      stats: PITCHING_STATS.map((s) => ({
+        key: s,
+        label: `platform.scoring.pitching.${s}`,
+        suggested: DEFAULT_SCORING.pitching[s],
+      })),
     },
   ];
 
@@ -66,6 +75,12 @@ export class PlatformScoring {
 
   protected setCap(gamesCapPerRound: string): void {
     this.form.update((f) => f && { ...f, gamesCapPerRound });
+  }
+
+  /** Fills in the form only; nothing is saved until Save. */
+  protected useDefaults(): void {
+    this.form.update((f) => f && fillDefaults(f));
+    this.message.set(null);
   }
 
   /** Empty fields are only missing, not wrong. */

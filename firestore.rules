@@ -56,16 +56,22 @@ service cloud.firestore {
       return d.keys().hasOnly(['batting', 'pitching', 'gamesCapPerRound'])
         && d.batting is map && d.pitching is map
         && d.batting.keys().hasOnly(['single', 'double', 'triple', 'homeRun', 'run', 'rbi',
-          'walk', 'stolenBase', 'strikeout'])
+          'walk', 'hitByPitch', 'stolenBase', 'caughtStealing', 'strikeout',
+          'groundedIntoDoublePlay'])
         && d.batting.single is number && d.batting.double is number
         && d.batting.triple is number && d.batting.homeRun is number
         && d.batting.run is number && d.batting.rbi is number
         && d.batting.walk is number && d.batting.stolenBase is number
-        && d.batting.strikeout is number
-        && d.pitching.keys().hasOnly(['out', 'strikeout', 'earnedRun', 'win', 'save'])
+        && d.batting.strikeout is number && d.batting.hitByPitch is number
+        && d.batting.caughtStealing is number
+        && d.batting.groundedIntoDoublePlay is number
+        && d.pitching.keys().hasOnly(['out', 'strikeout', 'win', 'save', 'loss',
+          'earnedRun', 'hitAllowed', 'walkIssued', 'hitBatter'])
         && d.pitching.out is number && d.pitching.strikeout is number
         && d.pitching.earnedRun is number && d.pitching.win is number
-        && d.pitching.save is number
+        && d.pitching.save is number && d.pitching.loss is number
+        && d.pitching.hitAllowed is number && d.pitching.walkIssued is number
+        && d.pitching.hitBatter is number
         && (d.gamesCapPerRound == null
           || (d.gamesCapPerRound is int && d.gamesCapPerRound >= 1));
     }
@@ -73,6 +79,70 @@ service cloud.firestore {
     match /config/scoring {
       allow read: if true;
       allow create, update: if isAdmin() && validScoring(request.resource.data);
+    }
+
+    // Rounds, games, stats and player points: real-world data shared by all leagues.
+    // Same shapes as src/app/models/game.ts and stats.ts.
+    function validRound(d, id) {
+      return d.keys().hasOnly(['season', 'number', 'startDate', 'endDate', 'revision',
+          'publishedRevision', 'publishedAt'])
+        && d.season is int && d.number is int && d.number >= 1
+        && id == string(d.season) + '-' + string(d.number)
+        && d.startDate is string && d.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && d.endDate is string && d.endDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && d.startDate <= d.endDate
+        && d.revision is int && d.revision >= 0
+        && (d.publishedRevision == null || d.publishedRevision is int)
+        && (d.publishedAt == null || d.publishedAt is timestamp);
+    }
+
+    function validGame(d) {
+      return d.keys().hasOnly(['season', 'roundId', 'startsAt', 'homeClubId', 'awayClubId',
+          'status'])
+        && d.season is int && d.startsAt is timestamp
+        && exists(/databases/$(database)/documents/rounds/$(d.roundId))
+        && get(/databases/$(database)/documents/rounds/$(d.roundId)).data.season == d.season
+        && d.homeClubId is string && d.awayClubId is string && d.homeClubId != d.awayClubId
+        && d.status in ['scheduled', 'played'];
+    }
+
+    match /rounds/{roundId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validRound(request.resource.data, roundId);
+      // Published points depend on it. (The app also checks that it has no games.)
+      allow delete: if isAdmin() && resource.data.publishedRevision == null;
+    }
+
+    match /games/{gameId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validGame(request.resource.data);
+      allow delete: if isAdmin()
+        && !exists(/databases/$(database)/documents/gameStats/$(gameId));
+    }
+
+    // gameStats/{gameId} = { lines }: the raw stats of one game, by player. Saved and
+    // removed together with the game's status.
+    function gameStatusAfter(gameId) {
+      return getAfter(/databases/$(database)/documents/games/$(gameId)).data.status;
+    }
+
+    match /gameStats/{gameId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['lines'])
+        && request.resource.data.lines is map
+        && gameStatusAfter(gameId) == 'played';
+      allow delete: if isAdmin() && gameStatusAfter(gameId) == 'scheduled';
+    }
+
+    // roundPoints/{roundId} = { season, number, players }: every player's points in a round,
+    // calculated by Publish.
+    match /roundPoints/{roundId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['season', 'number', 'players'])
+        && request.resource.data.players is map
+        && exists(/databases/$(database)/documents/rounds/$(roundId));
     }
 
     // Fantasy team details and rosters, used by the league rules below.
@@ -481,11 +551,18 @@ service cloud.firestore {
           && !lOnMyRosterAfter(leagueId, playerId);
       }
 
+      // roundScores/{roundId}: every team's score and the roster used. Written by Publish.
+      match /roundScores/{roundId} {
+        allow read: if isMember(leagueId);
+        allow write: if isPlatformAdmin();
+      }
+
       // meta/reservations = { order, turn }: the pre-window turn. meta/* is written by
-      // league admins (later also meta/standings); the team on turn moves it on by one.
+      // league admins (except meta/standings); the team on turn moves it on by one.
       match /meta/{docId} {
         allow read: if isMember(leagueId);
-        allow write: if canRunLeague(leagueId);
+        // The standings come from Publish: league admins must not change their own.
+        allow write: if canRunLeague(leagueId) && (docId != 'standings' || isPlatformAdmin());
         allow update: if docId == 'reservations' && signedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turn'])
           && request.resource.data.turn == resource.data.turn + 1

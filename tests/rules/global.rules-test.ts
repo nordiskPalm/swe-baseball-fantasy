@@ -4,9 +4,18 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  Firestore,
+  Timestamp,
+  deleteDoc,
+  doc,
+  getDoc,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { DEFAULT_SCORING } from '../../src/app/models/scoring';
 
 let env: RulesTestEnvironment;
 
@@ -41,8 +50,8 @@ beforeEach(async () => {
 });
 
 const anon = () => env.unauthenticatedContext().firestore();
-const user = () => env.authenticatedContext('user1').firestore();
-const admin = () => env.authenticatedContext('admin1').firestore();
+const user = () => env.authenticatedContext('user1').firestore() as unknown as Firestore;
+const admin = () => env.authenticatedContext('admin1').firestore() as unknown as Firestore;
 
 describe('player pool', () => {
   it('anyone can read clubs, players and the pool doc', async () => {
@@ -89,21 +98,7 @@ describe('admins', () => {
   });
 });
 
-const scoring = {
-  batting: {
-    single: 1,
-    double: 2,
-    triple: 3,
-    homeRun: 4,
-    run: 1,
-    rbi: 1,
-    walk: 1,
-    stolenBase: 1,
-    strikeout: -0.5,
-  },
-  pitching: { out: 0.5, strikeout: 1, earnedRun: -1, win: 3, save: 2 },
-  gamesCapPerRound: null,
-};
+const scoring = { ...DEFAULT_SCORING, gamesCapPerRound: null };
 
 describe('shared config', () => {
   it('scoring is public and written by the platform admin only', async () => {
@@ -140,7 +135,98 @@ describe('everything else', () => {
   });
 
   it('is denied by default', async () => {
-    await assertFails(getDoc(doc(admin(), 'rounds/r1')));
-    await assertFails(setDoc(doc(admin(), 'rounds/r1'), {}));
+    await assertFails(getDoc(doc(admin(), 'other/x')));
+    await assertFails(setDoc(doc(admin(), 'other/x'), {}));
+  });
+});
+
+describe('rounds and games', () => {
+  const round = {
+    season: 2027,
+    number: 1,
+    startDate: '2027-04-24',
+    endDate: '2027-04-30',
+    revision: 0,
+    publishedRevision: null,
+    publishedAt: null,
+  };
+  const game = {
+    season: 2027,
+    roundId: '2027-1',
+    startsAt: Timestamp.fromMillis(0),
+    homeClubId: 'shk',
+    awayClubId: 'lek',
+    status: 'scheduled',
+  };
+  const save = (path: string, data: object) => setDoc(doc(admin(), path), data);
+
+  beforeEach(() =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'rounds/2027-1'), round);
+      await setDoc(doc(ctx.firestore(), 'games/g1'), game);
+    }),
+  );
+
+  it('are public, and written by the platform admin only', async () => {
+    for (const [path, data] of [
+      ['rounds/2027-1', round],
+      ['games/g1', game],
+    ] as const) {
+      await assertSucceeds(getDoc(doc(anon(), path)));
+      await assertSucceeds(save(path, data));
+      await assertFails(setDoc(doc(user(), path), data));
+      await assertFails(deleteDoc(doc(user(), path)));
+    }
+  });
+
+  it('rejects malformed rounds', async () => {
+    await assertSucceeds(save('rounds/2027-2', { ...round, number: 2 }));
+    await assertFails(save('rounds/2027-3', { ...round, number: 2 }));
+    await assertFails(save('rounds/2027-0', { ...round, number: 0 }));
+    await assertFails(save('rounds/2027-1', { ...round, startDate: '24 april' }));
+    await assertFails(save('rounds/2027-1', { ...round, endDate: '2027-04-01' }));
+    await assertFails(save('rounds/2027-1', { ...round, extra: 1 }));
+  });
+
+  it('rejects malformed games, and games in a round that does not exist', async () => {
+    await assertFails(save('games/g2', { ...game, roundId: '2027-9' }));
+    await assertFails(save('games/g2', { ...game, season: 2026 }));
+    await assertFails(save('games/g2', { ...game, awayClubId: 'shk' }));
+    await assertFails(save('games/g2', { ...game, status: 'lost' }));
+    await assertFails(save('games/g2', { ...game, startsAt: 'soon' }));
+  });
+
+  it('stats are public, and saved or removed together with the game status', async () => {
+    const write = (db: Firestore, status: string, lines: unknown) => {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'games/g1'), { status });
+      if (lines === null) batch.delete(doc(db, 'gameStats/g1'));
+      else batch.set(doc(db, 'gameStats/g1'), { lines });
+      return batch.commit();
+    };
+    await assertFails(write(user(), 'played', {}));
+    await assertFails(write(admin(), 'scheduled', {}));
+    await assertFails(write(admin(), 'played', 'none'));
+    await assertFails(save('gameStats/g9', { lines: {} }));
+    await assertSucceeds(write(admin(), 'played', { p1: {} }));
+    await assertSucceeds(getDoc(doc(anon(), 'gameStats/g1')));
+    await assertFails(deleteDoc(doc(admin(), 'gameStats/g1')));
+    await assertSucceeds(write(admin(), 'scheduled', null));
+  });
+
+  it('keeps games with stats and published rounds', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'gameStats/g1'), { lines: {} });
+      await setDoc(doc(ctx.firestore(), 'games/g2'), game);
+      await setDoc(doc(ctx.firestore(), 'rounds/2027-2'), {
+        ...round,
+        number: 2,
+        publishedRevision: 0,
+      });
+    });
+    await assertFails(deleteDoc(doc(admin(), 'games/g1')));
+    await assertSucceeds(deleteDoc(doc(admin(), 'games/g2')));
+    await assertFails(deleteDoc(doc(admin(), 'rounds/2027-2')));
+    await assertSucceeds(deleteDoc(doc(admin(), 'rounds/2027-1')));
   });
 });

@@ -30,9 +30,6 @@
           <th scope="col" class="rank">{{ 'standings.rank' | t }}</th>
           <th scope="col" class="who">{{ 'standings.team' | t }}</th>
           <th scope="col">{{ 'standings.points' | t }}</th>
-          <th scope="col">
-            <abbr [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr>
-          </th>
         </tr>
       </thead>
       <tbody>
@@ -47,7 +44,6 @@
               }
             </td>
             <td class="points">{{ r.points }}</td>
-            <td>{{ r.games }}</td>
           </tr>
         }
       </tbody>

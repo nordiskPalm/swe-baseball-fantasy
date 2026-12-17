@@ -65,7 +65,7 @@ const en = {
   'standings.games': 'Games played',
   'standings.gamesShort': 'G',
   'standings.help':
-    "G is games played. For a team it is the games of all its players together. The best players lists show every player's points, also free agents, and the fantasy team they are on now.",
+    "The best players lists show every player's points, also free agents, and the fantasy team they are on now. G is games played.",
   'leaderboard.batting': 'Best hitters',
   'leaderboard.pitching': 'Best pitchers',
   'leaderboard.empty': 'No points yet.',

@@ -7,12 +7,13 @@ import { LeagueService } from '../../core/league.service';
 import { TeamInfo } from '../../models/fantasy-team';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 import { TeamForm } from '../../shared/team-form/team-form';
+import { TeamPoints } from '../../shared/team-points/team-points';
 import { Roster } from './roster/roster';
 import { TeamTransfers } from './transfers/transfers';
 
 @Component({
   selector: 'app-team',
-  imports: [RouterLink, TranslatePipe, DatePipe, Roster, TeamTransfers, TeamForm],
+  imports: [RouterLink, TranslatePipe, DatePipe, Roster, TeamTransfers, TeamForm, TeamPoints],
   templateUrl: './team.html',
   styleUrl: './team.scss',
 })

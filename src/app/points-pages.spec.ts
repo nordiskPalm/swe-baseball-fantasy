@@ -187,4 +187,40 @@ describe('pages with points', () => {
       expect(page().querySelector('a.btn')?.getAttribute('href')).toContain('/l/l1/team');
     });
   });
+
+  describe('team points', () => {
+    const details = () => [...page().querySelectorAll('app-team-points details')];
+
+    for (const [name, path] of [
+      ['the team page', '/l/l1/teams/u1'],
+      ['My team', '/l/l1/team'],
+    ]) {
+      it(`show the season and each round with its roster on ${name}`, async () => {
+        await open(path, published());
+        await vi.waitFor(() => expect(details()).toHaveLength(2));
+        expect(text(page().querySelector('.total'))).toBe('26 points · 5 G · place 2 of 2');
+        expect(details().map((d) => text(d.querySelector('summary')))).toEqual([
+          'Round 2 3 2 G',
+          'Round 1 23 3 G',
+        ]);
+        expect(reads).not.toContain('leagues/l1/roundScores/2027-1');
+
+        const round = details()[1] as HTMLDetailsElement;
+        round.open = true;
+        round.dispatchEvent(new Event('toggle'));
+        await vi.waitFor(() => expect(round.querySelectorAll('li')).toHaveLength(6));
+        expect([...round.querySelectorAll('li')].map(text).slice(0, 3)).toEqual([
+          'P Player a 12 1 G',
+          'P Player b 0 0 G',
+          'B Player c 8 1 G',
+        ]);
+      });
+    }
+
+    it('are left out until a round is published', async () => {
+      await open('/l/l1/teams/u1', baseDocs());
+      await vi.waitFor(() => expect(text(page())).toContain('Player a'));
+      expect(page().querySelector('app-team-points')?.textContent).toBe('');
+    });
+  });
 });

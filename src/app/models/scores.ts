@@ -55,6 +55,8 @@ export interface StandingsRow {
   games: number;
   /** Points by round number. */
   rounds: Record<string, number>;
+  /** Games played by round number; missing if last published before v0.7.0. */
+  roundGames?: Record<string, number>;
 }
 
 /** `leagues/{id}/meta/standings`: the league table in 1 read. */

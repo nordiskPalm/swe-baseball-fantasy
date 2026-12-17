@@ -1,0 +1,93 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { LeagueService } from '../../core/league.service';
+import { PlayerPoolService } from '../../core/player-pool.service';
+import { PointsService } from '../../core/points.service';
+import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { FantasyRole } from '../../models/player';
+import { Standings, TeamRoundScore } from '../../models/scores';
+
+/**
+ * A team's points: season total and rank, and each round with the roster that counted.
+ * 1 read, and 1 per round opened. Shows nothing until a round with the team is published.
+ */
+@Component({
+  selector: 'app-team-points',
+  imports: [TranslatePipe],
+  templateUrl: './team-points.html',
+  styleUrl: './team-points.scss',
+})
+export class TeamPoints {
+  private readonly points = inject(PointsService);
+  private readonly leagues = inject(LeagueService);
+  private readonly pool = inject(PlayerPoolService);
+
+  readonly teamId = input.required<string>();
+
+  private readonly standings = signal<Standings | null>(null);
+  protected readonly row = computed(() =>
+    this.standings()?.teams.find((r) => r.id === this.teamId()),
+  );
+  protected readonly teamCount = computed(() => this.standings()?.teams.length ?? 0);
+  /** The team's rounds, latest first. */
+  protected readonly rounds = computed(() =>
+    [...(this.standings()?.rounds ?? [])]
+      .reverse()
+      .filter((n) => this.row()?.rounds[n] !== undefined),
+  );
+  /** The opened rounds: undefined = loading, null = failed. */
+  protected readonly scores = signal<Record<number, TeamRoundScore | null | undefined>>({});
+  protected readonly error = signal(false);
+
+  private readonly players = computed(
+    () => new Map((this.pool.pool()?.players ?? []).map((p) => [p.id, p])),
+  );
+
+  constructor() {
+    void this.load();
+    effect(() => {
+      this.teamId();
+      untracked(() => this.scores.set({}));
+    });
+  }
+
+  protected async load(): Promise<void> {
+    this.error.set(false);
+    try {
+      const [standings] = await Promise.all([
+        this.points.loadStandings(this.leagues.id()!),
+        this.pool.load(),
+      ]);
+      this.standings.set(standings);
+    } catch (err) {
+      console.error('Could not load the points', err);
+      this.error.set(true);
+    }
+  }
+
+  /** Reads the roster of a round when it is opened. */
+  protected async open(round: number, isOpen: boolean): Promise<void> {
+    if (!isOpen || this.scores()[round]) return;
+    const id = this.teamId();
+    const set = (score: TeamRoundScore | null) => {
+      if (id === this.teamId()) this.scores.update((s) => ({ ...s, [round]: score }));
+    };
+    this.scores.update((s) => ({ ...s, [round]: undefined }));
+    try {
+      const { id: leagueId, season } = this.leagues.league()!;
+      const scores = await this.points.loadRoundScores(leagueId, season, round);
+      set(scores?.teams[id] ?? null);
+    } catch (err) {
+      console.error('Could not load the round', err);
+      set(null);
+    }
+  }
+
+  protected role(role: FantasyRole | null): StringKey {
+    if (!role) return 'teams.roleNotSet';
+    return role === 'P' ? 'team.roster.pitching' : 'team.roster.batting';
+  }
+
+  protected name(playerId: string): string {
+    return this.players().get(playerId)?.name ?? playerId;
+  }
+}

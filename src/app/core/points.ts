@@ -154,13 +154,17 @@ export function standingsRows(
   rounds: RoundScores[],
 ): StandingsRow[] {
   const rows = teams.map(({ id, name, shortName }) => {
-    const row: StandingsRow = { id, name, shortName, rank: 0, points: 0, games: 0, rounds: {} };
+    const roundGames: Record<string, number> = {};
+    const row: StandingsRow = {
+      ...{ id, name, shortName, rank: 0, points: 0, games: 0, rounds: {}, roundGames },
+    };
     for (const round of rounds) {
       const score = round.teams[id];
       if (!score) continue; // Joined after the round.
       row.points = tidy(row.points + score.points);
       row.games += score.games;
       row.rounds[round.number] = score.points;
+      roundGames[round.number] = score.games;
     }
     return row;
   });

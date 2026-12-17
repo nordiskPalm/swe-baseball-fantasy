@@ -55,6 +55,7 @@
     <p class="muted">{{ 'team.lockedInfo' | t }}</p>
   }
 
+  <app-team-points [teamId]="uid" />
   <app-roster [uid]="uid" />
   <app-team-transfers [uid]="uid" />
 }

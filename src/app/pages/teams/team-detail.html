@@ -30,6 +30,8 @@
     </p>
   }
 
+  <app-team-points [teamId]="t.id" />
+
   @if (t.rosterV2?.length) {
     <h2>
       {{ 'team.roster.afterTransfers' | t }}

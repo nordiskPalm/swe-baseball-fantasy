@@ -72,6 +72,15 @@ const en = {
   'leaderboard.more': 'Show top 10',
   'leaderboard.less': 'Show top 5',
 
+  'teamPoints.title': 'Points',
+  'teamPoints.points': 'points',
+  'teamPoints.rank': 'place',
+  'teamPoints.of': 'of',
+  'teamPoints.noRoster': 'No players drafted yet.',
+  'teamPoints.loading': 'Loading the round…',
+  'teamPoints.error': 'Could not load the points.',
+  'teamPoints.roundError': 'Could not load the round. Close it and open it again.',
+
   'teams.title': 'Teams',
   'teams.loading': 'Loading teams…',
   'teams.error': 'Could not load the teams. Check your connection and try again.',

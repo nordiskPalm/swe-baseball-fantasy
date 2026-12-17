@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { RosterEntry } from '../../models/fantasy-team';
 import { TranslatePipe } from '../../i18n/strings';
@@ -10,7 +11,7 @@ import { TranslatePipe } from '../../i18n/strings';
  */
 @Component({
   selector: 'app-roster-list',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: './roster-list.html',
   styleUrl: './roster-list.scss',
 })

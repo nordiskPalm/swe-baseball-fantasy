@@ -11,7 +11,9 @@ import {
   positionsIn,
   sortPlayers,
 } from '../../core/player-filter';
+import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
+import { PlayerTotals } from '../../models/scores';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 
 @Component({
@@ -22,6 +24,7 @@ import { StringKey, TranslatePipe } from '../../i18n/strings';
 })
 export class Players {
   private readonly poolService = inject(PlayerPoolService);
+  private readonly points = inject(PointsService);
   private readonly teamService = inject(FantasyTeamService);
   protected readonly leagues = inject(LeagueService);
   protected readonly auth = inject(AuthService);
@@ -62,8 +65,15 @@ export class Players {
       },
       owners,
     );
-    return sortPlayers(filtered, this.sort(), { clubNames: this.clubNames(), owners });
+    return sortPlayers(filtered, this.sort(), {
+      clubNames: this.clubNames(),
+      owners,
+      points: this.totals()?.players,
+    });
   });
+
+  /** Season points by player; null = not loaded, or no round published. */
+  protected readonly totals = signal<PlayerTotals | null>(null);
 
   protected readonly columns = computed(() => {
     const cols: { key: SortKey; label: StringKey }[] = [
@@ -73,11 +83,19 @@ export class Players {
       { key: 'positions', label: 'players.position' },
     ];
     if (this.teams()) cols.push({ key: 'team', label: 'players.team' });
+    if (this.totals()) {
+      cols.push(
+        { key: 'batting', label: 'player.battingShort' },
+        { key: 'pitching', label: 'player.pitchingShort' },
+        { key: 'games', label: 'standings.gamesShort' },
+      );
+    }
     return cols;
   });
 
   constructor() {
     void this.load();
+    void this.loadTotals();
     // Load the open league's teams once signed in (reuses the Teams page cache).
     effect(() => {
       if (this.auth.isLoggedIn() && this.leagues.id() && !this.teamService.allTeams()) {
@@ -105,6 +123,16 @@ export class Players {
     }
   }
 
+  /** The list works without points, so a failure is only logged. */
+  private async loadTotals(): Promise<void> {
+    try {
+      const season = this.leagues.league()?.season ?? (await this.points.currentSeason());
+      if (season !== null) this.totals.set(await this.points.loadTotals(season));
+    } catch (err) {
+      console.error('Could not load the points', err);
+    }
+  }
+
   protected async loadTeams(): Promise<void> {
     this.teamsError.set(false);
     try {
@@ -115,10 +143,12 @@ export class Players {
     }
   }
 
-  /** Same column flips the direction; a new column starts ascending. */
+  /** Same column flips the direction; a new column starts ascending, points with the most. */
   protected sortBy(key: SortKey): void {
     const s = this.sort();
-    this.sort.set({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' });
+    const first = ['batting', 'pitching', 'games'].includes(key) ? 'desc' : 'asc';
+    const flipped = s.dir === 'asc' ? 'desc' : 'asc';
+    this.sort.set({ key, dir: s.key === key ? flipped : first });
   }
 
   /** Spoken sort state for a column button. */

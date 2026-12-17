@@ -79,6 +79,9 @@
   }
 
   <p class="muted count" aria-live="polite">{{ players().length }} {{ 'players.count' | t }}</p>
+  @if (totals(); as totals) {
+    <p class="muted hint">{{ 'players.pointsHelp' | t }} {{ totals.season }}.</p>
+  }
 
   @if (players().length === 0) {
     <p class="muted">{{ 'players.noMatch' | t }}</p>
@@ -86,6 +89,7 @@
     <div
       class="sort"
       [class.with-team]="!!teams()"
+      [class.with-points]="!!totals()"
       role="group"
       [attr.aria-label]="'players.sortBy' | t"
     >
@@ -106,12 +110,12 @@
         </button>
       }
     </div>
-    <ul class="list" [class.with-team]="!!teams()">
+    <ul class="list" [class.with-team]="!!teams()" [class.with-points]="!!totals()">
       @for (p of players(); track p.id) {
         <li class="row" [class.inactive]="!p.active">
           <span class="jersey" [attr.aria-label]="'players.jersey' | t">{{ p.jersey ?? '–' }}</span>
           <span class="name">
-            {{ p.name }}
+            <a class="link" [routerLink]="['/players', p.id]">{{ p.name }}</a>
             @if (!p.active) {
               <span class="tag">{{ 'players.inactive' | t }}</span>
             }
@@ -128,6 +132,21 @@
               } @else {
                 <span class="muted">{{ 'players.freeAgent' | t }}</span>
               }
+            </span>
+          }
+          @if (totals(); as totals) {
+            @let sum = totals.players[p.id];
+            <span class="season">
+              <span class="batting">
+                <span class="label">{{ 'player.battingShort' | t }}</span> {{ sum?.batting ?? '–' }}
+              </span>
+              <span class="pitching">
+                <span class="label">{{ 'player.pitchingShort' | t }}</span>
+                {{ sum?.pitching ?? '–' }}
+              </span>
+              <span class="games">
+                <span class="label">{{ 'standings.gamesShort' | t }}</span> {{ sum?.games ?? 0 }}
+              </span>
             </span>
           }
         </li>

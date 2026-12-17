@@ -72,6 +72,20 @@ const en = {
   'leaderboard.more': 'Show top 10',
   'leaderboard.less': 'Show top 5',
 
+  'player.back': 'All players',
+  'player.loading': 'Loading the player…',
+  'player.error': 'Could not load the player. Check your connection and try again.',
+  'player.notFound': 'Player not found',
+  'player.batting': 'Batting',
+  'player.pitching': 'Pitching',
+  'player.battingShort': 'Bat',
+  'player.pitchingShort': 'Pitch',
+  'player.noPoints': 'No points yet this season.',
+  'player.help':
+    "A fantasy team gets the player's batting or pitching points, depending on the role it chose. Open a round to see the stats of each game.",
+  'player.notCounted': 'does not count',
+  'player.cap': "Only a player's first games in a round count, at most",
+
   'teamPoints.title': 'Points',
   'teamPoints.points': 'points',
   'teamPoints.rank': 'place',
@@ -452,6 +466,8 @@ const en = {
   'players.allPositions': 'All positions',
   'players.showInactive': 'Show inactive players',
   'players.count': 'players',
+  'players.pointsHelp':
+    'Bat and Pitch are points for batting and pitching, and G is games played, in season',
   'players.jersey': '#',
   'players.inactive': 'inactive',
   'players.loading': 'Loading players…',

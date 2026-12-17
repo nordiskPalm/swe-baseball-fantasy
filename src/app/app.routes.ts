@@ -7,6 +7,10 @@ export const routes: Routes = [
     path: 'players',
     loadComponent: () => import('./pages/players/players').then((m) => m.Players),
   },
+  {
+    path: 'players/:id',
+    loadComponent: () => import('./pages/players/player-detail').then((m) => m.PlayerDetail),
+  },
   { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
   {
     path: 'join',

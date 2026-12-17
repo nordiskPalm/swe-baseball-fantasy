@@ -288,3 +288,19 @@ export function toStatRow({ playerId, batting: b, pitching: p }: StatLine): Stat
   }
   return { playerId, values };
 }
+
+const PITCHING_START = STAT_COLUMNS.indexOf('IP');
+/** Shown also when 0, if there are other stats of the same kind. */
+const ALWAYS: StatColumn[] = ['AB', 'H', 'IP', 'K', 'ER'];
+
+/** A stat line as text, e.g. `AB 4 · H 2 · HR 1`; '' = no stats of that kind. */
+export function statSummary(line: StatLine, part: 'batting' | 'pitching'): string {
+  const { values } = toStatRow(line);
+  const columns =
+    part === 'batting' ? STAT_COLUMNS.slice(0, PITCHING_START) : STAT_COLUMNS.slice(PITCHING_START);
+  if (!columns.some((c) => values[c])) return '';
+  return columns
+    .filter((c) => values[c] || ALWAYS.includes(c))
+    .map((c) => `${c} ${values[c] || 0}`)
+    .join(' · ');
+}

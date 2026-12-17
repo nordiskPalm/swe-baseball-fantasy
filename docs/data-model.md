@@ -55,6 +55,11 @@ Two lists on the league's standings page: the players with the most batting poin
 - **Fantasy team:** today's owner, also when showing an old round.
 - Rounds published before v0.7.0 need "Publish all rounds again" once.
 
+## Player page and player list
+- `#/players/:id` (public) reads the season's `roundPoints` (1 read per published round, kept for the visit). Opening a round reads its `games` and their `gameStats` (2 reads per game) and shows the stats with their points.
+- The player list reads `playerTotals` (1 read) and can be sorted by points.
+- The season is the open league's, else this year's if it is in `seasons`, else the latest.
+
 ## Draft and transfer window
 - "Rosters open" below means: `rosterLock` is `open`, or it is `auto`/unset and it is before `openingDay`.
 - The admin enters the draft (`rosterV1`, players only) while rosters are open. A re-draft keeps the roles of players who stay; new players get `null`.

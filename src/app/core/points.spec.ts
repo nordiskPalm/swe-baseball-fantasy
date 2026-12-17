@@ -2,8 +2,10 @@ import { DEFAULT_SCORING, Scoring } from '../models/scoring';
 import { PlayerRoundPoints, RoundScores, TeamRoundScore } from '../models/scores';
 import { StatLine } from '../models/stats';
 import {
+  leaderboard,
   playerRoundPoints,
   rosterForRound,
+  seasonTotals,
   standingsRows,
   statPoints,
   teamRoundScore,
@@ -151,5 +153,60 @@ describe('standingsRows', () => {
       [4, 'New', 0, 0],
     ]);
     expect(rows[0].rounds).toEqual({ 1: 9, 2: 3 });
+  });
+});
+
+describe('seasonTotals', () => {
+  it('sums every round, in order', () => {
+    const a = (batting: number, pitching: number) => ({ a: { batting, pitching, games: 1 } });
+    const b = { b: { batting: 1, pitching: 0, games: 2 } };
+    expect(
+      seasonTotals(2027, [
+        { season: 2027, number: 2, players: { ...a(0.2, -3), ...b } },
+        { season: 2027, number: 1, players: a(0.1, 1) },
+      ]),
+    ).toEqual({
+      season: 2027,
+      rounds: [1, 2],
+      players: {
+        a: { batting: 0.3, pitching: -2, games: 2 },
+        b: { batting: 1, pitching: 0, games: 2 },
+      },
+    });
+    expect(seasonTotals(2027, [])).toEqual({ season: 2027, rounds: [], players: {} });
+  });
+});
+
+describe('leaderboard', () => {
+  const p = (batting: number, pitching = 0, games = 3) => ({ batting, pitching, games });
+  const top = (players: Record<string, PlayerRoundPoints>, size = 5) =>
+    leaderboard(players, 'batting', size, (id) => id).map((r) => [r.rank, r.playerId, r.points]);
+
+  it('lists the most points first, for batting or pitching', () => {
+    const players = { a: p(2, 9), b: p(7, 4), c: p(5) };
+    expect(top(players)).toEqual([
+      [1, 'b', 7],
+      [2, 'c', 5],
+      [3, 'a', 2],
+    ]);
+    expect(leaderboard(players, 'pitching', 1, (id) => id)).toEqual([
+      { playerId: 'a', rank: 1, points: 9, games: 3 },
+    ]);
+  });
+
+  it('leaves out players without points, also below 0', () => {
+    expect(top({ a: p(0), b: p(-2), c: p(1) })).toEqual([[1, 'c', 1]]);
+  });
+
+  it('ties share a rank: fewer games first, then name, cut at the size', () => {
+    const players = { ö: p(4), a: p(4), few: p(4, 0, 1), best: p(8), last: p(1) };
+    expect(top(players)).toEqual([
+      [1, 'best', 8],
+      [2, 'few', 4],
+      [2, 'a', 4],
+      [2, 'ö', 4],
+      [5, 'last', 1],
+    ]);
+    expect(top(players, 3)).toHaveLength(3);
   });
 });

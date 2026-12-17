@@ -67,7 +67,8 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] "Publish round" recomputes `roundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
 - [x] Done when: entering or importing one game's stats, and publishing its round, updates the standings in every league
 
-### ⬜ Milestone 7: Standings
+### 🚧 Milestone 7: Standings
+- [x] Season totals per player (`playerTotals`), updated when a round is published
 - [ ] League table, team page, player page with points history and games played
 - [ ] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards-planned-milestone-7))
 

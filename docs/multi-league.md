@@ -41,7 +41,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - `clubs`, `players`, `meta/playerPool`: unchanged.
 - `seasons/{year}`: `openingDay`.
 - `config/scoring`: point values and `gamesCapPerRound`, shared by every league.
-- `rounds`, `games`, `gameStats`, `roundPoints`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
+- `rounds`, `games`, `gameStats`, `roundPoints`, `playerTotals`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
 
 ### Per league
 - `leagues/{leagueId}`: `name`, `season` (year, for `seasons/{year}`), `ownerUid`, `adminUids` (list), `joinCode`, `teamCount`, `createdAt`, `archived` (optional, missing = false), `settings` (`rosterLock`, `transferPhase`, `transferRound`, `maxTeams` 2–30; later `draftType`: `offline` | `live`). Roster size stays fixed in the code.

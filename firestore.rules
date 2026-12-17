@@ -81,6 +81,60 @@ service cloud.firestore {
       allow create, update: if isAdmin() && validScoring(request.resource.data);
     }
 
+    // Rounds, games, stats and player points: real-world data shared by all leagues.
+    // Same shapes as src/app/models/game.ts and stats.ts.
+    function validRound(d, id) {
+      return d.keys().hasOnly(['season', 'number', 'startDate', 'endDate', 'revision',
+          'publishedRevision', 'publishedAt'])
+        && d.season is int && d.number is int && d.number >= 1
+        && id == string(d.season) + '-' + string(d.number)
+        && d.startDate is string && d.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && d.endDate is string && d.endDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && d.startDate <= d.endDate
+        && d.revision is int && d.revision >= 0
+        && (d.publishedRevision == null || d.publishedRevision is int)
+        && (d.publishedAt == null || d.publishedAt is timestamp);
+    }
+
+    function validGame(d) {
+      return d.keys().hasOnly(['season', 'roundId', 'startsAt', 'homeClubId', 'awayClubId',
+          'status'])
+        && d.season is int && d.startsAt is timestamp
+        && exists(/databases/$(database)/documents/rounds/$(d.roundId))
+        && get(/databases/$(database)/documents/rounds/$(d.roundId)).data.season == d.season
+        && d.homeClubId is string && d.awayClubId is string && d.homeClubId != d.awayClubId
+        && d.status in ['scheduled', 'played'];
+    }
+
+    match /rounds/{roundId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validRound(request.resource.data, roundId);
+      // Published points depend on it. (The app also checks that it has no games.)
+      allow delete: if isAdmin() && resource.data.publishedRevision == null;
+    }
+
+    match /games/{gameId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validGame(request.resource.data);
+      allow delete: if isAdmin()
+        && !exists(/databases/$(database)/documents/gameStats/$(gameId));
+    }
+
+    // gameStats/{gameId} = { lines }: the raw stats of one game, by player. Saved and
+    // removed together with the game's status.
+    function gameStatusAfter(gameId) {
+      return getAfter(/databases/$(database)/documents/games/$(gameId)).data.status;
+    }
+
+    match /gameStats/{gameId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['lines'])
+        && request.resource.data.lines is map
+        && gameStatusAfter(gameId) == 'played';
+      allow delete: if isAdmin() && gameStatusAfter(gameId) == 'scheduled';
+    }
+
     // Fantasy team details and rosters, used by the league rules below.
     // Team details: name, a 3-letter short name and a slogan.
     function validTeamInfo(d) {

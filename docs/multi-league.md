@@ -18,7 +18,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 ## Assessment of the v1 code
 
 ### Already league-friendly
-- Shared real-world data lives in its own collections: `clubs`, `players`, `meta/playerPool`, and later `rounds`, `games`, `playerGameStats` and `playerRoundPoints`. They stay global.
+- Shared real-world data lives in its own collections: `clubs`, `players`, `meta/playerPool`, and later `rounds`, `games`, `gameStats` and `roundPoints`. They stay global.
 - Roster logic is pure and has no Firestore paths (`src/app/core/roster.ts`, `player-filter.ts`, `season.ts`), so it carries over unchanged.
 - The uniqueness pattern works the same per league: a reservation doc (`teamCodes/{CODE}`) written in the same batch and checked with `existsAfter`.
 - Reads per league are small: a team list costs 1 read per team.
@@ -41,7 +41,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - `clubs`, `players`, `meta/playerPool`: unchanged.
 - `seasons/{year}`: `openingDay`.
 - `config/scoring`: point values and `gamesCapPerRound`, shared by every league.
-- `rounds`, `games`, `playerGameStats`, `playerRoundPoints`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
+- `rounds`, `games`, `gameStats`, `roundPoints`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
 
 ### Per league
 - `leagues/{leagueId}`: `name`, `season` (year, for `seasons/{year}`), `ownerUid`, `adminUids` (list), `joinCode`, `teamCount`, `createdAt`, `archived` (optional, missing = false), `settings` (`rosterLock`, `transferPhase`, `transferRound`, `maxTeams` 2–30; later `draftType`: `offline` | `live`). Roster size stays fixed in the code.

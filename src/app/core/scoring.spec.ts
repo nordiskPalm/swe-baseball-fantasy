@@ -1,5 +1,6 @@
 import { DEFAULT_SCORING, Scoring } from '../models/scoring';
 import {
+  completeScoring,
   fillDefaults,
   parseGamesCap,
   parsePoints,
@@ -55,5 +56,8 @@ describe('scoring form', () => {
     expect(form.batting['single']).toBe('1');
     expect(form.batting['hitByPitch']).toBe('');
     expect(parseScoringForm(form)).toBeNull();
+    expect(completeScoring({ ...scoring, batting } as Scoring)).toBeNull();
+    expect(completeScoring(scoring)).toEqual(scoring);
+    expect(completeScoring(null)).toBeNull();
   });
 });

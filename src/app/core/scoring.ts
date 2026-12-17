@@ -18,6 +18,11 @@ export function toScoringForm(saved: Scoring | null): ScoringForm {
   };
 }
 
+/** The saved scoring if it has a value for every stat, else null (e.g. a stat was added). */
+export function completeScoring(saved: Scoring | null): Scoring | null {
+  return saved && parseScoringForm(toScoringForm(saved));
+}
+
 /** The form with every point value set to its default. The games cap stays as it is. */
 export function fillDefaults(form: ScoringForm): ScoringForm {
   const { batting, pitching } = toScoringForm({ ...DEFAULT_SCORING, gamesCapPerRound: null });

@@ -1,96 +1,205 @@
+<ng-template #issues let-list>
+  <ul class="errors">
+    @for (i of list; track $index) {
+      <li>
+        @if (i.line) {
+          {{ 'admin.import.line' | t }} {{ i.line }}: {{ i.message }}
+        } @else {
+          {{ playerName(i.playerId) }}: {{ i.message }}
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
+
 <section class="card">
   <h2>{{ 'platform.stats.title' | t }}</h2>
   <p class="muted">{{ 'platform.stats.help' | t }}</p>
-  <p>
-    <a href="sample-stats.csv" download>{{ 'admin.import.sample' | t }}</a>
-  </p>
 
-  <label>
-    {{ 'admin.import.file' | t }}
-    <input type="file" accept=".csv,text/csv,text/plain" (change)="onFile($event)" />
-  </label>
-  <label>
-    {{ 'admin.import.paste' | t }}
-    <textarea
-      rows="6"
-      spellcheck="false"
-      [value]="csv()"
-      (input)="setCsv($any($event.target).value)"
-    ></textarea>
-  </label>
-
-  <button type="button" class="btn" [disabled]="busy() || !csv().trim()" (click)="makePreview()">
-    {{ (busy() ? 'admin.import.working' : 'admin.import.preview') | t }}
-  </button>
-
-  @if (message(); as m) {
-    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+  @if (seasons(); as years) {
+    <label>
+      {{ 'platform.games.season' | t }}
+      <select #seasonSelect [disabled]="busy()" (change)="chooseSeason(seasonSelect)">
+        @for (y of years; track y) {
+          <option [value]="y" [selected]="y === season()">{{ y }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      {{ 'platform.stats.game' | t }}
+      <select #gameSelect [disabled]="busy()" (change)="chooseGame(gameSelect)">
+        <option value="">{{ 'platform.stats.chooseGame' | t }}</option>
+        @for (r of rounds(); track r.id) {
+          <optgroup [label]="('platform.games.round' | t) + ' ' + r.number">
+            @for (g of gamesIn(r); track g.id) {
+              <option [value]="g.id" [selected]="g.id === gameId()">
+                {{ g.startsAt | date: 'yyyy-MM-dd HH:mm' }} {{ clubName(g.homeClubId) }} –
+                {{ clubName(g.awayClubId) }}
+                @if (g.status === 'played') {
+                  ({{ 'platform.stats.saved' | t }})
+                }
+              </option>
+            }
+          </optgroup>
+        }
+      </select>
+    </label>
+  } @else if (busy()) {
+    <p>{{ 'platform.loading' | t }}</p>
+  } @else {
+    <button type="button" class="btn btn-secondary" (click)="load()">
+      {{ 'platform.retry' | t }}
+    </button>
   }
 
-  @if (preview(); as p) {
-    @if (p.errors.length) {
-      <h3 class="error">{{ 'platform.stats.errors' | t }}</h3>
-      <ul class="errors">
-        @for (e of p.errors; track $index) {
-          <li>{{ 'admin.import.line' | t }} {{ e.line }}: {{ e.message }}</li>
-        }
-      </ul>
-    }
-    @if (p.warnings.length) {
-      <h3>{{ 'platform.stats.warnings' | t }}</h3>
-      <ul class="errors">
-        @for (w of p.warnings; track $index) {
-          <li>{{ 'admin.import.line' | t }} {{ w.line }}: {{ w.message }}</li>
-        }
-      </ul>
+  @if (rows(); as list) {
+    <details>
+      <summary>{{ 'platform.stats.import' | t }}</summary>
+      <div class="import">
+        <p class="muted">{{ 'platform.stats.importHelp' | t }}</p>
+        <p>
+          <a href="sample-stats.csv" download>{{ 'admin.import.sample' | t }}</a>
+        </p>
+        <label>
+          {{ 'admin.import.file' | t }}
+          <input type="file" accept=".csv,text/csv,text/plain" (change)="onFile($event)" />
+        </label>
+        <label>
+          {{ 'admin.import.paste' | t }}
+          <textarea
+            rows="6"
+            spellcheck="false"
+            [value]="csv()"
+            (input)="setCsv($any($event.target).value)"
+          ></textarea>
+        </label>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="busy() || !csv().trim()"
+          (click)="importCsv()"
+        >
+          {{ 'platform.stats.toTable' | t }}
+        </button>
+      </div>
+    </details>
+
+    @if (file(); as f) {
+      @if (f.errors.length) {
+        <h3 class="error">{{ 'platform.stats.fileErrors' | t }}</h3>
+        <ng-container *ngTemplateOutlet="issues; context: { $implicit: f.errors }" />
+      }
+      @if (f.warnings.length) {
+        <h3>{{ 'platform.stats.warnings' | t }}</h3>
+        <ng-container *ngTemplateOutlet="issues; context: { $implicit: f.warnings }" />
+      }
     }
 
-    @if (p.lines.length) {
-      <h3>{{ 'platform.stats.players' | t }} ({{ p.lines.length }})</h3>
-      <div class="table" tabindex="0">
+    @if (list.length) {
+      <div class="table">
         <table>
           <thead>
             <tr>
-              <th scope="col">{{ 'players.name' | t }}</th>
+              <th scope="col">{{ 'platform.stats.player' | t }}</th>
               @for (c of columns; track c) {
-                <th scope="col">{{ c }}</th>
+                <th scope="col" [class.pitching]="c === 'IP'">{{ c }}</th>
               }
+              @if (scoring()) {
+                <th scope="col" class="pitching">{{ 'platform.stats.battingPoints' | t }}</th>
+                <th scope="col">{{ 'platform.stats.pitchingPoints' | t }}</th>
+              }
+              <td></td>
             </tr>
           </thead>
           <tbody>
-            @for (l of p.lines; track l.playerId) {
-              <tr>
-                <td>{{ playerNames().get(l.playerId) ?? l.playerId }}</td>
-                <td>{{ l.batting.atBat }}</td>
-                <td>{{ hits(l.batting) }}</td>
-                <td>{{ l.batting.double }}</td>
-                <td>{{ l.batting.triple }}</td>
-                <td>{{ l.batting.homeRun }}</td>
-                <td>{{ l.batting.run }}</td>
-                <td>{{ l.batting.rbi }}</td>
-                <td>{{ l.batting.walk }}</td>
-                <td>{{ l.batting.hitByPitch }}</td>
-                <td>{{ l.batting.stolenBase }}</td>
-                <td>{{ l.batting.caughtStealing }}</td>
-                <td>{{ l.batting.strikeout }}</td>
-                <td>{{ l.batting.groundedIntoDoublePlay }}</td>
-                <td>{{ innings(l.pitching.out) }}</td>
-                <td>{{ l.pitching.strikeout }}</td>
-                <td>{{ l.pitching.earnedRun }}</td>
-                <td>{{ l.pitching.hitAllowed }}</td>
-                <td>{{ l.pitching.walkIssued }}</td>
-                <td>{{ l.pitching.hitBatter }}</td>
-                <td>{{ l.pitching.win }}</td>
-                <td>{{ l.pitching.loss }}</td>
-                <td>{{ l.pitching.save }}</td>
+            @for (r of list; track r.playerId) {
+              <tr [class.invalid]="withErrors().has(r.playerId)">
+                <td>
+                  {{ playerName(r.playerId) }}
+                  <span class="muted">{{ playerClub(r.playerId) }}</span>
+                </td>
+                @for (c of columns; track c) {
+                  <td [class.pitching]="c === 'IP'">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      [attr.aria-label]="playerName(r.playerId) + ' ' + c"
+                      [value]="r.values[c] ?? ''"
+                      [disabled]="busy()"
+                      (input)="setValue(r.playerId, c, $event)"
+                    />
+                  </td>
+                }
+                @if (scoring()) {
+                  <td class="pitching">{{ points().get(r.playerId)?.batting ?? '–' }}</td>
+                  <td>{{ points().get(r.playerId)?.pitching ?? '–' }}</td>
+                }
+                <td>
+                  <button
+                    type="button"
+                    class="link"
+                    [disabled]="busy()"
+                    [attr.aria-label]="('platform.stats.remove' | t) + ' ' + playerName(r.playerId)"
+                    (click)="removePlayer(r.playerId)"
+                  >
+                    {{ 'platform.stats.remove' | t }}
+                  </button>
+                </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+      <p class="muted">{{ 'platform.stats.legend' | t }}</p>
+      @if (!scoring()) {
+        <p class="muted">{{ 'platform.stats.noScoring' | t }}</p>
+      }
+    } @else {
+      <p>{{ 'platform.stats.empty' | t }}</p>
     }
 
-    <button type="button" class="btn" disabled>{{ 'platform.stats.apply' | t }}</button>
-    <p class="muted">{{ 'platform.stats.notYet' | t }}</p>
+    <label>
+      {{ 'platform.stats.addPlayer' | t }}
+      <select #add [disabled]="busy()" (change)="addPlayer(add)">
+        <option value="">{{ 'platform.stats.choosePlayer' | t }}</option>
+        @for (club of candidates(); track club.label) {
+          <optgroup [label]="club.label">
+            @for (p of club.players; track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </label>
+
+    @if (checked().errors.length) {
+      <h3 class="error">{{ 'platform.stats.errors' | t }}</h3>
+      <ng-container *ngTemplateOutlet="issues; context: { $implicit: checked().errors }" />
+    }
+    @if (checked().warnings.length) {
+      <h3>{{ 'platform.stats.warnings' | t }}</h3>
+      <ng-container *ngTemplateOutlet="issues; context: { $implicit: checked().warnings }" />
+    }
+
+    <div class="actions">
+      <button
+        type="button"
+        class="btn"
+        [disabled]="busy() || !dirty() || !list.length || checked().errors.length > 0"
+        (click)="save()"
+      >
+        {{ 'platform.stats.save' | t }}
+      </button>
+      @if (current()?.status === 'played') {
+        <button type="button" class="link" [disabled]="busy()" (click)="deleteStats()">
+          {{ 'platform.stats.delete' | t }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (message(); as m) {
+    <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
   }
 </section>

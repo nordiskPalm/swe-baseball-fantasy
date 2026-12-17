@@ -1,5 +1,6 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   GameInUseError,
   GameInput,
@@ -32,7 +33,7 @@ interface GameForm {
 /** Platform admin: the rounds and games of a season. */
 @Component({
   selector: 'app-platform-games',
-  imports: [TranslatePipe, DatePipe, NgTemplateOutlet],
+  imports: [TranslatePipe, DatePipe, NgTemplateOutlet, RouterLink],
   templateUrl: './platform-games.html',
   styleUrls: ['../../../shared/admin-card.scss', './platform-games.scss'],
 })

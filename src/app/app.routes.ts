@@ -76,6 +76,8 @@ export const routes: Routes = [
         path: 'stats',
         loadComponent: () =>
           import('./pages/platform/stats/platform-stats').then((m) => m.PlatformStats),
+        // Typed stats are only in the page until they are saved.
+        canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
       },
       {
         path: 'actions',

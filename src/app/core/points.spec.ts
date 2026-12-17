@@ -154,6 +154,7 @@ describe('standingsRows', () => {
       [4, 'New', 0, 0],
     ]);
     expect(rows[0].rounds).toEqual({ 1: 9, 2: 3 });
+    expect(rows[0].roundGames).toEqual({ 1: 2, 2: 2 });
   });
 });
 

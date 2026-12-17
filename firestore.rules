@@ -56,16 +56,22 @@ service cloud.firestore {
       return d.keys().hasOnly(['batting', 'pitching', 'gamesCapPerRound'])
         && d.batting is map && d.pitching is map
         && d.batting.keys().hasOnly(['single', 'double', 'triple', 'homeRun', 'run', 'rbi',
-          'walk', 'stolenBase', 'strikeout'])
+          'walk', 'hitByPitch', 'stolenBase', 'caughtStealing', 'strikeout',
+          'groundedIntoDoublePlay'])
         && d.batting.single is number && d.batting.double is number
         && d.batting.triple is number && d.batting.homeRun is number
         && d.batting.run is number && d.batting.rbi is number
         && d.batting.walk is number && d.batting.stolenBase is number
-        && d.batting.strikeout is number
-        && d.pitching.keys().hasOnly(['out', 'strikeout', 'earnedRun', 'win', 'save'])
+        && d.batting.strikeout is number && d.batting.hitByPitch is number
+        && d.batting.caughtStealing is number
+        && d.batting.groundedIntoDoublePlay is number
+        && d.pitching.keys().hasOnly(['out', 'strikeout', 'win', 'save', 'loss',
+          'earnedRun', 'hitAllowed', 'walkIssued', 'hitBatter'])
         && d.pitching.out is number && d.pitching.strikeout is number
         && d.pitching.earnedRun is number && d.pitching.win is number
-        && d.pitching.save is number
+        && d.pitching.save is number && d.pitching.loss is number
+        && d.pitching.hitAllowed is number && d.pitching.walkIssued is number
+        && d.pitching.hitBatter is number
         && (d.gamesCapPerRound == null
           || (d.gamesCapPerRound is int && d.gamesCapPerRound >= 1));
     }

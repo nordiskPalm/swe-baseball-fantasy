@@ -26,3 +26,19 @@ input {
 input[aria-invalid='true'] {
   border-color: var(--color-error);
 }
+
+// Labels of two lines keep the inputs of a row in line.
+fieldset label {
+  justify-content: flex-end;
+}
+
+.default {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.defaults {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}

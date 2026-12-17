@@ -52,26 +52,7 @@
           <thead>
             <tr>
               <th scope="col">{{ 'players.name' | t }}</th>
-              @for (
-                c of [
-                  'AB',
-                  'H',
-                  '2B',
-                  '3B',
-                  'HR',
-                  'R',
-                  'RBI',
-                  'BB',
-                  'SB',
-                  'SO',
-                  'IP',
-                  'K',
-                  'ER',
-                  'W',
-                  'SV',
-                ];
-                track c
-              ) {
+              @for (c of columns; track c) {
                 <th scope="col">{{ c }}</th>
               }
             </tr>
@@ -88,12 +69,19 @@
                 <td>{{ l.batting.run }}</td>
                 <td>{{ l.batting.rbi }}</td>
                 <td>{{ l.batting.walk }}</td>
+                <td>{{ l.batting.hitByPitch }}</td>
                 <td>{{ l.batting.stolenBase }}</td>
+                <td>{{ l.batting.caughtStealing }}</td>
                 <td>{{ l.batting.strikeout }}</td>
+                <td>{{ l.batting.groundedIntoDoublePlay }}</td>
                 <td>{{ innings(l.pitching.out) }}</td>
                 <td>{{ l.pitching.strikeout }}</td>
                 <td>{{ l.pitching.earnedRun }}</td>
+                <td>{{ l.pitching.hitAllowed }}</td>
+                <td>{{ l.pitching.walkIssued }}</td>
+                <td>{{ l.pitching.hitBatter }}</td>
                 <td>{{ l.pitching.win }}</td>
+                <td>{{ l.pitching.loss }}</td>
                 <td>{{ l.pitching.save }}</td>
               </tr>
             }

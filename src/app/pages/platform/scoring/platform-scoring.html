@@ -4,6 +4,12 @@
 
   @if (form(); as f) {
     <form (submit)="save($event)" novalidate>
+      <div class="defaults">
+        <p class="muted">{{ 'platform.scoring.defaultsHelp' | t }}</p>
+        <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="useDefaults()">
+          {{ 'platform.scoring.useDefaults' | t }}
+        </button>
+      </div>
       @for (g of groups; track g.key) {
         <fieldset [disabled]="busy()">
           <legend>{{ g.title | t }}</legend>
@@ -17,6 +23,9 @@
                 [attr.aria-invalid]="pointsInvalid(text)"
                 (input)="setPoints(g.key, s.key, value($event))"
               />
+              <span class="muted default"
+                >{{ 'platform.scoring.default' | t }} {{ s.suggested }}</span
+              >
             </label>
           }
         </fieldset>

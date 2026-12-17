@@ -58,8 +58,9 @@ A separate area only for the super user (platform admin): everything central and
 - [x] Firestore usage hints (reads and writes the app makes) to stay within the free quota
 - [x] Done when: the super user runs everything central from one page, and league admins cannot open it
 
-### ⬜ Milestone 6: Stats and scoring
+### 🚧 Milestone 6: Stats and scoring
 Stat entry, the stats CSV import and "Publish round" live in the platform admin console.
+- [x] Default point values, shown as a cheat sheet on the scoring page (see [docs/rules.md](docs/rules.md#scoring-points-based))
 - [ ] Platform admin creates rounds and games, and enters per-game player stat lines; points are calculated on save
 - [ ] Stats CSV import (preview from Milestone 5) gets its apply step and writes `playerGameStats`
 - [ ] "Publish round" recomputes `playerRoundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
@@ -112,7 +113,7 @@ Trades between teams, waivers, automated stats import, head-to-head matchups, no
 
 ## Testing security rules
 
-`npm run test:rules` runs `tests/rules/` against the Firestore emulator. It needs Java 21+ (`brew install openjdk@21`).
+`npm run test:rules` runs `tests/rules/` against the Firestore emulator. It needs Java 21+ (`brew install openjdk@21`). The script uses `firebase-tools` 15, because version 16 needs Java 25.
 
 ## Angular CLI
 

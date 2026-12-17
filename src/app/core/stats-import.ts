@@ -10,7 +10,7 @@ import { slugify } from './slug';
  */
 
 const KEY_COLUMNS = ['clubShort', 'name'] as const;
-const STAT_COLUMNS = [
+export const STAT_COLUMNS = [
   'AB',
   'H',
   '2B',
@@ -19,12 +19,19 @@ const STAT_COLUMNS = [
   'R',
   'RBI',
   'BB',
+  'HBP',
   'SB',
+  'CS',
   'SO',
+  'GDP',
   'IP',
   'K',
   'ER',
+  'HA',
+  'BBA',
+  'HB',
   'W',
+  'L',
   'SV',
 ] as const;
 type StatColumn = (typeof STAT_COLUMNS)[number];
@@ -97,8 +104,8 @@ export function parseStatsCsv(
   const players = new Map(pool.players.map((p) => [p.id, p]));
   const seen = new Map<string, number>();
   const clubs = new Set<string>();
-  /** The line that has the game's win or save. */
-  const decisions: { W?: number; SV?: number } = {};
+  /** The line that has the game's win, loss or save. */
+  const decisions: { W?: number; L?: number; SV?: number } = {};
 
   for (let i = headerIndex + 1; i < lines.length; i++) {
     const cells = splitCsvLine(lines[i], delimiter).map((c) => c.trim());
@@ -108,7 +115,8 @@ export function parseStatsCsv(
     const cell = (name: string) => (col(name) >= 0 ? (cells[col(name)] ?? '') : '');
 
     // E.g. `5,1` innings in a comma separated file: every value after it would be shifted.
-    if (cells.slice(header.length).some((c) => c !== '')) {
+    // Counts empty cells too, as the last columns are often empty.
+    if (cells.length > header.length) {
       result.errors.push({
         line,
         message: 'More values than columns. Write innings as 5.1, not 5,1, in this file.',
@@ -162,7 +170,7 @@ export function parseStatsCsv(
       problems.push(`IP "${innings}" is not valid. Use 5, 5.1 (5⅓) or 5.2 (5⅔).`);
     }
 
-    const decision = (column: 'W' | 'SV'): number => {
+    const decision = (column: 'W' | 'L' | 'SV'): number => {
       const value = count(column);
       if (!value) return 0;
       if (value > 1) problems.push(`${column} can only be 0 or 1.`);
@@ -183,17 +191,27 @@ export function parseStatsCsv(
         run: count('R'),
         rbi: count('RBI'),
         walk: count('BB'),
+        hitByPitch: count('HBP'),
         stolenBase: count('SB'),
+        caughtStealing: count('CS'),
         strikeout: count('SO'),
+        groundedIntoDoublePlay: count('GDP'),
       },
       pitching: {
         out: out ?? 0,
         strikeout: count('K'),
         earnedRun: count('ER'),
+        hitAllowed: count('HA'),
+        walkIssued: count('BBA'),
+        hitBatter: count('HB'),
         win: decision('W'),
+        loss: decision('L'),
         save: decision('SV'),
       },
     };
+    if (stats.pitching.win && stats.pitching.loss) {
+      problems.push('A pitcher cannot have both W and L.');
+    }
     if (problems.length) {
       result.errors.push(...problems.map((message) => ({ line, message })));
     } else {

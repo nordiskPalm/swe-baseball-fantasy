@@ -21,6 +21,9 @@ const pool = {
 };
 const HEADER = STATS_CSV_COLUMNS.join(',');
 const parse = (...rows: string[]) => parseStatsCsv([HEADER, ...rows].join('\n'), pool);
+/** A CSV row with the given stats, e.g. `{ AB: 4 }`; the rest is empty. */
+const row = (name: string, stats: Record<string, string | number> = {}, club = 'EXE') =>
+  STATS_CSV_COLUMNS.map((c) => ({ clubShort: club, name, ...stats })[c] ?? '').join(',');
 const messages = (...rows: string[]) => parse(...rows).errors.map((e) => e.message);
 
 describe('inningsToOuts', () => {
@@ -35,7 +38,12 @@ describe('inningsToOuts', () => {
 
 describe('parseStatsCsv', () => {
   it('reads a row and works out singles and outs', () => {
-    const { lines, errors, warnings } = parse('EXE,Anna Andersson,5,4,1,0,1,2,3,1,1,0,6.1,7,2,1,0');
+    const { lines, errors, warnings } = parse(
+      row('Anna Andersson', {
+        ...{ AB: 5, H: 4, '2B': 1, '3B': 0, HR: 1, R: 2, RBI: 3, BB: 1, HBP: 2, SB: 1, CS: 3 },
+        ...{ SO: 0, GDP: 1, IP: 6.1, K: 7, ER: 2, HA: 5, BBA: 4, HB: 6, W: 1, L: 0, SV: 0 },
+      }),
+    );
     expect(errors).toEqual([]);
     expect(warnings).toEqual([]);
     expect(lines).toEqual([
@@ -50,16 +58,29 @@ describe('parseStatsCsv', () => {
           run: 2,
           rbi: 3,
           walk: 1,
+          hitByPitch: 2,
           stolenBase: 1,
+          caughtStealing: 3,
           strikeout: 0,
+          groundedIntoDoublePlay: 1,
         },
-        pitching: { out: 19, strikeout: 7, earnedRun: 2, win: 1, save: 0 },
+        pitching: {
+          out: 19,
+          strikeout: 7,
+          earnedRun: 2,
+          hitAllowed: 5,
+          walkIssued: 4,
+          hitBatter: 6,
+          win: 1,
+          loss: 0,
+          save: 0,
+        },
       },
     ]);
   });
 
   it('counts empty and left-out values as 0', () => {
-    const { lines, errors } = parse('EXE,Björn Berg', 'EXE,Anna Andersson,,,,,,,,,,,,,,,');
+    const { lines, errors } = parse('EXE,Björn Berg', row('Anna Andersson'));
     expect(errors).toEqual([]);
     expect(lines.map((l) => l.playerId)).toEqual(['exe-bjorn-berg', 'exe-anna-andersson']);
     expect(lines[0].batting.single).toBe(0);
@@ -77,7 +98,7 @@ describe('parseStatsCsv', () => {
   });
 
   it('rejects a decimal comma in a comma separated file, as it shifts the values', () => {
-    expect(messages('EXE,Anna Andersson,0,0,0,0,0,0,0,0,0,0,5,1,7,2,1,0')[0]).toContain(
+    expect(messages(row('Anna Andersson', { IP: '5,1', K: 7 }))[0]).toContain(
       'More values than columns',
     );
   });
@@ -99,21 +120,29 @@ describe('parseStatsCsv', () => {
   });
 
   it('rejects numbers that cannot be right', () => {
-    const row = (stats: string) => messages(`EXE,Anna Andersson,${stats}`);
-    expect(row('-1')).toEqual(['AB "-1" is not a whole number from 0.']);
-    expect(row('4,1.5')).toEqual(['H "1.5" is not a whole number from 0.']);
-    expect(row('2,3')).toEqual(['H is more than AB.']);
-    expect(row('4,1,1,0,1')).toEqual(['2B + 3B + HR is more than H (H includes all hits).']);
-    expect(row('0,0,0,0,0,0,0,0,0,0,5.3')[0]).toContain('IP "5.3" is not valid');
-    expect(row('0,0,0,0,0,0,0,0,0,0,9,0,0,2')).toEqual(['W can only be 0 or 1.']);
+    const check = (stats: Record<string, string | number>) =>
+      messages(row('Anna Andersson', stats));
+    expect(check({ AB: -1 })).toEqual(['AB "-1" is not a whole number from 0.']);
+    expect(check({ AB: 4, H: 1.5 })).toEqual(['H "1.5" is not a whole number from 0.']);
+    expect(check({ AB: 2, H: 3 })).toEqual(['H is more than AB.']);
+    expect(check({ AB: 4, H: 1, '2B': 1, HR: 1 })).toEqual([
+      '2B + 3B + HR is more than H (H includes all hits).',
+    ]);
+    expect(check({ IP: 5.3 })[0]).toContain('IP "5.3" is not valid');
+    expect(check({ W: 2 })).toEqual(['W can only be 0 or 1.']);
+    expect(check({ W: 1, L: 1 })).toEqual(['A pitcher cannot have both W and L.']);
   });
 
-  it('allows one win and one save per game', () => {
-    const zeros = '0,0,0,0,0,0,0,0,0,0,1,0,0';
-    expect(messages(`EXE,Anna Andersson,${zeros},1,0`, `EXE,Björn Berg,${zeros},0,1`)).toEqual([]);
-    expect(messages(`EXE,Anna Andersson,${zeros},1,0`, `EXE,Björn Berg,${zeros},1,0`)).toEqual([
-      'W is already on line 2: only one per game.',
-    ]);
+  it('allows one win, one loss and one save per game', () => {
+    const anna = (stats: Record<string, number>) => row('Anna Andersson', stats);
+    const bjorn = (stats: Record<string, number>) => row('Björn Berg', stats);
+    expect(messages(anna({ W: 1 }), bjorn({ SV: 1 }))).toEqual([]);
+    expect(messages(anna({ W: 1 }), bjorn({ L: 1 }))).toEqual([]);
+    for (const column of ['W', 'L', 'SV']) {
+      expect(messages(anna({ [column]: 1 }), bjorn({ [column]: 1 }))).toEqual([
+        `${column} is already on line 2: only one per game.`,
+      ]);
+    }
   });
 
   it('rejects wrong columns, and warns about missing stats', () => {

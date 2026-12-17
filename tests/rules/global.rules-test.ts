@@ -7,6 +7,7 @@ import {
 import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { DEFAULT_SCORING } from '../../src/app/models/scoring';
 
 let env: RulesTestEnvironment;
 
@@ -89,21 +90,7 @@ describe('admins', () => {
   });
 });
 
-const scoring = {
-  batting: {
-    single: 1,
-    double: 2,
-    triple: 3,
-    homeRun: 4,
-    run: 1,
-    rbi: 1,
-    walk: 1,
-    stolenBase: 1,
-    strikeout: -0.5,
-  },
-  pitching: { out: 0.5, strikeout: 1, earnedRun: -1, win: 3, save: 2 },
-  gamesCapPerRound: null,
-};
+const scoring = { ...DEFAULT_SCORING, gamesCapPerRound: null };
 
 describe('shared config', () => {
   it('scoring is public and written by the platform admin only', async () => {

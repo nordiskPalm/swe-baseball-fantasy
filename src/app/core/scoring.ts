@@ -1,4 +1,4 @@
-import { BATTING_STATS, PITCHING_STATS, Scoring } from '../models/scoring';
+import { BATTING_STATS, DEFAULT_SCORING, PITCHING_STATS, Scoring } from '../models/scoring';
 
 /** The scoring form: the text of every field, '' = not filled in. */
 export interface ScoringForm {
@@ -16,6 +16,12 @@ export function toScoringForm(saved: Scoring | null): ScoringForm {
     pitching: texts(PITCHING_STATS, saved?.pitching),
     gamesCapPerRound: saved?.gamesCapPerRound ? String(saved.gamesCapPerRound) : '',
   };
+}
+
+/** The form with every point value set to its default. The games cap stays as it is. */
+export function fillDefaults(form: ScoringForm): ScoringForm {
+  const { batting, pitching } = toScoringForm({ ...DEFAULT_SCORING, gamesCapPerRound: null });
+  return { ...form, batting, pitching };
 }
 
 /** A point value such as `2`, `-0.5` or `0,5`; null if it isn't a number. */

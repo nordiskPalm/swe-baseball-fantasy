@@ -1,28 +1,38 @@
 # Game rules
 
-Items marked TODO are open decisions. Fill them in before Milestone 6 (stats and scoring).
+Items marked TODO are open decisions.
 
 The scoring table is **shared by all leagues**. Roster lock, roster size, transfers and the draft type become **per-league settings** with Milestone 4 (see [multi-league.md](multi-league.md)); the values below are the defaults.
 
 ## Scoring (points-based)
-Per player per game. The values are entered by the platform admin on `#/platform/scoring`. TODO: set the values.
+Per player per game. The platform admin sets the values on `#/platform/scoring`. These are the defaults, shown there as a cheat sheet (`DEFAULT_SCORING` in `src/app/models/scoring.ts`).
 
-| Stat | Points |
-|------|--------|
-| Single | TODO |
-| Double | TODO |
-| Triple | TODO |
-| Home run | TODO |
-| Run (R) | TODO |
-| RBI | TODO |
-| Walk (BB) | TODO |
-| Stolen base | TODO |
-| Strikeout (batter) | TODO |
-| Inning pitched (per out/inning) | TODO |
-| Strikeout (pitcher) | TODO |
-| Earned run | TODO |
-| Win | TODO |
-| Save | TODO |
+| Batting | Points |
+|---------|--------|
+| Single | 1 |
+| Double | 2 |
+| Triple | 3 |
+| Home run | 4 |
+| Run | 1 |
+| Run batted in | 1 |
+| Walk | 1 |
+| Hit by pitch | 1 |
+| Stolen base | 1 |
+| Caught stealing | −1 |
+| Strikeout | −1 |
+| Grounded into double play | −1 |
+
+| Pitching | Points |
+|----------|--------|
+| Out recorded (3 per inning) | 1 |
+| Strikeout | 1 |
+| Win | 4 |
+| Save | 3 |
+| Loss | −2 |
+| Earned run | −2 |
+| Hit allowed | −1 |
+| Walk issued | −1 |
+| Hit batter | −1 |
 
 ## Pilot season
 The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested. It runs as the `default` league.
@@ -32,9 +42,9 @@ The first season is a pilot with players from **one club only**, so the game sch
 ## Rounds and uneven schedules
 - Admin assigns games to rounds manually. Season total is the main standing; round scores are a breakdown.
 - Default: plain sum of all games played in the round.
-- Optional games cap (`gamesCapPerRound` in `config/scoring`): only a player's first N games in a round count. TODO: decide whether to enable.
+- Optional games cap (`gamesCapPerRound` in `config/scoring`): only a player's first N games in a round count. Off by default.
 - Games played (G) is shown next to points everywhere.
-- Postponed games: TODO (proposal: count in the round where they are actually played).
+- Postponed games count in the round when they are played: the admin moves the game to that round.
 
 ## Two-way players
 Most Swedish players both pitch and bat. A player has no fixed fantasy role. The draft picks players only; afterwards the owner chooses on **My team** whether each player counts for **pitching (P)** or **batting (B)**.

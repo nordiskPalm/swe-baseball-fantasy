@@ -6,7 +6,7 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 
 ## Collections
 - `admins/{uid}` **(global: platform admins; leagues add their own `adminUids`)**: existence means platform admin. Checked by security rules.
-- `config/scoring` **(global)**, set on `#/platform/scoring`: point values in `batting` (`single`, `double`, `triple`, `homeRun`, `run`, `rbi`, `walk`, `stolenBase`, `strikeout`) and `pitching` (`out` = per out recorded, `strikeout`, `earnedRun`, `win`, `save`), and `gamesCapPerRound` (whole number from 1, or null = off). No doc = not set yet.
+- `config/scoring` **(global)**, set on `#/platform/scoring`: point values in `batting` (`single`, `double`, `triple`, `homeRun`, `run`, `rbi`, `walk`, `hitByPitch`, `stolenBase`, `caughtStealing`, `strikeout`, `groundedIntoDoublePlay`) and `pitching` (`out` = per out recorded, `strikeout`, `win`, `save`, `loss`, `earnedRun`, `hitAllowed`, `walkIssued`, `hitBatter`), and `gamesCapPerRound` (whole number from 1, or null = off). No doc = not set yet.
 - `seasons/{year}` **(global)**, set on `#/platform/seasons`: `openingDay` (Timestamp; team details lock from then, unset = open). A league plays the season in `leagues/{id}.season`.
 - `leagues/{id}.settings` **(per league)**, set on the league admin page: `rosterLock` (`auto` = draft picks and roles lock at `openingDay`, the default; `locked`; `open` = never locked), `transferPhase` (`closed` = the default, `reservations` = the pre-window, or `open`), `transferRound` (int from 1 or null: `rosterV2` counts from this round), `maxTeams` (2–30). Roster size is fixed in the code: 6 players, 2 pitching (`P`) and 4 batting (`B`); no transfer limit.
 - `clubs/{clubId}` **(global)**: name, shortName.

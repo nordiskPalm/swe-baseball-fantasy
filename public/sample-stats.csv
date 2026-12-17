@@ -1,5 +1,5 @@
-clubShort,name,AB,H,2B,3B,HR,R,RBI,BB,SB,SO,IP,K,ER,W,SV
-EXE,Anna Andersson,4,2,1,0,0,1,1,0,1,1,6.1,7,2,1,0
-EXE,Björn Berg,3,1,0,0,1,1,2,1,0,0,,,,,
-EXE,Carl Ek,4,1,0,0,0,0,0,0,0,2,2.2,3,0,0,1
-EXE,Dana Öhman,2,0,0,0,0,1,0,2,1,1,,,,,
+clubShort,name,AB,H,2B,3B,HR,R,RBI,BB,HBP,SB,CS,SO,GDP,IP,K,ER,HA,BBA,HB,W,L,SV
+EXE,Anna Andersson,4,2,1,,,1,1,,,1,,1,,6.1,7,2,5,2,1,1,,
+EXE,Björn Berg,3,1,,,1,1,2,1,,,,,1,,,,,,,,,
+EXE,Carl Ek,4,1,,,,,,,,,1,2,,2.2,3,,1,,,,,1
+EXE,Dana Öhman,2,,,,,1,,2,1,1,,1,,,,,,,,,,

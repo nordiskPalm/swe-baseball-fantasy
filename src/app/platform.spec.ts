@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appConfig } from './app.config';
 import { FIREBASE_AUTH, FirestoreLoader } from './core/firebase';
+import { DEFAULT_SCORING } from './models/scoring';
 
 const user = { uid: 'u1', displayName: 'Test' };
 
@@ -159,5 +160,19 @@ describe('platform console', () => {
     expect(page().querySelector('tbody')!.textContent).toContain('5.1');
     expect(page().textContent).toContain('Line 3: Nobody (SHK) is not in the player list.');
     expect(button(1).disabled).toBe(true);
+  });
+
+  it('fills in the default scoring, and saves it only when asked', async () => {
+    await setup(true);
+    await harness.navigateByUrl('/platform/scoring');
+    await vi.waitFor(() => expect(page().querySelector('fieldset')).toBeTruthy());
+    page().querySelector<HTMLButtonElement>('.defaults button')!.click();
+    const save = page().querySelector<HTMLButtonElement>('button[type=submit]')!;
+    await vi.waitFor(() => expect(save.disabled).toBe(false));
+    expect(docs['config/scoring']).toBeUndefined();
+    save.click();
+    await vi.waitFor(() =>
+      expect(docs['config/scoring']).toEqual({ ...DEFAULT_SCORING, gamesCapPerRound: null }),
+    );
   });
 });

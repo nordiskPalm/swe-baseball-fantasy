@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { PlayerPoolService } from '../../../core/player-pool.service';
-import { ParsedStats, parseStatsCsv } from '../../../core/stats-import';
+import { ParsedStats, STAT_COLUMNS, parseStatsCsv } from '../../../core/stats-import';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
 
 /**
@@ -16,6 +16,7 @@ import { StringKey, TranslatePipe } from '../../../i18n/strings';
 export class PlatformStats {
   private readonly pool = inject(PlayerPoolService);
 
+  protected readonly columns = STAT_COLUMNS;
   protected readonly csv = signal('');
   protected readonly preview = signal<ParsedStats | null>(null);
   protected readonly busy = signal(false);

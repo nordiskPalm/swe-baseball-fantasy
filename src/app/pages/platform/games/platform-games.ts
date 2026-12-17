@@ -7,11 +7,18 @@ import {
   GamesService,
   defaultSeason,
 } from '../../../core/games.service';
+import { ActionLog } from '../../../core/action-log';
 import { PlatformService } from '../../../core/platform.service';
 import { PlayerPoolService } from '../../../core/player-pool.service';
+import {
+  PublishResult,
+  PublishService,
+  ScoringIncompleteError,
+} from '../../../core/publish.service';
 import { fromDateTimeLocal, toDateTimeLocal } from '../../../core/season';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { Game, Round, RoundState, roundState } from '../../../models/game';
+import { ActionLogCard } from '../../../shared/action-log/action-log';
 
 /** The round form; `id` null = a new round. */
 interface RoundForm {
@@ -33,7 +40,7 @@ interface GameForm {
 /** Platform admin: the rounds and games of a season. */
 @Component({
   selector: 'app-platform-games',
-  imports: [TranslatePipe, DatePipe, NgTemplateOutlet, RouterLink],
+  imports: [TranslatePipe, DatePipe, NgTemplateOutlet, RouterLink, ActionLogCard],
   templateUrl: './platform-games.html',
   styleUrls: ['../../../shared/admin-card.scss', './platform-games.scss'],
 })
@@ -41,6 +48,8 @@ export class PlatformGames {
   private readonly platform = inject(PlatformService);
   private readonly service = inject(GamesService);
   private readonly pool = inject(PlayerPoolService);
+  private readonly publisher = inject(PublishService);
+  private readonly log = inject(ActionLog);
 
   /** Years, latest first; null = not loaded. */
   protected readonly seasons = signal<number[] | null>(null);
@@ -52,6 +61,8 @@ export class PlatformGames {
 
   protected readonly roundForm = signal<RoundForm | null>(null);
   protected readonly gameForm = signal<GameForm | null>(null);
+  /** Id of the published round to score with today's rosters instead of the saved ones. */
+  protected readonly currentRosters = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly message = signal<{ key: StringKey; error: boolean } | null>(null);
 
@@ -194,6 +205,85 @@ export class PlatformGames {
     await this.change(() => this.service.deleteGame(game.id));
   }
 
+  /** Something to publish: a game with stats, or points to update after one was removed. */
+  protected canPublish(round: Round): boolean {
+    return (
+      this.state(round) !== 'unpublished' || this.gamesIn(round).some((g) => g.status === 'played')
+    );
+  }
+
+  protected anyPublished(): boolean {
+    return !!this.rounds()?.some((r) => this.state(r) !== 'unpublished');
+  }
+
+  protected async publish(round: Round): Promise<void> {
+    const missing = this.gamesIn(round).filter((g) => g.status !== 'played').length;
+    const current = this.currentRosters() === round.id;
+    const question = [
+      `${t('platform.games.round')} ${round.number}: ${t('platform.publish.confirm')}`,
+      missing ? `${t('platform.publish.confirmMissing')} ${missing}.` : '',
+      current ? t('platform.publish.confirmCurrent') : '',
+    ];
+    if (!confirm(question.filter(Boolean).join(' '))) return;
+    await this.runPublish(async () => [await this.publisher.publishRound(round.id, current)]);
+  }
+
+  protected async publishAgain(): Promise<void> {
+    const season = this.season();
+    if (season === null || !confirm(`${season}: ${t('platform.publish.confirmAgain')}`)) return;
+    await this.runPublish(() => this.publisher.publishAgain(season));
+  }
+
+  private runPublish(work: () => Promise<PublishResult[]>): Promise<void> {
+    return this.run(async () => {
+      const results = await work();
+      results.forEach((r) => this.logResult(r));
+      const failed = results.some((r) => r.leagues.some((l) => !l.scored));
+      this.currentRosters.set(null);
+      await this.loadSeason();
+      this.message.set({
+        key: failed ? 'platform.publish.partly' : 'platform.publish.done',
+        error: failed,
+      });
+    }, 'platform.publish.failed');
+  }
+
+  /** One line for the round, above one per league. */
+  private logResult({ number, games, withoutStats, leagues }: PublishResult): void {
+    const round = `${t('platform.games.round')} ${number}`;
+    for (const { name, scored } of [...leagues].reverse()) {
+      this.log.add({
+        action: 'platform.publish.title',
+        target: `${round}, ${name}`,
+        error: !scored,
+        note: scored ? null : 'platform.actions.failed',
+        counts: scored
+          ? [
+              { label: 'platform.publish.count.teams', value: scored.teams },
+              ...(scored.incomplete
+                ? [
+                    {
+                      label: 'platform.publish.count.incomplete' as const,
+                      value: scored.incomplete,
+                    },
+                  ]
+                : []),
+            ]
+          : [],
+      });
+    }
+    this.log.add({
+      action: 'platform.publish.title',
+      target: round,
+      error: false,
+      note: leagues.length ? null : 'platform.publish.noLeagues',
+      counts: [
+        { label: 'platform.publish.count.games', value: games },
+        { label: 'platform.publish.count.withoutStats', value: withoutStats },
+      ],
+    });
+  }
+
   protected value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;
   }
@@ -223,7 +313,12 @@ export class PlatformGames {
       await work();
     } catch (err) {
       console.error(err);
-      const key = err instanceof GameInUseError ? 'platform.games.inUse' : errorKey;
+      const key =
+        err instanceof GameInUseError
+          ? 'platform.games.inUse'
+          : err instanceof ScoringIncompleteError
+            ? 'platform.publish.noScoring'
+            : errorKey;
       this.message.set({ key, error: true });
     } finally {
       this.busy.set(false);

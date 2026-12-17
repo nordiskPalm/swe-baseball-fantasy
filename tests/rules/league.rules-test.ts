@@ -568,3 +568,39 @@ describe('platform admin and archived leagues', () => {
     await assertSucceeds(updateDoc(team(boss()), { rosterV1: roster('PPBBBB') }));
   });
 });
+
+describe('scores', () => {
+  const paths = [`leagues/${L}/roundScores/2027-1`, `leagues/${L}/meta/standings`];
+  beforeEach(() =>
+    raw(async (db) => {
+      for (const path of paths) await setDoc(doc(db, path), { season: 2027 });
+    }),
+  );
+
+  it('are read by members only', async () => {
+    await join(as('u1'), 'u1', 0);
+    for (const path of paths) {
+      for (const db of [as('u1'), boss(), platform()]) await assertSucceeds(getDoc(doc(db, path)));
+      for (const db of [as('stranger'), anon()]) await assertFails(getDoc(doc(db, path)));
+    }
+  });
+
+  it('are written by the platform admin only, not by league admins or owners', async () => {
+    await join(as('u1'), 'u1', 0);
+    for (const path of paths) {
+      await assertSucceeds(setDoc(doc(platform(), path), { season: 2027 }));
+      for (const db of [as('u1'), boss()]) {
+        await assertFails(setDoc(doc(db, path), { season: 1 }));
+        await assertFails(deleteDoc(doc(db, path)));
+      }
+    }
+    for (const db of [as('u1'), boss()]) {
+      await assertFails(updateDoc(doc(db, `leagues/${L}/teams/u1`), { seasonPoints: 99 }));
+    }
+    await assertSucceeds(updateDoc(doc(platform(), `leagues/${L}/teams/u1`), { seasonPoints: 9 }));
+    // League admins still run the turn order.
+    await assertSucceeds(
+      setDoc(doc(boss(), `leagues/${L}/meta/reservations`), { order: ['u1'], turn: 0 }),
+    );
+  });
+});

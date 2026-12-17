@@ -156,7 +156,7 @@ export function toRound(id: string, data: Record<string, unknown>): Round {
   };
 }
 
-function toGame(id: string, data: Record<string, unknown>): Game {
+export function toGame(id: string, data: Record<string, unknown>): Game {
   return {
     ...(data as unknown as Game),
     id,

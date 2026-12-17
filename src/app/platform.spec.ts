@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appConfig } from './app.config';
 import { FIREBASE_AUTH, FirestoreLoader } from './core/firebase';
+import { checkStatRows } from './core/stats-import';
 import { DEFAULT_SCORING } from './models/scoring';
 
 const user = { uid: 'u1', displayName: 'Test' };
@@ -35,6 +36,9 @@ function fakeFirestore(docs: Record<string, Record<string, unknown>>) {
     setDoc: async (path: string, data: Record<string, unknown>) => void (docs[path] = data),
     query: (path: string) => path,
     where: () => undefined,
+    serverTimestamp: () => ({ toMillis: () => 1 }),
+    updateDoc: async (path: string, data: Record<string, unknown>) =>
+      void Object.assign(docs[path], data),
     increment: (n: number) => n, // Only used from 0 here.
     writeBatch: () => ({
       update: (path: string, data: Record<string, unknown>) => Object.assign(docs[path], data),
@@ -225,5 +229,52 @@ describe('platform console', () => {
     await vi.waitFor(() =>
       expect(docs['config/scoring']).toEqual({ ...DEFAULT_SCORING, gamesCapPerRound: null }),
     );
+  });
+
+  it('publishes a round after confirming, and shows the result per league', async () => {
+    await setup(true);
+    const line = checkStatRows([{ playerId: 'shk-al', values: { IP: '2' } }], [], []).lines[0];
+    docs['meta/playerPool'] = {
+      clubs: [{ id: 'shk', name: 'Hawks', shortName: 'SHK' }],
+      players: [],
+    };
+    docs['config/scoring'] = { ...DEFAULT_SCORING, gamesCapPerRound: null };
+    docs['seasons/2027'] = {};
+    docs['rounds/2027-1'] = {
+      ...{ season: 2027, number: 1, startDate: '2027-04-24', endDate: '2027-04-30' },
+      ...{ revision: 1, publishedRevision: null, publishedAt: null },
+    };
+    const game = {
+      ...{ season: 2027, roundId: '2027-1', startsAt: { toMillis: () => 0 } },
+      ...{ homeClubId: 'shk', awayClubId: 'lek' },
+    };
+    docs['games/g1'] = { ...game, status: 'played' };
+    docs['games/g2'] = { ...game, status: 'scheduled' };
+    docs['gameStats/g1'] = { lines: { 'shk-al': line } };
+    docs['leagues/l1'] = { name: 'Friends', season: 2027, settings: {} };
+    docs['leagues/l1/teams/t1'] = {
+      ...{ name: 'Alfa', shortName: 'ALF', rosterV2: null, seasonPoints: 0 },
+      rosterV1: [{ playerId: 'shk-al', role: 'P' }],
+    };
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await harness.navigateByUrl('/platform/games');
+    const publish = () =>
+      [...page().querySelectorAll('button')].find((b) => /^Publish/.test(b.textContent!.trim()));
+    await vi.waitFor(() => expect(publish()?.disabled).toBe(false));
+    expect(page().textContent).toContain('Not published');
+    publish()!.click();
+    expect(confirm.mock.calls[0][0]).toContain('Games without stats: 1.');
+    expect(docs['roundPoints/2027-1']).toBeUndefined();
+
+    confirm.mockReturnValue(true);
+    publish()!.click();
+    await vi.waitFor(() => expect(page().textContent).toContain('Published. The results'));
+    expect(docs['leagues/l1/meta/standings']).toMatchObject({
+      teams: [{ name: 'Alfa', points: 6, rank: 1 }],
+    });
+    expect(page().querySelector('app-action-log')!.textContent).toMatch(
+      /Round 1, Friends\)[\s\S]*1 teams scored[\s\S]*1 without complete roles/,
+    );
+    expect(publish()!.textContent).toContain('Publish again');
   });
 });

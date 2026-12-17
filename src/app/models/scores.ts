@@ -1,0 +1,58 @@
+import { RolePoints } from '../core/points';
+import { RosterEntry } from './fantasy-team';
+
+/** A player's points in a round. `games` = the games that counted (see the games cap). */
+export interface PlayerRoundPoints extends RolePoints {
+  games: number;
+}
+
+/** `roundPoints/{roundId}`: every player's points in a round, shared by all leagues. */
+export interface RoundPoints {
+  season: number;
+  number: number;
+  players: Record<string, PlayerRoundPoints>;
+}
+
+/** A player on the roster a team was scored with, with the points for that role. */
+export interface ScoredEntry extends RosterEntry {
+  points: number;
+  games: number;
+}
+
+export interface TeamRoundScore {
+  points: number;
+  /** Games played by the team's players, added up. */
+  games: number;
+  /** Which of the team's rosters was used. */
+  source: 'rosterV1' | 'rosterV2';
+  /** The roster as it was when first published; empty = not drafted. */
+  roster: ScoredEntry[];
+}
+
+/** `leagues/{id}/roundScores/{roundId}`: every team's score in a round. */
+export interface RoundScores {
+  season: number;
+  number: number;
+  /** By team id. */
+  teams: Record<string, TeamRoundScore>;
+}
+
+export interface StandingsRow {
+  id: string;
+  name: string;
+  shortName: string;
+  /** Teams with the same points share a rank. */
+  rank: number;
+  points: number;
+  games: number;
+  /** Points by round number. */
+  rounds: Record<string, number>;
+}
+
+/** `leagues/{id}/meta/standings`: the league table in 1 read. */
+export interface Standings {
+  season: number;
+  /** The published round numbers, in order. */
+  rounds: number[];
+  teams: StandingsRow[];
+}

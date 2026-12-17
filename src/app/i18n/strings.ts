@@ -220,6 +220,27 @@ const en = {
   'platform.games.saveError': 'Could not save. Try again.',
   'platform.games.inUse':
     'Not possible: it already exists, or has games, stats or points that would be lost.',
+  'platform.publish.title': 'Publish round',
+  'platform.publish.again': 'Publish again',
+  'platform.publish.currentRosters': "Use today's rosters, not the ones saved with the round",
+  'platform.publish.confirm': 'calculate the points and update the standings in every league?',
+  'platform.publish.confirmMissing': 'Games without stats:',
+  'platform.publish.confirmCurrent':
+    "Today's rosters replace the ones saved with this round, in every league.",
+  'platform.publish.all': 'Publish all rounds again',
+  'platform.publish.allHelp':
+    'Use this after changing the point values. It calculates every published round of this season again.',
+  'platform.publish.confirmAgain': 'calculate every published round again, in every league?',
+  'platform.publish.done': 'Published. The results are below.',
+  'platform.publish.partly':
+    'Not all leagues were updated. The results below show which. Publish again to finish.',
+  'platform.publish.failed': 'Could not publish. Nothing is lost: try again.',
+  'platform.publish.noScoring': 'Set a value for every stat under Scoring first.',
+  'platform.publish.noLeagues': 'No league plays this season.',
+  'platform.publish.count.teams': 'teams scored',
+  'platform.publish.count.incomplete': 'without complete roles (players without a role get 0)',
+  'platform.publish.count.games': 'games counted',
+  'platform.publish.count.withoutStats': 'games without stats',
   'platform.stats.title': 'Game stats',
   'platform.stats.help':
     "Choose a game, then add its players or import a CSV into the table. A row counts as a game played, so only add players who played. Saving replaces the game's stats.",
@@ -337,7 +358,8 @@ const en = {
   'platform.scoring.gamesCapHelp':
     "Only a player's first games in a round count, up to this number. Empty = no cap.",
   'platform.scoring.incomplete': 'Fill in a number for every stat to save (0 is fine).',
-  'platform.scoring.saved': 'Scoring saved.',
+  'platform.scoring.saved':
+    'Scoring saved. Published rounds keep their points until you publish them again, under Rounds and games.',
   'platform.scoring.loadError': 'Could not load the scoring. Try again.',
   'platform.scoring.saveError': 'Could not save the scoring. Try again.',
 

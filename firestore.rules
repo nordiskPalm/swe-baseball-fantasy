@@ -135,6 +135,16 @@ service cloud.firestore {
       allow delete: if isAdmin() && gameStatusAfter(gameId) == 'scheduled';
     }
 
+    // roundPoints/{roundId} = { season, number, players }: every player's points in a round,
+    // calculated by Publish.
+    match /roundPoints/{roundId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['season', 'number', 'players'])
+        && request.resource.data.players is map
+        && exists(/databases/$(database)/documents/rounds/$(roundId));
+    }
+
     // Fantasy team details and rosters, used by the league rules below.
     // Team details: name, a 3-letter short name and a slogan.
     function validTeamInfo(d) {
@@ -541,11 +551,18 @@ service cloud.firestore {
           && !lOnMyRosterAfter(leagueId, playerId);
       }
 
+      // roundScores/{roundId}: every team's score and the roster used. Written by Publish.
+      match /roundScores/{roundId} {
+        allow read: if isMember(leagueId);
+        allow write: if isPlatformAdmin();
+      }
+
       // meta/reservations = { order, turn }: the pre-window turn. meta/* is written by
-      // league admins (later also meta/standings); the team on turn moves it on by one.
+      // league admins (except meta/standings); the team on turn moves it on by one.
       match /meta/{docId} {
         allow read: if isMember(leagueId);
-        allow write: if canRunLeague(leagueId);
+        // The standings come from Publish: league admins must not change their own.
+        allow write: if canRunLeague(leagueId) && (docId != 'standings' || isPlatformAdmin());
         allow update: if docId == 'reservations' && signedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turn'])
           && request.resource.data.turn == resource.data.turn + 1

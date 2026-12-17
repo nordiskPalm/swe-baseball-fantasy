@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { ActionLog, ActionLogEntry } from '../../../core/action-log';
@@ -7,6 +7,7 @@ import { PlayerPoolService } from '../../../core/player-pool.service';
 import { FREE_QUOTA, Usage, UsageKind } from '../../../core/usage';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { League } from '../../../models/league';
+import { ActionLogCard } from '../../../shared/action-log/action-log';
 
 type Result = Pick<ActionLogEntry, 'note' | 'counts'> & { error?: boolean };
 
@@ -19,7 +20,7 @@ interface Action {
 /** Platform admin: repairs of shared data and leagues, with a result log, and quota hints. */
 @Component({
   selector: 'app-platform-actions',
-  imports: [TranslatePipe, DatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe, ActionLogCard],
   templateUrl: './platform-actions.html',
   styleUrls: ['../../../shared/admin-card.scss', './platform-actions.scss'],
 })
@@ -29,7 +30,6 @@ export class PlatformActions {
   private readonly actionLog = inject(ActionLog);
   protected readonly usage = inject(Usage).counts;
 
-  protected readonly log = this.actionLog.entries;
   protected readonly quota = FREE_QUOTA;
   protected readonly usageKinds: { key: UsageKind; label: StringKey }[] = [
     { key: 'reads', label: 'platform.usage.reads' },

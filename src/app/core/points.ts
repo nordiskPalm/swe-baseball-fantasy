@@ -9,6 +9,7 @@ import {
   TeamRoundScore,
 } from '../models/scores';
 import { BATTING_STATS, PITCHING_STATS, Scoring } from '../models/scoring';
+import { Game } from '../models/game';
 import { StatLine } from '../models/stats';
 import { TeamWithId, rolesComplete } from './roster';
 
@@ -187,4 +188,39 @@ export function seasonTable(
   }));
   rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
   return setRanks(rows);
+}
+
+/** A game with its stats. */
+export interface GameWithStats {
+  game: Game;
+  lines: StatLine[];
+}
+
+/** One player's game: the stats and their points. */
+export interface PlayerGame {
+  game: Game;
+  line: StatLine;
+  /** null = the point values are not complete. */
+  points: RolePoints | null;
+  /** False if it was over the games cap. */
+  counted: boolean;
+}
+
+/** A player's games in a round, by start time. */
+export function playerGames(
+  playerId: string,
+  games: GameWithStats[],
+  scoring: Scoring | null,
+): PlayerGame[] {
+  const cap = scoring?.gamesCapPerRound ?? null;
+  return games
+    .flatMap(({ game, lines }) => {
+      const line = lines.find((l) => l.playerId === playerId);
+      return line ? [{ game, line }] : [];
+    })
+    .map(({ game, line }, i) => ({
+      ...{ game, line },
+      points: scoring && statPoints(line, scoring),
+      counted: cap === null || i < cap,
+    }));
 }

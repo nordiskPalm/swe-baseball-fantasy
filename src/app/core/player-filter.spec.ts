@@ -87,8 +87,12 @@ describe('sortPlayers', () => {
     ['Bo Berg', { id: 't2', shortName: 'FAL' }],
     ['Örjan Ek', { id: 't1', shortName: 'HAW' }],
   ]);
+  const points = {
+    'Örjan Ek': { batting: -1, pitching: 12, games: 3 },
+    'Ärla Al': { batting: 9, pitching: 0, games: 2 },
+  };
   const sorted = (key: Parameters<typeof sortPlayers>[1]['key'], dir: 'asc' | 'desc' = 'asc') =>
-    sortPlayers(list, { key, dir }, { clubNames, owners }).map((x) => x.name);
+    sortPlayers(list, { key, dir }, { clubNames, owners, points }).map((x) => x.name);
 
   it('sorts names with Swedish letters after Z, both ways', () => {
     expect(sorted('name')).toEqual(['Anna Andersson', 'Bo Berg', 'Ärla Al', 'Örjan Ek']);
@@ -106,6 +110,13 @@ describe('sortPlayers', () => {
 
   it('sorts positions in baseball order by the first position', () => {
     expect(sorted('positions')).toEqual(['Anna Andersson', 'Ärla Al', 'Örjan Ek', 'Bo Berg']);
+  });
+
+  it('sorts by season points, with players who have not played last', () => {
+    expect(sorted('batting', 'desc').slice(0, 2)).toEqual(['Ärla Al', 'Örjan Ek']);
+    expect(sorted('batting').slice(0, 2)).toEqual(['Örjan Ek', 'Ärla Al']);
+    expect(sorted('pitching', 'desc').slice(0, 2)).toEqual(['Örjan Ek', 'Ärla Al']);
+    expect(sorted('games', 'desc')).toEqual(['Örjan Ek', 'Ärla Al', 'Anna Andersson', 'Bo Berg']);
   });
 
   it('sorts by fantasy team, with free agents last', () => {

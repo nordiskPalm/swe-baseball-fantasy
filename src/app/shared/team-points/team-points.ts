@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LeagueService } from '../../core/league.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { PointsService } from '../../core/points.service';
@@ -12,7 +13,7 @@ import { Standings, TeamRoundScore } from '../../models/scores';
  */
 @Component({
   selector: 'app-team-points',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: './team-points.html',
   styleUrl: './team-points.scss',
 })

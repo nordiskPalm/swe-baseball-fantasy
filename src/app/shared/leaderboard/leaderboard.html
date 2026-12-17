@@ -17,7 +17,7 @@
         <tr>
           <td class="rank">{{ r.rank }}</td>
           <td class="who">
-            {{ name(r.playerId) }}
+            <a class="link" [routerLink]="['/players', r.playerId]">{{ name(r.playerId) }}</a>
             <span class="sub">
               {{ club(r.playerId) }} ·
               @if (team) {

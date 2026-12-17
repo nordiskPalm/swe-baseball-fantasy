@@ -71,7 +71,7 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Season totals per player (`playerTotals`), updated when a round is published
 - [x] League table on `#/l/:leagueId/standings`, the first page of a league, for the season or one round
 - [x] Points and games played per round on the team pages, with the roster that counted
-- [ ] Player page with points history and games played
+- [x] Player page (`#/players/:id`) with points history, games played and the stats of each game; season points in the player list
 - [x] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards))
 
 ### ⬜ Milestone 8: Design and user experience

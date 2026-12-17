@@ -26,8 +26,11 @@
           @for (e of score.roster; track e.playerId) {
             <li>
               <span class="role" [title]="role(e.role) | t">{{ e.role ?? '–' }}</span>&ngsp;
-              <span class="round">{{ name(e.playerId) }}</span>&ngsp;
-              <span class="points">{{ e.points }}</span>&ngsp;
+              <span class="round"
+                ><a class="link" [routerLink]="['/players', e.playerId]">{{
+                  name(e.playerId)
+                }}</a></span
+              >&ngsp; <span class="points">{{ e.points }}</span>&ngsp;
               <span class="games">
                 {{ e.games }}
                 <abbr [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr>

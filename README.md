@@ -58,7 +58,7 @@ A separate area only for the super user (platform admin): everything central and
 - [x] Firestore usage hints (reads and writes the app makes) to stay within the free quota
 - [x] Done when: the super user runs everything central from one page, and league admins cannot open it
 
-### 🚧 Milestone 6: Stats and scoring
+### ✅ Milestone 6: Stats and scoring (v0.6.0)
 Stat entry, the stats CSV import and "Publish round" live in the platform admin console.
 - [x] Default point values, shown as a cheat sheet on the scoring page (see [docs/rules.md](docs/rules.md#scoring-points-based))
 - [x] Platform admin creates rounds and games on `#/platform/games`, and moves postponed games between rounds
@@ -180,6 +180,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v0.6.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.6.0) | Milestone 6: Stats and scoring |
 | [v0.5.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.5.0) | Milestone 5: Platform admin console |
 | [v0.4.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.4.0) | Milestone 4: Multi-league foundation |
 | [v0.3.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.3.0) | Milestone 3: Fantasy teams and rosters |

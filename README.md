@@ -67,7 +67,7 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] "Publish round" recomputes `roundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
 - [x] Done when: entering or importing one game's stats, and publishing its round, updates the standings in every league
 
-### 🚧 Milestone 7: Standings
+### ✅ Milestone 7: Standings (v0.7.0)
 - [x] Season totals per player (`playerTotals`), updated when a round is published
 - [x] League table on `#/l/:leagueId/standings`, the first page of a league, for the season or one round
 - [x] Points and games played per round on the team pages, with the roster that counted
@@ -183,6 +183,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v0.7.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.7.0) | Milestone 7: Standings |
 | [v0.6.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.6.0) | Milestone 6: Stats and scoring |
 | [v0.5.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.5.0) | Milestone 5: Platform admin console |
 | [v0.4.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.4.0) | Milestone 4: Multi-league foundation |

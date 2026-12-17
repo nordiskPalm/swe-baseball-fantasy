@@ -160,6 +160,34 @@
           }
         }
 
+        @if (canPublish(r)) {
+          <div class="actions">
+            <button
+              type="button"
+              class="btn"
+              [class.btn-secondary]="state(r) === 'published'"
+              [disabled]="busy()"
+              (click)="publish(r)"
+            >
+              {{
+                (state(r) === 'unpublished' ? 'platform.publish.title' : 'platform.publish.again')
+                  | t
+              }}
+            </button>
+            @if (state(r) !== 'unpublished') {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="currentRosters() === r.id"
+                  [disabled]="busy()"
+                  (change)="currentRosters.set($any($event.target).checked ? r.id : null)"
+                />
+                {{ 'platform.publish.currentRosters' | t }}
+              </label>
+            }
+          </div>
+        }
+
         <div class="actions">
           <button type="button" class="link" [disabled]="busy()" (click)="newGame(r)">
             {{ 'platform.games.addGame' | t }}
@@ -186,6 +214,20 @@
     <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="newRound()">
       {{ 'platform.games.addRound' | t }}
     </button>
+
+    @if (anyPublished()) {
+      <div class="round">
+        <p class="muted">{{ 'platform.publish.allHelp' | t }}</p>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="busy()"
+          (click)="publishAgain()"
+        >
+          {{ 'platform.publish.all' | t }}
+        </button>
+      </div>
+    }
   } @else if (busy()) {
     <p>{{ 'platform.loading' | t }}</p>
   } @else if (!seasons()?.length && seasons()) {
@@ -196,3 +238,5 @@
     </button>
   }
 </section>
+
+<app-action-log />

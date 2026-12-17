@@ -53,7 +53,7 @@ A separate area only for the super user (platform admin): everything central and
 - [x] Player pool import moves here from `/admin`
 - [x] Seasons (`seasons/{year}`: opening day) and central settings such as the shared scoring table
 - [x] Leagues overview: every league with its admins and team count; add or remove a league admin, archive a league
-- [x] Central actions in one place, each with a confirm step and a result log (rebuild the player list, sync ownership, repair team counts; recompute comes with scoring in Milestone 6)
+- [x] Central actions in one place, each with a confirm step and a result log (rebuild the player list, sync ownership, repair team counts; recompute is under Rounds and games since Milestone 6)
 - [x] Stats import from CSV (per game: preview and validate) for when no stats API is available; the format is documented in [docs/stats-csv.md](docs/stats-csv.md). Saving comes with the data model in Milestone 6
 - [x] Firestore usage hints (reads and writes the app makes) to stay within the free quota
 - [x] Done when: the super user runs everything central from one page, and league admins cannot open it
@@ -64,8 +64,8 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Platform admin creates rounds and games on `#/platform/games`, and moves postponed games between rounds
 - [x] Platform admin enters and corrects player stat lines per game, with the points shown while typing
 - [x] Stats CSV import (preview from Milestone 5) gets its apply step and writes `gameStats`
-- [ ] "Publish round" recomputes `roundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
-- [ ] Done when: entering or importing one game's stats updates the standings in every league
+- [x] "Publish round" recomputes `roundPoints` once, then `roundScores`, season totals and a `meta/standings` summary for every league
+- [x] Done when: entering or importing one game's stats, and publishing its round, updates the standings in every league
 
 ### ⬜ Milestone 7: Standings
 - [ ] League table, team page, player page with points history and games played

@@ -74,10 +74,10 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Player page (`#/players/:id`) with points history, games played and the stats of each game; season points in the player list
 - [x] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards))
 
-### ⬜ Milestone 8: Design and user experience
+### 🚧 Milestone 8: Design and user experience (v0.8.0)
 - [x] Visual identity: name, logo, colours, type and team badges; a small design system (`src/styles/tokens.css`, shared styles in `src/styles.scss`)
 - [x] Mobile-first navigation: bar at the bottom on phones, league switcher, clear admin entry points
-- [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes
+- [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes (after the release, with [docs/testchecklista.md](docs/testchecklista.md))
 - [x] Onboarding: a first-visit guide and empty states that explain the next step
 - [x] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
 - [x] Swedish (default) and English, with a switch
@@ -198,6 +198,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v0.8.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.8.0) | Milestone 8: Design and user experience |
 | [v0.7.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.7.0) | Milestone 7: Standings |
 | [v0.6.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.6.0) | Milestone 6: Stats and scoring |
 | [v0.5.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.5.0) | Milestone 5: Platform admin console |

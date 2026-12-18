@@ -99,7 +99,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-10).
 - [ ] Done when: a league drafts live from several browsers and rosters land in `rosterV1`
 
 ### Later (v2)
-Trades between teams, waivers, automated stats import, head-to-head matchups, notifications, dark theme.
+Trades between teams, waivers, automated stats import, head-to-head matchups, several seasons per league, notifications, dark theme.
 
 ## Releases
 

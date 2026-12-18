@@ -11,6 +11,7 @@ import {
   statPoints,
   teamRoundScore,
   tidy,
+  totalPoints,
 } from './points';
 import { checkStatRows } from './stats-import';
 
@@ -176,6 +177,13 @@ describe('seasonTotals', () => {
       },
     });
     expect(seasonTotals(2027, [])).toEqual({ season: 2027, rounds: [], players: {} });
+  });
+});
+
+describe('totalPoints', () => {
+  it('adds hitting and pitching, with decimals and minus points', () => {
+    expect(totalPoints({ batting: 0.1, pitching: 0.2 })).toBe(0.3);
+    expect(totalPoints({ batting: 4, pitching: -6.5 })).toBe(-2.5);
   });
 });
 

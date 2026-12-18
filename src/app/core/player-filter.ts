@@ -1,5 +1,6 @@
 import { Player } from '../models/player';
 import { PlayerRoundPoints } from '../models/scores';
+import { totalPoints } from './points';
 
 export interface PlayerFilter {
   search: string;
@@ -19,7 +20,7 @@ export interface Owner {
 }
 
 export type SortKey =
-  'jersey' | 'name' | 'club' | 'positions' | 'team' | 'batting' | 'pitching' | 'games';
+  'jersey' | 'name' | 'club' | 'positions' | 'team' | 'batting' | 'pitching' | 'total' | 'games';
 
 export interface PlayerSort {
   key: SortKey;
@@ -91,6 +92,10 @@ export function sortPlayers(
         return p.positions.length ? [...p.positions].sort(comparePositions)[0] : null;
       case 'team':
         return ctx.owners?.get(p.id)?.shortName ?? null;
+      case 'total': {
+        const points = ctx.points?.[p.id];
+        return points ? totalPoints(points) : null;
+      }
       case 'batting':
       case 'pitching':
       case 'games':

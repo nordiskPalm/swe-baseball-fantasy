@@ -9,10 +9,27 @@ p {
   margin: 0;
 }
 
-label {
-  flex-direction: row;
-  align-items: center;
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  align-items: end;
+  justify-content: space-between;
+}
+
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
+  width: 100%;
+
+  label {
+    flex: 0 0 6rem;
+  }
+
+  .round {
+    flex: 1 1 10.5rem;
+  }
 }
 
 .mine td {
@@ -26,6 +43,14 @@ label {
 }
 
 @media (min-width: 40rem) {
+  .pickers {
+    width: auto;
+
+    .round {
+      flex-basis: 12.5rem;
+    }
+  }
+
   .boards {
     grid-template-columns: 1fr 1fr;
   }

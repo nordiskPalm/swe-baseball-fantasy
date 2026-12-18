@@ -47,15 +47,15 @@ The first season is a pilot with players from **one club only**, so the game sch
 - Postponed games count in the round when they are played: the admin moves the game to that round.
 
 ## Two-way players
-Most Swedish players both pitch and bat. A player has no fixed fantasy role. The draft picks players only; afterwards the owner chooses on **My team** whether each player counts for **pitching (P)** or **batting (B)**.
-- Only the chosen role's stats score for that team. Pitching stats score with the pitching table above, everything else with the batting part.
+Most Swedish players both pitch and bat. A player has no fixed fantasy role. The draft picks players only; afterwards the owner chooses on **My team** whether each player counts for **pitching (P)** or **hitting (H)**.
+- Only the chosen role's stats score for that team. Pitching stats score with the pitching table above, everything else with the hitting part.
 - A player can be on a roster in one role only (not both a pitcher and a batter slot on the same team).
 - Fielding positions on players are for display and filters only and never restrict picks.
 - Roles are set by the owner until rosters lock (by default on opening day; see Rosters). If an owner never sets them, the admin sets them. After that they can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
 
 ## Rosters
 - Each user has one team with a name, a unique 3-letter short name (shown in standings) and an optional slogan. These can be edited until opening day.
-- 6 players: **2 pitchers (P) + 4 batters (B)**.
+- 6 players: **2 pitchers (P) + 4 hitters (H)**. (In the data the hitting role is stored as `B`.)
 - Unique ownership: a player belongs to at most one fantasy team.
 - Rosters are locked from opening day by default. The admin can change this per league on the admin page: lock now, or keep rosters open all season (for custom leagues).
 

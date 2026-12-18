@@ -1,3 +1,4 @@
+import { t } from '../i18n/strings';
 import { Club } from '../models/club';
 import { Player } from '../models/player';
 import { csvLines, detectDelimiter, splitCsvLine } from './csv';
@@ -43,7 +44,7 @@ export function parsePlayerCsv(text: string): ParsedImport {
   const errors: ImportRowError[] = [];
   const headerIndex = lines.findIndex((l) => l.trim() !== '');
   if (headerIndex < 0) {
-    return { clubs: [], players: [], errors: [{ line: 1, message: 'The file is empty.' }] };
+    return { clubs: [], players: [], errors: [{ line: 1, message: t('import.empty') }] };
   }
 
   const delimiter = detectDelimiter(lines[headerIndex]);
@@ -54,7 +55,12 @@ export function parsePlayerCsv(text: string): ParsedImport {
     return {
       clubs: [],
       players: [],
-      errors: [{ line: headerIndex + 1, message: `Missing column(s): ${missing.join(', ')}.` }],
+      errors: [
+        {
+          line: headerIndex + 1,
+          message: t('import.missingColumns', { columns: missing.join(', ') }),
+        },
+      ],
     };
   }
 
@@ -73,20 +79,20 @@ export function parsePlayerCsv(text: string): ParsedImport {
     const jerseyText = get('jersey');
 
     if (!clubName || !clubShort || !name) {
-      errors.push({ line, message: 'club, clubShort and name are required.' });
+      errors.push({ line, message: t('import.players.required') });
       continue;
     }
     const clubId = slugify(clubShort);
     const nameSlug = slugify(name);
     if (!clubId || !nameSlug) {
-      errors.push({ line, message: 'Club short name and player name need letters or digits.' });
+      errors.push({ line, message: t('import.players.letters') });
       continue;
     }
 
     let jersey: number | null = null;
     if (jerseyText) {
       if (!/^\d{1,3}$/.test(jerseyText)) {
-        errors.push({ line, message: `Jersey "${jerseyText}" is not a number.` });
+        errors.push({ line, message: t('import.players.jersey', { value: jerseyText }) });
         continue;
       }
       jersey = Number(jerseyText);
@@ -96,7 +102,7 @@ export function parsePlayerCsv(text: string): ParsedImport {
     if (existingClub && existingClub.name !== clubName) {
       errors.push({
         line,
-        message: `Club "${clubShort}" is already named "${existingClub.name}" in this file.`,
+        message: t('import.players.clubName', { club: clubShort, name: existingClub.name }),
       });
       continue;
     }
@@ -105,7 +111,7 @@ export function parsePlayerCsv(text: string): ParsedImport {
     const id = `${clubId}-${nameSlug}`;
     const duplicate = players.get(id);
     if (duplicate) {
-      errors.push({ line, message: `${name} is already on line ${duplicate.line}.` });
+      errors.push({ line, message: t('import.duplicateLine', { name, line: duplicate.line }) });
       continue;
     }
 

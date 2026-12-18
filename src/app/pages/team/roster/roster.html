@@ -54,7 +54,7 @@
                 [title]="(role === 'P' ? 'team.roster.pitching' : 'team.roster.batting') | t"
                 (click)="choose(e.playerId, $any(role))"
               >
-                {{ role }}
+                {{ (role === 'P' ? 'role.P' : 'role.B') | t }}
               </button>
             }
           </span>

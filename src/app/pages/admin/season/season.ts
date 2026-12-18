@@ -1,9 +1,8 @@
-import { DatePipe } from '@angular/common';
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FantasyTeamService, SeasonSettings } from '../../../core/fantasy-team.service';
 import { parseTransferRound } from '../../../core/season';
 import { ROSTER_LOCKS, RosterLock } from '../../../models/season';
-import { StringKey, TranslatePipe } from '../../../i18n/strings';
+import { LongDatePipe, StringKey, TranslatePipe } from '../../../i18n/strings';
 
 interface Option<T> {
   value: T;
@@ -18,7 +17,7 @@ interface Option<T> {
  */
 @Component({
   selector: 'app-season',
-  imports: [TranslatePipe, DatePipe],
+  imports: [TranslatePipe, LongDatePipe],
   templateUrl: './season.html',
   styleUrl: './season.scss',
 })

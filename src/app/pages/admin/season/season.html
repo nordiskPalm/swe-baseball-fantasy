@@ -22,7 +22,7 @@
 
   <p class="muted">
     @if (teams.openingDay(); as day) {
-      {{ 'admin.season.openingDay' | t }} {{ day | date: 'longDate' }}.
+      {{ 'admin.season.openingDay' | t }} {{ day | longDate }}.
     } @else {
       {{ 'admin.season.noOpeningDay' | t }}
     }

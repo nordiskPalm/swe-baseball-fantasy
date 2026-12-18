@@ -214,7 +214,7 @@ describe('pages with points', () => {
         expect([...round.querySelectorAll('li')].map(text).slice(0, 3)).toEqual([
           'P Player a 12 1 G',
           'P Player b 0 0 G',
-          'B Player c 8 1 G',
+          'H Player c 8 1 G',
         ]);
       });
     }
@@ -260,14 +260,14 @@ describe('pages with points', () => {
       await open('/players/a', withGames());
       const items = await openRound(1);
       expect(text(page().querySelector('h1'))).toBe('Player a');
-      expect(text(page().querySelector('dl'))).toBe('Batting3Pitching16Games played2');
+      expect(text(page().querySelector('dl'))).toBe('Hitting3Pitching16Games played2');
       expect([...page().querySelectorAll('summary')].map(text)).toEqual([
-        'Round 2 Bat 2 Pitch 4 1 G',
-        'Round 1 Bat 1 Pitch 12 1 G',
+        'Round 2 Hit 2 Pitch 4 1 G',
+        'Round 1 Hit 1 Pitch 12 1 G',
       ]);
       expect(items).toEqual([
-        'Eagles – fik 2027-04-24 Batting: AB 4 · H 0 0 Pitching: IP 5.1 · K 3 · ER 0 19',
-        'Eagles – fik 2027-04-25 Batting: AB 3 · H 2 · HR 1 · R 1 · RBI 1 7',
+        'Eagles – fik 2027-04-24 Hitting: AB 4 · H 0 0 Pitching: IP 5.1 · K 3 · ER 0 19',
+        'Eagles – fik 2027-04-25 Hitting: AB 3 · H 2 · HR 1 · R 1 · RBI 1 7',
       ]);
       expect(reads).not.toContain('gameStats/g4');
       expect(text(page())).not.toContain('Fantasy team'); // No league open.
@@ -306,8 +306,8 @@ describe('pages with points', () => {
           .map((li) => [text(li.querySelector('.name')), text(li.querySelector('.season'))]);
       await vi.waitFor(() =>
         expect(first()).toEqual([
-          ['Player g', 'Bat 0 Pitch 30 G 1'],
-          ['Player a', 'Bat 3 Pitch 16 G 2'],
+          ['Player g', 'Hit 0 Pitch 30 G 1'],
+          ['Player a', 'Hit 3 Pitch 16 G 2'],
         ]),
       );
     });

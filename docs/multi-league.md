@@ -3,13 +3,13 @@
 The end goal is a web app for **many leagues**, each with its own admin, and a **live draft**. v1 was built for one league. This document records what already fits, what has to change, and the target design that new work should aim for. The work itself is Milestone 4 in the [README roadmap](../README.md#roadmap).
 
 ## Decisions
-- **Anyone signed in can create a league.** The creator becomes its admin and invites others with a join code.
+- **Anyone signed in can create a league.** From Milestone 9 they also need [access to the app](#app-access-milestone-9). The creator becomes its admin and invites others with a join code.
 - **One user can be in several leagues**, with one team per league.
 - **Real-world data and scoring are shared.** The player pool, rounds, games, raw stats, the scoring table and player points are the same for every league. The platform admin enters them and points are computed once.
 - **Each league decides its own game settings:** roster lock, transfers, the team cap (`maxTeams`) and later the draft type.
 - **Leagues are private to their members:** users with a team in the league, its admins and the platform admin.
 - **`admins/{uid}` stays the platform-admin collection** (no separate `platformAdmins`).
-- The pilot season runs as a league with the id `default` ("Pilot league"), migrated from the single-league data in v0.4.0.
+- The pilot season runs as a league with the id `default` ("Pilot league"), migrated from the single-league data in v0.4.0. It goes away in the [clean start](#clean-start), and the pilot gets a new league.
 
 **Status:** done in Milestone 4 (v0.4.0, legacy paths removed after it). The rules for the paths below are in `firestore.rules`, tested in `tests/rules/league.rules-test.ts` (creating, joining, visibility, admins) and `tests/rules/league-rosters.rules-test.ts` (teams, rosters and transfers in a league). The app: league routes `#/l/:leagueId/...` (`standings` since v0.7.0, `team`, `teams`, `teams/:id`, `admin`), "my leagues" on the start page with a switcher in the header, the league opened last remembered on the device (so the menu and the player list know it on pages outside a league), joining at `#/join` (or a shared `#/join/CODE` link), creating at `#/create` (the season is the latest in `seasons`, never before this year), and league settings for its admin (name, max teams, a new join code).
 
@@ -68,7 +68,29 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - **Owners** keep today's rights over their own team: details until opening day (from `seasons/{league.season}`), roles while rosters are open, reservations and transfers in the window phases.
 - Everything the rules read with `get()` counts as a read; a transfer swap still fits in one batch within the 1000-expression limit.
 
-## Live draft (Milestone 10)
+## App access (Milestone 9)
+Planned. Only people who got a code from the platform admin can play. Without it, the start page, players and points stay open.
+- **Data (global):** `accessCodes/{CODE}` = `{ label, maxUses, uses, active, createdAt }`, written by the platform admin and read by id only, never listed. `access/{uid}` = `{ code, createdAt }`: its existence means access.
+- **Using a code:** one batch that creates `access/{uid}` and raises `uses` by exactly one, while the code is active and below `maxUses` (the same pattern as `teamCount` when joining a league).
+- **Enforced when** creating a league and creating a team in one. What members do in their own leagues doesn't change, so it costs no extra reads there.
+- **Removing access** stops someone from joining or creating more leagues. It does not remove a team they already have.
+- **Links:** `#/access/CODE` can carry a league too, so an invited person types nothing. A league link asks for the app code first if it is needed.
+- **Limits:** Firebase can't stop someone from creating an account without a backend. An account without access can't do anything. A shared code can be passed on, so it has a limit and can be turned off.
+
+### Clean start
+Everything in the live project before this is test data. It is wiped once, when v0.9.0 is released and its rules are deployed, so nobody has to be given access afterwards.
+- **Deleted:** every Firestore collection (leagues, teams, codes, users, clubs, players, seasons, scoring, rounds, games, stats and points) and every user in Authentication.
+- **Kept:** the platform admin's Google account and its `admins/{uid}` doc.
+- **Steps:**
+  1. Tell the testers.
+  2. Save a copy of the live data and the user list on the platform admin's computer. It holds personal data, so it is never committed, and it is deleted when the launch has gone well.
+  3. Check the admin's user ID in both Authentication and `admins`.
+  4. List what will be deleted, with counts, and let the platform admin approve it.
+  5. Delete, then check that only the admin is left and can open `#/platform`.
+  6. Import clubs and players, set the scoring and the season, and create the first app code.
+- It can't be undone, and it must be done before the pilot season.
+
+## Live draft (Milestone 12)
 Feasible on the Spark plan, with no backend.
 - **State:** a single doc `leagues/{id}/draft/state` with `order` (uids), `pickIndex`, `picks` (list of `{ uid, playerId, at }`), `status` (`pending` | `live` | `done`) and `deadline` (Timestamp for the current pick).
 - **Live updates:** every participant listens with `onSnapshot` on that one doc. Each pick costs 1 read per connected participant: 10 teams × 60 picks ≈ 600 reads for a whole draft.

@@ -12,7 +12,7 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Repo: `nordiskPalm/swe-baseball-fantasy`, live at https://nordiskpalm.github.io/swe-baseball-fantasy/
 
 ## Hard constraints
-- Free tier only. No Cloud Functions, no Blaze plan, no paid services.
+- Free tier only. No Cloud Functions, no Blaze plan, no paid services. Milestone 13 decides if that changes; until then, keep calculations in plain functions without Firebase or Angular (like `src/app/core/points.ts`), so they can be moved.
 - No backend: logic runs in the browser or in admin-triggered actions. Firestore security rules are the real protection, so write and test them early.
 - Hash routing (`withHashLocation()`), because GitHub Pages has no server-side redirects.
 - Production build uses `--base-href /swe-baseball-fantasy/`.

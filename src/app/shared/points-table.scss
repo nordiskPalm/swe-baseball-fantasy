@@ -7,15 +7,15 @@ table {
 
 th,
 td {
-  padding: 0.5rem 0.25rem;
+  padding: var(--space-2) var(--space-1);
   text-align: right;
   border-bottom: 1px solid var(--color-border);
 }
 
 th {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text-muted);
 }
 
 .rank {
@@ -23,17 +23,17 @@ th {
 }
 
 .who {
-  padding-left: 0.75rem;
+  padding-left: var(--space-3);
   text-align: left;
   overflow-wrap: anywhere;
 }
 
 .points {
-  font-weight: 700;
+  font-weight: var(--font-bold);
 }
 
 .sub {
   display: block;
-  font-size: 0.875rem;
-  color: var(--color-muted);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }

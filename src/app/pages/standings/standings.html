@@ -40,7 +40,7 @@
               <a class="link" [routerLink]="leagues.link('teams', r.id)">{{ r.name }}</a>
               <span class="muted">&ngsp;{{ r.shortName }}</span>
               @if (r.id === auth.user()?.uid) {
-                &ngsp;<span class="tag">{{ 'teams.yours' | t }}</span>
+                &ngsp;<span class="tag tag-mine">{{ 'teams.yours' | t }}</span>
               }
             </td>
             <td class="points">{{ r.points }}</td>

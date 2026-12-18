@@ -1,4 +1,4 @@
-# Swedish Baseball Fantasy
+# fantasybaseboll.se
 
 A free-to-host fantasy baseball game for the Swedish baseball league, growing into a web app for many leagues, each with its own admin. See `docs/` for the data model and rules, and [docs/multi-league.md](docs/multi-league.md) for the target architecture.
 
@@ -75,16 +75,17 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards))
 
 ### ⬜ Milestone 8: Design and user experience
-- [ ] Visual identity: colours, type, logo and team badges, light and dark themes; a small design system (tokens and shared components)
-- [ ] Mobile-first navigation: league switcher, My team at the centre, clear admin entry points
+- [x] Visual identity: name, logo, colours, type and team badges; a small design system (`src/styles/tokens.css`, shared styles in `src/styles.scss`)
+- [ ] Mobile-first navigation: bar at the bottom on phones, league switcher, clear admin entry points
 - [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes
 - [ ] Onboarding: a first-visit guide and empty states that explain the next step
 - [ ] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
-- [ ] Swedish/English toggle
+- [ ] Swedish (default) and English, with a switch
 - [ ] Done when: a new user can join a league and set up a team on a phone without help
 
 ### ⬜ Milestone 9: Soft launch (v1.0.0)
 - [ ] Pilot season with players from one club, in the `default` league (see [docs/rules.md](docs/rules.md#pilot-season))
+- [ ] Move to the address fantasybaseboll.se (domain, Firebase authorized domains, base href)
 - [ ] Invite friends or a club's supporters
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [ ] Rules/FAQ page
@@ -98,7 +99,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-10).
 - [ ] Done when: a league drafts live from several browsers and rosters land in `rosterV1`
 
 ### Later (v2)
-Trades between teams, waivers, automated stats import, head-to-head matchups, notifications.
+Trades between teams, waivers, automated stats import, head-to-head matchups, notifications, dark theme.
 
 ## Releases
 

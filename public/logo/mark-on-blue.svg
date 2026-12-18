@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 6 84 84" role="img" aria-label="Fantasybaseboll">
+<path d="M18 10H82Q88 10 88 16V47.5Q88 50 86.2 51.8L53 85Q50 88 47 85L13.8 51.8Q12 50 12 47.5V16Q12 10 18 10Z" fill="#FFC72C"/>
+<path d="M18 10H82Q88 10 88 16V38L50 76L12 38V16Q12 10 18 10Z" fill="#FFFFFF"/>
+<circle cx="50" cy="37" r="20" fill="#0A3D8F"/>
+<path d="M37 21.8Q47 37 37 52.2M63 21.8Q53 37 63 52.2" fill="none" stroke="#FFFFFF" stroke-width="2.4"/><path d="M38.2 30.2L43.3 28.6M39.3 37L44.7 37M38.2 43.8L43.3 45.4M61.8 30.2L56.7 28.6M60.7 37L55.3 37M61.8 43.8L56.7 45.4" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+</svg>

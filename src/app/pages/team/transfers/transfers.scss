@@ -1,9 +1,9 @@
 .transfers {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   max-width: 32rem;
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 }
 
 h2,
@@ -18,38 +18,38 @@ ol {
   list-style: none;
 }
 
-button {
+button:not(.btn) {
   font: inherit;
 }
 
 .highlight {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid currentColor;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 /* Pre-window turn order: done, choosing now, waiting. */
 .order {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
 
   li {
-    padding: 0 0.5rem;
-    font-size: 0.875rem;
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
     letter-spacing: 0.05em;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-control);
   }
 
   .done {
-    opacity: 0.5;
+    color: var(--color-text-muted);
   }
 
   .choosing {
@@ -58,23 +58,23 @@ button {
   }
 
   .mine {
-    font-weight: 700;
+    font-weight: var(--font-bold);
   }
 }
 
 .rows {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .row {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-3);
   align-items: center;
-  padding: 0.375rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
 }
 
 .row.active {
@@ -87,32 +87,23 @@ button {
   min-width: 0;
 }
 
-.tag {
-  margin-left: 0.25rem;
-  padding: 0 0.375rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  border: 1px solid currentColor;
-  border-radius: var(--radius);
-}
-
 .for {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
 }
 
 .roles {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .role {
   min-width: 2rem;
-  padding: 0.125rem 0.5rem;
-  font-weight: 700;
+  padding: var(--space-1) var(--space-2);
+  font-weight: var(--font-bold);
   background: none;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 

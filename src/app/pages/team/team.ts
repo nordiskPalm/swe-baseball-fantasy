@@ -10,10 +10,20 @@ import { TeamForm } from '../../shared/team-form/team-form';
 import { TeamPoints } from '../../shared/team-points/team-points';
 import { Roster } from './roster/roster';
 import { TeamTransfers } from './transfers/transfers';
+import { TeamBadge } from '../../shared/team-badge/team-badge';
 
 @Component({
   selector: 'app-team',
-  imports: [RouterLink, TranslatePipe, DatePipe, Roster, TeamTransfers, TeamForm, TeamPoints],
+  imports: [
+    TeamBadge,
+    RouterLink,
+    TranslatePipe,
+    DatePipe,
+    Roster,
+    TeamTransfers,
+    TeamForm,
+    TeamPoints,
+  ],
   templateUrl: './team.html',
   styleUrl: './team.scss',
 })

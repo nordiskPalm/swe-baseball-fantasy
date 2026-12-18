@@ -1,8 +1,8 @@
 h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.25rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xl);
 }
 
 .more {
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
 }

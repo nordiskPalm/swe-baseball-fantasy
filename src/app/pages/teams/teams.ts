@@ -5,6 +5,7 @@ import { FantasyTeamService } from '../../core/fantasy-team.service';
 import { LeagueService } from '../../core/league.service';
 import { RosterStatus, TeamWithId, currentRoster, rosterStatus } from '../../core/roster';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { TeamBadge } from '../../shared/team-badge/team-badge';
 
 const STATUS: Record<RosterStatus, StringKey> = {
   empty: 'teams.status.empty',
@@ -15,7 +16,7 @@ const STATUS: Record<RosterStatus, StringKey> = {
 /** All fantasy teams in the league. 1 read per team, cached for the team pages. */
 @Component({
   selector: 'app-teams',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TeamBadge, TranslatePipe, RouterLink],
   templateUrl: './teams.html',
   styleUrl: './teams.scss',
 })

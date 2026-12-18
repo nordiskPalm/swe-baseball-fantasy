@@ -1,6 +1,6 @@
-.card {
+.panel {
   max-width: 24rem;
-  margin: 1rem auto;
+  margin: var(--space-4) auto;
 }
 
 .full {
@@ -10,32 +10,14 @@
 form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-weight: 500;
-}
-
-input {
-  padding: 0.5rem;
-  font: inherit;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-
-  &.ng-invalid.ng-touched {
-    border-color: var(--color-error);
-  }
+  gap: var(--space-3);
 }
 
 .divider {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--color-muted);
+  gap: var(--space-2);
+  color: var(--color-text-muted);
 
   &::before,
   &::after {
@@ -49,6 +31,6 @@ input {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }

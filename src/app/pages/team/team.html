@@ -29,7 +29,7 @@
 } @else {
   @let t = team()!;
   <div class="team-card">
-    <span class="badge" aria-hidden="true">{{ t.shortName }}</span>
+    <app-team-badge [code]="t.shortName" [large]="true" />
     <div>
       <h1>
         {{ t.name }} <span class="visually-hidden">({{ t.shortName }})</span>

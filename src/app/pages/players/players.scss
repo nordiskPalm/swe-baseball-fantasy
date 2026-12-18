@@ -1,8 +1,8 @@
 .filters {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 
   .search {
     grid-column: 1 / -1;
@@ -13,24 +13,8 @@
   }
 }
 
-input[type='search'],
-select {
-  padding: 0.5rem;
-  font: inherit;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-  min-width: 0;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .count {
-  margin: 0.5rem 0;
+  margin: var(--space-2) 0;
 }
 
 .list {
@@ -41,30 +25,30 @@ select {
 }
 
 .hint {
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
 }
 
 /* Sort buttons: a wrapping row on small screens, column headers on wide ones. */
 .sort {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
+  gap: var(--space-1) var(--space-2);
   align-items: baseline;
-  padding: 0.25rem 0;
+  padding: var(--space-1) 0;
 }
 
 .sort-label {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .sort-btn {
-  padding: 0.125rem 0.375rem;
+  padding: var(--space-1) var(--space-2);
   font: inherit;
-  font-size: 0.875rem;
-  color: var(--color-muted);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
   background: none;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
 
   &:hover {
@@ -73,7 +57,7 @@ select {
 
   &.on {
     color: inherit;
-    font-weight: 600;
+    font-weight: var(--font-bold);
     border-color: var(--color-border);
   }
 }
@@ -84,52 +68,43 @@ select {
   grid-template-areas:
     'jersey name club'
     'jersey positions team';
-  column-gap: 0.75rem;
-  padding: 0.5rem 0;
+  column-gap: var(--space-3);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border);
 
   &.inactive {
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 }
 
 .jersey {
   grid-area: jersey;
   align-self: center;
-  font-weight: 700;
+  font-weight: var(--font-bold);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .name {
   grid-area: name;
-  font-weight: 500;
+  font-weight: var(--font-medium);
 }
 
 .club {
   grid-area: club;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .positions {
   grid-area: positions;
-  font-size: 0.875rem;
-  color: var(--color-muted);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .team {
   grid-area: team;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   text-align: right;
-}
-
-.tag {
-  font-size: 0.75rem;
-  font-weight: 400;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 0 0.25rem;
-  margin-left: 0.25rem;
 }
 
 .with-points .row {
@@ -142,13 +117,13 @@ select {
 .season {
   grid-area: season;
   display: flex;
-  gap: 1rem;
-  font-size: 0.875rem;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .label {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 @media (min-width: 40rem) {
@@ -165,7 +140,7 @@ select {
     display: grid;
     grid-template-columns: 2.5rem 1fr 6rem 8rem;
     grid-template-areas: 'jersey name club positions';
-    column-gap: 0.75rem;
+    column-gap: var(--space-3);
   }
 
   .list.with-team .row,
@@ -203,7 +178,7 @@ select {
     }
     &.col-team {
       grid-area: team;
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
     }
   }
 }
@@ -237,7 +212,7 @@ select {
   .batting,
   .pitching,
   .games {
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
     text-align: right;
   }
 

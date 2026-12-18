@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, authErrorKey } from '../../core/auth.service';
@@ -17,7 +17,10 @@ export class Login {
   /** Bound from the ?returnUrl= query param by withComponentInputBinding(). */
   readonly returnUrl = input<string>();
 
-  protected readonly signUp = signal(false);
+  /** `?signup=1` opens the page ready to create an account. */
+  readonly signup = input<string>();
+
+  protected readonly signUp = linkedSignal(() => !!this.signup());
   protected readonly busy = signal(false);
   protected readonly error = signal<StringKey | null>(null);
   protected readonly info = signal<StringKey | null>(null);

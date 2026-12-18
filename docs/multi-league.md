@@ -70,10 +70,10 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 
 ## App access (Milestone 9)
 Planned. Only people who got a code from the platform admin can play. Without it, the start page, players and points stay open.
-- **Data (global):** `accessCodes/{CODE}` = `{ label, maxUses, uses, active, createdAt }`, written by the platform admin and read by id only, never listed. `access/{uid}` = `{ code, createdAt }`: its existence means access.
+- **Data (global):** `accessCodes/{CODE}` = `{ label, maxUses, uses, active, createdAt }`, written by the platform admin and read by id only, never listed. `access/{uid}` = `{ code, name, createdAt, blocked }`: it exists and is not blocked = access.
 - **Using a code:** one batch that creates `access/{uid}` and raises `uses` by exactly one, while the code is active and below `maxUses` (the same pattern as `teamCount` when joining a league).
 - **Enforced when** creating a league and creating a team in one. What members do in their own leagues doesn't change, so it costs no extra reads there.
-- **Removing access** stops someone from joining or creating more leagues. It does not remove a team they already have.
+- **Removing access** sets `blocked`, so the person can't use a code again, and can be undone. It stops them from joining or creating more leagues. It does not remove a team they already have.
 - **Links:** `#/access/CODE` can carry a league too, so an invited person types nothing. A league link asks for the app code first if it is needed.
 - **Limits:** Firebase can't stop someone from creating an account without a backend. An account without access can't do anything. A shared code can be passed on, so it has a limit and can be turned off.
 

@@ -103,6 +103,10 @@ beforeEach(async () => {
   await env.clearFirestore();
   await raw(async (db) => {
     await setDoc(doc(db, 'admins/admin1'), {});
+    // Everyone here has used an app code; access.rules-test.ts covers those who haven't.
+    for (const uid of ['u1', 'u2', 'u3', 'u4', 'u9']) {
+      await setDoc(doc(db, `access/${uid}`), { code: 'APPCODE2', name: uid });
+    }
     await setDoc(doc(db, `leagues/${L}`), leagueDoc());
     await setDoc(doc(db, `leagueCodes/${CODE}`), { leagueId: L, name: 'Friends' });
     await setDoc(

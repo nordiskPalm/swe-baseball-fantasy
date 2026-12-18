@@ -358,6 +358,69 @@ service cloud.firestore {
       return team.get('rosterV2', null) != null && rosterIds(team.rosterV2).hasAny([playerId]);
     }
 
+    function accessPath(uid) {
+      return /databases/$(database)/documents/access/$(uid);
+    }
+
+    function accessCodePath(code) {
+      return /databases/$(database)/documents/accessCodes/$(code);
+    }
+
+    // Needed to create a league or join one, not for what members do in their leagues.
+    function hasAccess() {
+      return isPlatformAdmin()
+        || (exists(accessPath(request.auth.uid))
+          && get(accessPath(request.auth.uid)).data.get('blocked', false) == false);
+    }
+
+    function validAccessCode(d) {
+      return d.keys().hasOnly(['label', 'maxUses', 'uses', 'active', 'createdAt'])
+        && d.label is string && d.label.size() <= 40
+        && d.maxUses is int && d.maxUses >= 1 && d.maxUses <= 500
+        && d.uses is int && d.uses >= 0 && d.uses <= d.maxUses
+        && d.active is bool
+        && d.createdAt is timestamp;
+    }
+
+    // accessCodes/{CODE} = { label, maxUses, uses, active, createdAt }: lets people into the
+    // app. Read by id only (never listed), so codes can't be collected.
+    match /accessCodes/{code} {
+      allow get: if signedIn();
+      allow list: if isPlatformAdmin();
+      allow create, update: if isPlatformAdmin()
+        && validJoinCode(code)
+        && validAccessCode(request.resource.data);
+      allow delete: if isPlatformAdmin();
+      // Someone new uses it: counted once, in the same batch as their access doc.
+      allow update: if signedIn()
+        && resource.data.active == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
+        && request.resource.data.uses == resource.data.uses + 1
+        && request.resource.data.uses <= resource.data.maxUses
+        && !exists(accessPath(request.auth.uid))
+        && existsAfter(accessPath(request.auth.uid))
+        && getAfter(accessPath(request.auth.uid)).data.code == code;
+    }
+
+    // access/{uid} = { code, name, createdAt, blocked }: this user may join and create
+    // leagues. The platform admin blocks instead of deleting, so the code can't be reused.
+    match /access/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isPlatformAdmin());
+      allow list: if isPlatformAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'name', 'createdAt'])
+        && validJoinCode(request.resource.data.code)
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.createdAt == request.time
+        && get(accessCodePath(request.resource.data.code)).data.active == true
+        && getAfter(accessCodePath(request.resource.data.code)).data.uses
+          == get(accessCodePath(request.resource.data.code)).data.uses + 1;
+      allow update: if isPlatformAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked'])
+        && request.resource.data.blocked is bool;
+      allow delete: if isPlatformAdmin();
+    }
+
     // leagueCodes/{CODE} = { leagueId, name }: the join code. Read by id only (never
     // listed), so codes can't be collected. The name shows the league before joining.
     match /leagueCodes/{code} {
@@ -400,9 +463,9 @@ service cloud.firestore {
     match /leagues/{leagueId} {
       allow get: if isMember(leagueId);
       allow list: if isPlatformAdmin();
-      // Anyone signed in creates a league and becomes its admin. The join code is
+      // Anyone with access creates a league and becomes its admin. The join code is
       // reserved in leagueCodes in the same batch.
-      allow create: if signedIn()
+      allow create: if signedIn() && hasAccess()
         && request.resource.data.keys().hasOnly(['name', 'season', 'ownerUid', 'adminUids',
           'joinCode', 'teamCount', 'createdAt', 'settings'])
         && validLeagueName(request.resource.data.name)
@@ -445,6 +508,7 @@ service cloud.firestore {
         allow get: if signedIn() && request.auth.uid == uid;
         // Join with the league's code; teamCount and the short name in the same batch.
         allow create: if signedIn() && request.auth.uid == uid
+          && hasAccess()
           && lActive(leagueId)
           && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'shortName', 'slogan',
             'createdAt', 'rosterV1', 'rosterV2', 'transfersUsed', 'seasonPoints', 'joinCode'])

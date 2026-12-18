@@ -1,15 +1,18 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AccessService } from '../../core/access.service';
 import { AuthService } from '../../core/auth.service';
 import { LeagueService } from '../../core/league.service';
+import { AccessState } from '../../models/access';
 import { normalizeJoinCode } from '../../models/league';
 import { TranslatePipe } from '../../i18n/strings';
+import { AccessForm } from '../../shared/access-form/access-form';
 import { Message } from '../../shared/message/message';
 import { LanguageSwitch } from '../../shared/language-switch/language-switch';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, TranslatePipe, LanguageSwitch, Message],
+  imports: [RouterLink, TranslatePipe, LanguageSwitch, Message, AccessForm],
   template: `
     @if (auth.isLoggedIn()) {
       <h1>{{ 'home.title' | t }}</h1>
@@ -30,8 +33,20 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
             <a class="btn" routerLink="/join">{{ 'home.join' | t }}</a>
             <a class="btn btn-secondary" routerLink="/create">{{ 'home.create' | t }}</a>
           </div>
+        } @else if (access() === 'no') {
+          <!-- The first visit: the app code, once. -->
+          <p class="lead">{{ 'access.intro' | t }}</p>
+          <div class="first">
+            <section class="choice" [attr.aria-label]="'access.title' | t">
+              <app-access-form (done)="access.set('yes')" />
+            </section>
+          </div>
+        } @else if (access() === 'blocked') {
+          <app-message kind="error" text="access.blocked" />
+        } @else if (access() === undefined) {
+          <app-message kind="loading" text="home.loadingLeagues" />
         } @else {
-          <!-- The first visit: two ways to start. -->
+          <!-- Then two ways to start. -->
           <p class="lead">{{ 'home.lead' | t }}</p>
           <div class="first">
             <section class="choice" aria-labelledby="join">
@@ -236,6 +251,22 @@ export class Home {
   private readonly router = inject(Router);
 
   protected readonly codeError = signal(false);
+  /** Only read for users without a league; undefined = not known yet. */
+  protected readonly access = signal<AccessState | undefined>(undefined);
+  private readonly accessService = inject(AccessService);
+
+  constructor() {
+    effect(() => {
+      const uid = this.auth.user()?.uid;
+      if (!uid || this.leagues.myLeagues()?.length !== 0) return;
+      if (this.auth.isAdmin()) return this.access.set('yes');
+      // If it can't be read, show the choices: the rules protect the rest.
+      this.accessService.check(uid).then(
+        (state) => this.access.set(state),
+        () => this.access.set('yes'),
+      );
+    });
+  }
 
   /** The join page finds the league and creates the team. */
   protected join(event: Event, input: HTMLInputElement): void {

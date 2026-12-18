@@ -83,7 +83,8 @@ describe('auth flow', () => {
     await harness.fixture.whenStable();
 
     expect(login.error()).toBeNull();
-    expect(TestBed.inject(Router).url).toBe('/join');
+    // This user has no app code yet, so that comes first, and /join after it.
+    expect(TestBed.inject(Router).url).toBe('/access?returnUrl=%2Fjoin');
   });
 
   // Regression: the header's "Log in" dropped the return url, and with it the league's code.
@@ -95,7 +96,7 @@ describe('auth flow', () => {
     const app = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => expect(app.querySelector('h1')?.textContent).toBe('Create an account'));
     expect(TestBed.inject(Router).url).toContain('returnUrl=%2Fjoin%2FABC234');
-    expect(app.querySelector('main')?.textContent).toContain('to join the league');
+    expect(app.querySelector('main')?.textContent).toContain('to join.');
     expect(app.querySelector('header a[href*=login]')).toBeNull();
   });
 

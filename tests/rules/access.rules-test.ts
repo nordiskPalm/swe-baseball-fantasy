@@ -150,9 +150,9 @@ describe('the platform admin', () => {
     expect((await app('boss').loadCodes()).find((c) => c.code === code)).toMatchObject({
       ...{ label: 'Club', maxUses: 10, uses: 0, active: true },
     });
-    await app('boss').updateCode(code, { active: false });
+    await app('boss').setActive(code, false);
     await assertFails(app('new').createCode('Mine', 10));
-    await assertFails(app('new').updateCode(CODE, { active: false }));
+    await assertFails(app('new').setActive(CODE, false));
     await assertFails(app('boss').createCode('Too many', 501));
   });
 

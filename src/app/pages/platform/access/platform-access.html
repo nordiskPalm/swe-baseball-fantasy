@@ -1,0 +1,140 @@
+@if (codes(); as list) {
+  <section class="card">
+    <h2>{{ 'platform.access.title' | t }}</h2>
+    <p class="muted">{{ 'platform.access.help' | t }}</p>
+
+    <form class="row" (submit)="create($event)" novalidate>
+      <label>
+        {{ 'platform.access.label' | t }}
+        <input
+          type="text"
+          [attr.maxlength]="labelMax"
+          [value]="label()"
+          [disabled]="busy()"
+          (input)="label.set(value($event))"
+        />
+      </label>
+      <label class="limit">
+        {{ 'platform.access.maxUses' | t }}
+        <input
+          type="text"
+          inputmode="numeric"
+          maxlength="3"
+          [value]="maxUses()"
+          [disabled]="busy()"
+          [attr.aria-invalid]="limit() === null || null"
+          (input)="maxUses.set(value($event))"
+        />
+      </label>
+      <button type="submit" class="btn" [disabled]="busy() || limit() === null">
+        {{ 'platform.access.create' | t }}
+      </button>
+    </form>
+
+    @if (list.length) {
+      <label>
+        {{ 'platform.access.linkTo' | t }}
+        <select [value]="joinCode()" (change)="joinCode.set(value($event))">
+          <option value="">{{ 'platform.access.onlyApp' | t }}</option>
+          @for (l of leagues(); track l.id) {
+            <option [value]="l.joinCode">{{ l.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (message(); as m) {
+      <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+    }
+
+    <ul class="list">
+      @for (c of list; track c.code) {
+        <li>
+          <div class="about">
+            <strong class="code">{{ c.code }}</strong>
+            @if (c.label) {
+              &ngsp;<span>{{ c.label }}</span>
+            }
+            @if (!c.active) {
+              &ngsp;<span class="tag">{{ 'platform.access.off' | t }}</span>
+            } @else if (c.uses >= c.maxUses) {
+              &ngsp;<span class="tag">{{ 'platform.access.full' | t }}</span>
+            }
+            &ngsp;
+            <p class="muted">{{ c.uses }} / {{ c.maxUses }} {{ 'platform.access.used' | t }}</p>
+            @if (c.active) {
+              <p class="link-text">{{ link(c.code) }}</p>
+            }
+          </div>
+          <div class="actions">
+            @if (c.active) {
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [attr.aria-label]="('platform.access.copy' | t) + ' ' + c.code"
+                [disabled]="busy()"
+                (click)="copy(c.code)"
+              >
+                {{ 'platform.access.copy' | t }}
+              </button>
+            }
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [attr.aria-label]="
+                ((c.active ? 'platform.access.turnOff' : 'platform.access.turnOn') | t) +
+                ' ' +
+                c.code
+              "
+              [disabled]="busy()"
+              (click)="toggle(c)"
+            >
+              {{ (c.active ? 'platform.access.turnOff' : 'platform.access.turnOn') | t }}
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li><app-message kind="empty" text="platform.access.empty" /></li>
+      }
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>{{ 'platform.access.people' | t }}</h2>
+    <p class="muted">{{ 'platform.access.peopleHelp' | t }}</p>
+    <ul class="list">
+      @for (p of people(); track p.uid) {
+        <li>
+          <div class="about">
+            <strong>{{ p.name }}</strong>
+            @if (p.blocked) {
+              &ngsp;<span class="tag">{{ 'platform.access.blocked' | t }}</span>
+            }
+            &ngsp;
+            <p class="muted">{{ p.code }} · {{ p.createdAt | longDate }}</p>
+          </div>
+          <div class="actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [attr.aria-label]="
+                ((p.blocked ? 'platform.access.unblock' : 'platform.access.block') | t) +
+                ': ' +
+                p.name
+              "
+              [disabled]="busy()"
+              (click)="block(p)"
+            >
+              {{ (p.blocked ? 'platform.access.unblock' : 'platform.access.block') | t }}
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li><app-message kind="empty" text="platform.access.noPeople" /></li>
+      }
+    </ul>
+  </section>
+} @else if (busy()) {
+  <app-message kind="loading" text="platform.loading" />
+} @else {
+  <app-message kind="error" text="platform.access.loadError" [canRetry]="true" (retry)="load()" />
+}

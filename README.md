@@ -85,8 +85,8 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 
 ### 🚧 Milestone 9: Access code and a clean start (v0.9.0)
 Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Released after the user review in Milestone 8.
-- [ ] Only people with an app code can join or create a league, enforced by the security rules. Players and points stay open to everyone
-- [ ] Platform page for access: create a code with a limit, turn it off, copy a link (also with a league in it), see and remove who has access
+- [x] Only people with an app code can join or create a league, enforced by the security rules. Players and points stay open to everyone
+- [x] Platform page for access: create a code with a limit, turn it off, copy a link (also with a league in it), see and remove who has access
 - [ ] Wipe all test data and users before the first real ones, except the platform admin's Google account (see [the steps](docs/multi-league.md#clean-start))
 - [ ] Done when: the live app is empty, and only someone with the code can get in and play
 

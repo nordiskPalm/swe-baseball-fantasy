@@ -159,6 +159,8 @@ export const sv = {
   'team.roster.in': 'In',
   'team.roster.out': 'Ut',
   'team.roster.draftRoster': 'Trupp från draften',
+  'team.roster.pointsHelp': 'Poängen är vad spelaren har gett ditt lag den här säsongen.',
+  'transfers.noMatch': 'Ingen Free agent med det namnet.',
   'transfers.title': 'Byten',
   'transfers.loading': 'Hämtar transferfönstret…',
   'transfers.loadError':

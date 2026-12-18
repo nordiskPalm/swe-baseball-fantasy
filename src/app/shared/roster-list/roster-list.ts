@@ -1,9 +1,11 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { RosterEntry } from '../../models/fantasy-team';
+import { PlayerSum } from '../../models/scores';
 import { TranslatePipe } from '../../i18n/strings';
 import { Message } from '../message/message';
 import { PlayerLink } from '../player-link/player-link';
+import { PointsPipe } from '../points.pipe';
 
 /**
  * Read-only roster: each player's name, club, positions and role. 1 read (the pool doc).
@@ -12,7 +14,7 @@ import { PlayerLink } from '../player-link/player-link';
  */
 @Component({
   selector: 'app-roster-list',
-  imports: [TranslatePipe, Message, PlayerLink],
+  imports: [TranslatePipe, Message, PlayerLink, PointsPipe],
   templateUrl: './roster-list.html',
   styleUrls: ['../player-rows.scss', './roster-list.scss'],
 })
@@ -21,6 +23,9 @@ export class RosterList {
 
   readonly roster = input.required<RosterEntry[]>();
   readonly previous = input<RosterEntry[] | null>(null);
+  /** What each player has given the team; undefined = not shown. */
+  readonly totals = input<Record<string, PlayerSum>>();
+  protected readonly none: PlayerSum = { points: 0, games: 0 };
 
   /** Players who came in compared with `previous`; empty without it. */
   protected readonly incoming = computed(() => {

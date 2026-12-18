@@ -25,7 +25,7 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 - `teams/{uid}.reservation`: the reserved player id, until it is picked up or the admin removes it.
 - Security rules check the roster shape: 6 entries, 6 distinct player ids, roles `P`/`B`/`null` with at most 2 `P` and 4 `B`. For the draft (entered by the league admin) unique ownership and active players are checked by the draft board; in the transfer window the rules enforce them through `ownership`.
 - `leagues/{id}/roundScores/{roundId}` **(per league)**: season, number and `teams`, by team id: `points`, `games`, `source` (`rosterV1` or `rosterV2`) and `roster`, the roster used with each player's points and games. One doc per round for the whole league.
-- `leagues/{id}/meta/standings` **(per league)**: `season`, `rounds` (published round numbers) and `teams` in table order: name, short name, rank (shared when points are equal), points, games, and points (`rounds`) and games (`roundGames`) per round. The league table in 1 read. Only Publish writes it; league admins can't.
+- `leagues/{id}/meta/standings` **(per league)**: `season`, `rounds` (published round numbers) and `teams` in table order: name, short name, rank (shared when points are equal), points, games, and points (`rounds`) and games (`roundGames`) per round, and `players`: the points and games each player has given the team (also those who have left it), in the role and rounds that counted. The league table, and the player totals on My team, in 1 read. Only Publish writes it; league admins can't.
 
 ## Rounds
 - A round is a block of games, not a calendar week. The admin assigns each game to a round manually.

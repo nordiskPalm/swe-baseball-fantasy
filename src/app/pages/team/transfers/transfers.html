@@ -43,6 +43,7 @@
           <app-player-picker
             [label]="pickLabel()"
             [owners]="pickerOwners()"
+            [freeOnly]="true"
             (picked)="picked($event)"
           />
         }
@@ -72,7 +73,10 @@
           @let out = replaced(i);
           <li class="row" [class.active]="picking() === i">
             <div class="who">
-              <app-player-link [playerId]="e.playerId" />
+              <app-player-link
+                [playerId]="e.playerId"
+                [sum]="totals() && (totals()![e.playerId] ?? none)"
+              />
               @if (out) {
                 <p class="in">
                   <span class="tag">{{ 'team.roster.in' | t }}</span>
@@ -100,6 +104,7 @@
               <app-player-picker
                 [label]="pickLabel()"
                 [owners]="pickerOwners()"
+                [freeOnly]="true"
                 (picked)="picked($event)"
               />
             }

@@ -1,5 +1,8 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../i18n/strings';
+import { PlayerSum } from '../../models/scores';
+import { PointsPipe } from '../points.pipe';
 import { PlayerPoolService } from '../../core/player-pool.service';
 
 /**
@@ -8,10 +11,17 @@ import { PlayerPoolService } from '../../core/player-pool.service';
  */
 @Component({
   selector: 'app-player-link',
-  imports: [RouterLink],
+  imports: [RouterLink, PointsPipe, TranslatePipe],
   template: `<a [routerLink]="['/players', playerId()]"
-    >{{ player()?.name ?? playerId() }} <span class="muted">{{ sub() ?? about() }}</span></a
-  >`,
+    >{{ player()?.name ?? playerId() }} <span class="muted">{{ sub() ?? about() }}</span>&ngsp;
+    @if (sum(); as s) {
+      <span class="muted"
+        ><b [class.negative]="s.points < 0">{{ s.points | points }}</b>
+        {{ 'teamPoints.points' | t }} · {{ s.games }}
+        <abbr [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr></span
+      >
+    }
+  </a>`,
   styles: `
     a {
       display: block;
@@ -25,6 +35,10 @@ import { PlayerPoolService } from '../../core/player-pool.service';
       text-decoration: underline;
     }
 
+    b:not(.negative) {
+      color: var(--color-text);
+    }
+
     span {
       display: block;
       font-weight: var(--font-regular);
@@ -36,6 +50,8 @@ export class PlayerLink {
 
   readonly playerId = input.required<string>();
   readonly sub = input<string>();
+  /** Points and games for the team, on a line of their own. */
+  readonly sum = input<PlayerSum>();
 
   protected readonly player = computed(() =>
     this.pool()?.players.find((p) => p.id === this.playerId()),

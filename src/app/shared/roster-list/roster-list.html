@@ -5,11 +5,15 @@
   @for (e of roster(); track e.playerId) {
     <li class="row">
       <div class="who">
-        <app-player-link [playerId]="e.playerId" />
+        <app-player-link
+          [playerId]="e.playerId"
+          [sum]="totals() && (totals()![e.playerId] ?? none)"
+        />
         @if (incoming().has(e.playerId)) {
           <span class="tag">{{ 'team.roster.in' | t }}</span>
         }
       </div>
+      &ngsp;
       <span class="role" [class.muted]="!e.role">{{
         (e.role === 'P'
           ? 'player.pitching'
@@ -25,7 +29,10 @@
   <p class="muted">
     {{ 'team.roster.out' | t }}:
     @for (id of outgoing(); track id; let last = $last) {
-      {{ players().get(id)?.name ?? id }}{{ last ? '' : ', ' }}
+      @let sum = totals()?.[id];
+      {{ players().get(id)?.name ?? id
+      }}{{ sum ? ' (' + (sum.points | points) + ' ' + ('teamPoints.points' | t) + ')' : ''
+      }}{{ last ? '' : ', ' }}
     }
   </p>
 }

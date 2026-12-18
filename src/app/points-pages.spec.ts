@@ -250,6 +250,59 @@ describe('pages with points', () => {
     });
   });
 
+  describe('players on My team', () => {
+    const rows = (inside: string) => [...page().querySelectorAll(`${inside} .rows > li`)].map(text);
+
+    it('show what each has given the team, in the role that counted', async () => {
+      const docs = published();
+      const rosterLock = 'locked';
+      await open('/l/l1/team', {
+        ...docs,
+        'leagues/l1': { ...docs['leagues/l1'], settings: { rosterLock } },
+      });
+      await vi.waitFor(() => expect(rows('app-roster')[0]).toContain('points'));
+      // a also has 3 hitting points, which don't count for a pitcher.
+      expect(rows('app-roster').slice(0, 3)).toEqual([
+        'Player a EXE · OF 16 points · 2 G Pitching',
+        'Player b EXE · OF 0 points · 0 G Pitching',
+        'Player c EXE · OF 7 points · 2 G Hitting',
+      ]);
+      expect(reads.filter((r) => r.includes('roundScores'))).toEqual([]);
+    });
+
+    it('have no points when the last publish did not save them', async () => {
+      const docs = published();
+      const standings = docs['leagues/l1/meta/standings'];
+      standings.teams = standings.teams.map((row) => ({ ...row, players: undefined }));
+      await open('/l/l1/team', docs);
+      await vi.waitFor(() => expect(rows('app-roster')).toHaveLength(6));
+      await vi.waitFor(() => expect(page().querySelector('app-team-field dl')).toBeTruthy());
+      expect(rows('app-roster')[0]).not.toContain('points');
+    });
+
+    it('are folded away in the transfer window, where only free agents are offered', async () => {
+      const docs = published();
+      await open('/l/l1/team', {
+        ...docs,
+        'leagues/l1': { ...docs['leagues/l1'], settings: { transferPhase: 'open' } },
+        ...Object.fromEntries(
+          teams.flatMap((t) =>
+            t.rosterV1.map((e) => [`leagues/l1/ownership/${e.playerId}`, { uid: t.id }]),
+          ),
+        ),
+      });
+      await vi.waitFor(() => expect(rows('app-team-transfers')).toHaveLength(6));
+      await vi.waitFor(() => expect(rows('app-team-transfers')[0]).toContain('16 points · 2 G'));
+      const folded = page().querySelector<HTMLDetailsElement>('app-roster > details')!;
+      expect(folded.open).toBe(false);
+      expect(text(folded.querySelector('summary'))).toBe('Roster');
+
+      page().querySelector<HTMLButtonElement>('app-team-transfers .replace')!.click();
+      const offered = () => [...page().querySelectorAll('app-player-picker li')].map(text);
+      await vi.waitFor(() => expect(offered()).toEqual(['Player m EXE · OF']));
+    });
+  });
+
   describe('roles on My team', () => {
     const undecided = () => {
       const docs = baseDocs();

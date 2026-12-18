@@ -23,6 +23,7 @@ import {
 } from '../../../core/roster';
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
+import { PlayerSum } from '../../../models/scores';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { Message } from '../../../shared/message/message';
 import { PlayerLink } from '../../../shared/player-link/player-link';
@@ -46,6 +47,9 @@ export class TeamTransfers {
   private readonly transfers = inject(TransferService);
 
   readonly uid = input.required<string>();
+  /** What each player has given the team; undefined = no points yet. */
+  readonly totals = input<Record<string, PlayerSum>>();
+  protected readonly none: PlayerSum = { points: 0, games: 0 };
 
   protected readonly phase = this.teamService.transferPhase;
   protected readonly transferRound = this.teamService.transferRound;
@@ -112,7 +116,7 @@ export class TeamTransfers {
   });
 
   /**
-   * Players the picker greys out: on any roster (unsaved changes included) or reserved by
+   * Players the picker leaves out: on any roster (unsaved changes included) or reserved by
    * another team. My own reservation stays pickable in the window.
    */
   protected readonly pickerOwners = computed(() => {

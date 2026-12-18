@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FantasyTeamService, TeamSaveError } from '../../../core/fantasy-team.service';
 import { PlayerPoolService } from '../../../core/player-pool.service';
@@ -11,6 +12,7 @@ import {
 } from '../../../core/roster';
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
+import { PlayerSum } from '../../../models/scores';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
 import { Message } from '../../../shared/message/message';
 import { PlayerLink } from '../../../shared/player-link/player-link';
@@ -25,7 +27,7 @@ import { RosterList } from '../../../shared/roster-list/roster-list';
  */
 @Component({
   selector: 'app-roster',
-  imports: [TranslatePipe, Message, PlayerLink, RoleSwitch, RosterList],
+  imports: [NgTemplateOutlet, TranslatePipe, Message, PlayerLink, RoleSwitch, RosterList],
   templateUrl: './roster.html',
   styleUrls: ['../../../shared/player-rows.scss', './roster.scss'],
 })
@@ -34,6 +36,9 @@ export class Roster {
   private readonly poolService = inject(PlayerPoolService);
 
   readonly uid = input.required<string>();
+  /** What each player has given the team; undefined = no points yet. */
+  readonly totals = input<Record<string, PlayerSum>>();
+  protected readonly none: PlayerSum = { points: 0, games: 0 };
 
   protected readonly pitchers = PITCHERS;
   protected readonly batters = BATTERS;
@@ -50,6 +55,10 @@ export class Roster {
   protected readonly roster = computed(() => this.draft() ?? this.saved());
   protected readonly counts = computed(() => roleCounts(this.roster() ?? []));
   protected readonly complete = computed(() => rolesComplete(this.roster()));
+  /** Folded away while the same players are listed under Transfers. */
+  protected readonly folded = computed(
+    () => this.teams.transferPhase() === 'open' && rolesComplete(this.saved()),
+  );
   protected readonly busy = signal(false);
   protected readonly poolError = signal(false);
   protected readonly message = signal<{ key: StringKey; error: boolean } | null>(null);

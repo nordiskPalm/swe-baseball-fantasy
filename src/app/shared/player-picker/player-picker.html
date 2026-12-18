@@ -27,6 +27,8 @@
       </button>
     </li>
   } @empty {
-    <li class="none"><app-message kind="empty" text="players.noMatch" /></li>
+    <li class="none">
+      <app-message kind="empty" [text]="freeOnly() ? 'transfers.noMatch' : 'players.noMatch'" />
+    </li>
   }
 </ul>

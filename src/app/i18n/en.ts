@@ -152,6 +152,8 @@ export const en: Record<StringKey, string> = {
   'team.roster.in': 'In',
   'team.roster.out': 'Out',
   'team.roster.draftRoster': 'Draft roster',
+  'team.roster.pointsHelp': 'The points are what the player has given your team this season.',
+  'transfers.noMatch': 'No Free agent with that name.',
   'transfers.title': 'Transfers',
   'transfers.loading': 'Loading the transfer window…',
   'transfers.loadError': 'Could not load the transfer window. Check your connection and try again.',

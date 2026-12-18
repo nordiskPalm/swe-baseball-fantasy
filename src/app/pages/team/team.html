@@ -46,7 +46,7 @@
   }
 
   <!-- Empty while the transfer window is closed. -->
-  <app-team-transfers [uid]="uid" />
-  <app-roster [uid]="uid" />
+  <app-team-transfers [uid]="uid" [totals]="points.row()?.players" />
+  <app-roster [uid]="uid" [totals]="points.row()?.players" />
   <app-team-points #points [teamId]="uid" />
 }

@@ -39,17 +39,18 @@ p {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   color: var(--color-text-muted);
   font-weight: var(--font-bold);
+  line-height: 1;
   background: var(--color-background);
   border: 2px solid var(--color-border-control);
   border-radius: 50%;
 
   .icon {
-    width: 18px;
-    height: 18px;
+    width: 1.125rem;
+    height: 1.125rem;
   }
 }
 

@@ -16,6 +16,8 @@ describe('league helpers', () => {
 
   it('normalizes typed join codes', () => {
     expect(normalizeJoinCode(' abc234 ')).toBe('ABC234');
+    expect(normalizeJoinCode('abc 234')).toBe('ABC234');
+    expect(normalizeJoinCode('ABC-234')).toBe('ABC234');
     expect(normalizeJoinCode('ab-234')).toBe('');
     expect(normalizeJoinCode('ABC')).toBe('');
   });

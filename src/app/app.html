@@ -46,7 +46,9 @@
         <app-account-menu class="account" />
       } @else if (auth.user() === null) {
         <app-language-switch class="account" />
-        <a class="btn login" routerLink="/login">{{ 'nav.login' | t }}</a>
+        @if (!onLogin()) {
+          <a class="btn login" routerLink="/login">{{ 'nav.login' | t }}</a>
+        }
       }
     </div>
   </header>
@@ -56,7 +58,7 @@
   #page
   class="content"
   tabindex="-1"
-  [attr.aria-label]="title.text() || null"
+  [attr.aria-label]="title.text() || ('nav.home' | t)"
   [class.with-nav]="!startScreen()"
 >
   @if (auth.isLoggedIn() && leagues.league()?.archived) {

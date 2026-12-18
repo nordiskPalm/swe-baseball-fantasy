@@ -351,6 +351,17 @@ describe('pages with points', () => {
       await vi.waitFor(() => expect(steps()[2]).toEqual(['next', 'Choose roles']));
     });
 
+    it('says when the admin has locked the roles', async () => {
+      const docs = withRoster(roster('abcdef').map((e) => ({ ...e, role: null })));
+      const settings = { rosterLock: 'locked' };
+      await open('/l/l1/team', { ...docs, 'leagues/l1': { ...docs['leagues/l1'], settings } });
+      await vi.waitFor(() =>
+        expect(text(page().querySelector('app-checklist [aria-current=step]'))).toContain(
+          'Rosters are locked',
+        ),
+      );
+    });
+
     it('has only opening day left when the roles are chosen', async () => {
       await open('/l/l1/team', baseDocs());
       await vi.waitFor(() => expect(steps()[3]).toEqual(['next', 'Opening day']));

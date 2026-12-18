@@ -47,7 +47,11 @@
 
   <!-- Until opening day: what is done and what comes next. -->
   @if (teams.editable()) {
-    <app-checklist [team]="team()!" [openingDay]="teams.openingDay()" />
+    <app-checklist
+      [team]="team()!"
+      [openingDay]="teams.openingDay()"
+      [rolesOpen]="teams.rostersEditable()"
+    />
   }
 
   <!-- Empty while the transfer window is closed. -->

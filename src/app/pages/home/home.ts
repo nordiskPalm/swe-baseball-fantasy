@@ -37,7 +37,7 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
             <section class="choice" aria-labelledby="join">
               <h2 id="join">{{ 'home.join' | t }}</h2>
               <p class="muted">{{ 'join.intro' | t }}</p>
-              <form (submit)="join($event, code.value)" novalidate>
+              <form (submit)="join($event, code)" novalidate>
                 <label>
                   {{ 'join.code' | t }}
                   <input
@@ -48,13 +48,14 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
                     autocapitalize="characters"
                     autocomplete="off"
                     spellcheck="false"
-                    aria-describedby="code-help"
+                    [attr.aria-describedby]="codeError() ? 'code-error code-help' : 'code-help'"
+                    [attr.aria-invalid]="codeError() || null"
                     (input)="codeError.set(false)"
                   />
                   <span id="code-help" class="muted">{{ 'join.codeHint' | t }}</span>
                 </label>
                 @if (codeError()) {
-                  <app-message kind="error" text="join.error.format" />
+                  <app-message id="code-error" kind="error" text="join.error.format" />
                 }
                 <button type="submit" class="btn">{{ 'join.find' | t }}</button>
               </form>
@@ -237,11 +238,12 @@ export class Home {
   protected readonly codeError = signal(false);
 
   /** The join page finds the league and creates the team. */
-  protected join(event: Event, text: string): void {
+  protected join(event: Event, input: HTMLInputElement): void {
     event.preventDefault();
-    const code = normalizeJoinCode(text);
+    const code = normalizeJoinCode(input.value);
     this.codeError.set(!code);
     if (code) void this.router.navigate(['/join', code]);
+    else input.focus();
   }
 
   protected retry(): void {

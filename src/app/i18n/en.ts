@@ -127,6 +127,7 @@ export const en: Record<StringKey, string> = {
   'checklist.draftHelp': "The league's admin enters your 6 players after the draft.",
   'checklist.roles': 'Choose roles',
   'checklist.rolesHelp': '2 for Pitching and 4 for Hitting, under Roster below.',
+  'checklist.rolesLocked': "Rosters are locked. The league's admin will choose the roles.",
   'checklist.start': 'Opening day',
   'checklist.startHelp': 'After that, you get points for what your players do in their games.',
   'checklist.noDate': 'The date is not set yet.',

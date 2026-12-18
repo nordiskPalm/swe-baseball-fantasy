@@ -197,7 +197,9 @@ describe('header', () => {
       expect(page().querySelector('[role=alert]')?.textContent).toContain('Check the code');
       expect(url()).toBe('/');
 
-      await submit(' abc234 ');
+      expect(page().querySelector('.code-input')?.getAttribute('aria-invalid')).toBe('true');
+
+      await submit(' abc-234 ');
       await vi.waitFor(() => expect(url()).toBe('/join/ABC234'));
     });
 

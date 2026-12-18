@@ -52,6 +52,8 @@ export class Checklist {
   readonly team = input.required<FantasyTeam>();
   /** null = not set. */
   readonly openingDay = input.required<number | null>();
+  /** False when the admin has locked the rosters. */
+  readonly rolesOpen = input.required<boolean>();
 
   protected readonly stateText = {
     done: 'checklist.done',
@@ -64,7 +66,11 @@ export class Checklist {
     return [
       { label: 'checklist.team', help: 'checklist.team', done: true },
       { label: 'checklist.draft', help: 'checklist.draftHelp', done: !!roster?.length },
-      { label: 'checklist.roles', help: 'checklist.rolesHelp', done: rolesComplete(roster) },
+      {
+        label: 'checklist.roles',
+        help: this.rolesOpen() ? 'checklist.rolesHelp' : 'checklist.rolesLocked',
+        done: rolesComplete(roster),
+      },
       { label: 'checklist.start', help: 'checklist.startHelp', done: false },
     ];
   });

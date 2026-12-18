@@ -55,6 +55,8 @@ export class App {
   );
   /** The logged-out start screen has the logo and buttons of its own, and no header. */
   protected readonly startScreen = computed(() => this.url() === '/' && this.auth.user() === null);
+  /** The login page needs no link to itself, which would also lose its `returnUrl`. */
+  protected readonly onLogin = computed(() => this.url().startsWith('/login'));
   /** On the start page until the user is known: keeps the header's place without showing it. */
   protected readonly headerPending = computed(
     () => ['', '/'].includes(this.url()) && this.auth.user() === undefined,

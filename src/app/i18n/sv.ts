@@ -134,6 +134,7 @@ export const sv = {
   'checklist.draftHelp': 'Ligans admin lägger in dina 6 spelare efter draften.',
   'checklist.roles': 'Välj roller',
   'checklist.rolesHelp': '2 för Pitching och 4 för Hitting, under Trupp här nedanför.',
+  'checklist.rolesLocked': 'Trupperna är låsta. Ligans admin väljer rollerna.',
   'checklist.start': 'Premiär',
   'checklist.startHelp': 'Sedan får du poäng för det dina spelare gör i matcherna.',
   'checklist.noDate': 'Datumet är inte bestämt än.',

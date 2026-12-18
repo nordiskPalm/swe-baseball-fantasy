@@ -21,10 +21,10 @@ export class Login {
   /** `?signup=1` opens the page ready to create an account. */
   readonly signup = input<string>();
 
-  /** Came from a shared link to a league. */
+  /** Came from a shared link to a league: most likely without an account. */
   protected readonly toJoin = computed(() => !!this.returnUrl()?.startsWith('/join'));
 
-  protected readonly signUp = linkedSignal(() => !!this.signup());
+  protected readonly signUp = linkedSignal(() => !!this.signup() || this.toJoin());
   protected readonly busy = signal(false);
   protected readonly error = signal<StringKey | null>(null);
   protected readonly info = signal<StringKey | null>(null);

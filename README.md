@@ -10,7 +10,7 @@ Goal: playable before the next Swedish season starts, hosted on GitHub Pages wit
 
 Status: ✅ done · 🚧 in progress · ⬜ planned. A finished milestone shows the release it shipped in, e.g. (v0.3.0); add it in the PR that finishes the milestone.
 
-**Path to 1.0:** each milestone ships as a minor release (v0.4.0, v0.5.0, …). **v1.0.0 is the Soft launch release (Milestone 9)**: the first public, multi-league, playable version. The live draft follows in 1.x.
+**Path to 1.0:** each milestone ships as a minor release (v0.4.0, v0.5.0, …). **v1.0.0 is the Soft launch release (Milestone 10)**: the first public, multi-league, playable version. After it come the app on the phone, team icons and animations (v1.1), the live draft (v1.2) and maybe a backend (v1.3).
 
 ### 🚧 Milestone 0: Decisions and setup
 - [x] Points-based scoring (see [docs/rules.md](docs/rules.md)); single league first, multiple leagues from Milestone 4 (see [docs/multi-league.md](docs/multi-league.md))
@@ -74,32 +74,51 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Player page (`#/players/:id`) with points history, games played and the stats of each game; season points in the player list
 - [x] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards))
 
-### 🚧 Milestone 8: Design and user experience (v0.8.0)
+### ✅ Milestone 8: Design and user experience (v0.8.0)
 - [x] Visual identity: name, logo, colours, type and team badges; a small design system (`src/styles/tokens.css`, shared styles in `src/styles.scss`)
 - [x] Mobile-first navigation: bar at the bottom on phones, league switcher, clear admin entry points
-- [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes (after the release, with [docs/testchecklista.md](docs/testchecklista.md))
+- [x] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes (checklist: [docs/testchecklista.md](docs/testchecklista.md))
 - [x] Onboarding: a first-visit guide and empty states that explain the next step
 - [x] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
 - [x] Swedish (default) and English, with a switch
-- [ ] Done when: a new user can join a league and set up a team on a phone without help
+- [x] Done when: a new user can join a league and set up a team on a phone without help
 
-### ⬜ Milestone 9: Soft launch (v1.0.0)
-- [ ] Pilot season with players from one club, in the `default` league (see [docs/rules.md](docs/rules.md#pilot-season))
+### 🚧 Milestone 9: Access code and a clean start (v0.9.0)
+Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Released after the user review in Milestone 8.
+- [x] Only people with an app code can join or create a league, enforced by the security rules. Players and points stay open to everyone
+- [x] Platform page for access: create a code with a limit, turn it off, copy a link (also with a league in it), see and remove who has access
+- [x] Wipe all test data and users before the first real ones, except the platform admin's Google account (see [the steps](docs/multi-league.md#clean-start))
+- [ ] Done when: the live app is empty, and only someone with the code can get in and play
+
+### ⬜ Milestone 10: Soft launch (v1.0.0)
 - [ ] Move to the address fantasybaseboll.se (domain, Firebase authorized domains, base href)
-- [ ] Invite friends or a club's supporters
+- [ ] Pilot season with players from one club, in a new league (see [docs/rules.md](docs/rules.md#pilot-season))
+- [ ] Invite friends or a club's supporters, with the app code
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [ ] Rules/FAQ page
 - [ ] Release v1.0.0 with full release notes (major release: Highlights required)
 
-### ⬜ Milestone 10: Live draft (after 1.0)
-Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-10).
+### ⬜ Milestone 11: App feel (v1.1.0)
+- [ ] On the phone's home screen (PWA), after the move to the own address: a guide for iPhone, a fast start, a message about new versions and an offline page. Google login tested in the installed app on a real iPhone
+- [ ] Team icons: a ready-made set to choose from, with the three letters as the default (no uploads: they need paid storage and moderation)
+- [ ] Small animations that explain what happens, in CSS, and off for people who prefer less motion
+
+### ⬜ Milestone 12: Live draft (v1.2.0)
+Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-12). Works without a backend.
 - [ ] Per-league draft type: `offline` (today's draft board) or `live`
 - [ ] Live snake draft with `onSnapshot` updates, turn order and pick deadline enforced by security rules
 - [ ] Draft picks use `leagues/{id}/ownership/{playerId}`, already enforced in rules by the transfer window
 - [ ] Done when: a league drafts live from several browsers and rosters land in `rosterV1`
 
+### ⬜ Milestone 13: Backend for cache and heavy work (v1.3.0)
+Starts with a decision. Until then, the app stays free and without a backend.
+- [ ] Measure: reads and writes per day, and how long publishing takes
+- [ ] Decide if it is needed: regularly above half the free quota (25k reads a day), publishing too slow or failing in the browser, or a feature that can't do without it
+- [ ] Compare Firebase Cloud Functions (needs a payment card), Cloudflare Workers and scheduled GitHub Actions on cost, upkeep and security
+- [ ] Move one thing at a time: publishing first, then shared cached data
+
 ### Later (v2)
-Trades between teams, waivers, automated stats import, head-to-head matchups, several seasons per league, notifications, dark theme.
+Trades between teams, waivers, head-to-head matchups, several seasons per league, dark theme. After a backend: automated stats import, notifications.
 
 ## Releases
 
@@ -143,7 +162,7 @@ Once the server is running, open your browser and navigate to `http://localhost:
 
 | Log in as | What you can try |
 |---|---|
-| `new@example.com` | A new user without a league. Join with the code `TESTA2`. |
+| `new@example.com` | A new user without access or a league. The app code is `TESTKOD2` (`TESTKOD3` is turned off), and the league's join code is `TESTA2`. |
 | `owner@example.com` | A team owner in two leagues: "Svenska ligan" (three rounds played, transfer window open) and "Nästa säsong" (drafted, roles not chosen). |
 | `admin@example.com` | Admin of both leagues and platform admin, with a team in each. |
 
@@ -198,6 +217,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v0.9.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.9.0) | Milestone 9: Access code and a clean start |
 | [v0.8.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.8.0) | Milestone 8: Design and user experience |
 | [v0.7.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.7.0) | Milestone 7: Standings |
 | [v0.6.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.6.0) | Milestone 6: Stats and scoring |

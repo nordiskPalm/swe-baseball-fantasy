@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { appLink } from '../../core/app-link';
 import { LeagueService } from '../../core/league.service';
 import { TranslatePipe } from '../../i18n/strings';
 import { Draft } from '../admin/draft/draft';
@@ -16,9 +17,8 @@ import { LeagueSettingsCard } from './settings/league-settings';
 export class LeagueAdmin {
   protected readonly leagues = inject(LeagueService);
 
-  /** The full join link, to share (hash routing). */
+  /** The full join link, to share. */
   protected joinLink(code: string): string {
-    const base = document.baseURI.replace(/#.*$/, '');
-    return `${base}#/join/${code}`;
+    return appLink(`/join/${code}`);
   }
 }

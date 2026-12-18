@@ -89,8 +89,8 @@ export class Players {
     if (this.teams()) cols.push({ key: 'team', label: 'players.team' });
     if (this.totals()) {
       cols.push(
-        { key: 'batting', label: 'player.battingShort', long: 'player.batting' },
-        { key: 'pitching', label: 'player.pitchingShort', long: 'player.pitching' },
+        { key: 'batting', label: 'player.batting' },
+        { key: 'pitching', label: 'player.pitching' },
         { key: 'total', label: 'player.total' },
         { key: 'games', label: 'standings.gamesShort', long: 'standings.games' },
       );

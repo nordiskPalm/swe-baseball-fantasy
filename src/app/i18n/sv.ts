@@ -84,8 +84,6 @@ export const sv = {
   'player.notFound': 'Spelaren finns inte',
   'player.batting': 'Hitting',
   'player.pitching': 'Pitching',
-  'player.battingShort': 'Hit',
-  'player.pitchingShort': 'Pitch',
   'player.total': 'Totalt',
   'player.noPoints': 'Inga poäng den här säsongen än.',
   'player.help':
@@ -481,8 +479,7 @@ export const sv = {
   'players.allPositions': 'Alla positioner',
   'players.showInactive': 'Visa inaktiva spelare',
   'players.count': 'spelare',
-  'players.pointsHelp':
-    'Hit och Pitch är poäng för hitting och pitching, och M är spelade matcher, säsongen',
+  'players.pointsHelp': 'Hitting och Pitching är poäng, och M är spelade matcher, säsongen',
   'players.jersey': '#',
   'players.jerseyLong': 'Tröjnummer',
   'players.asc': 'Stigande',

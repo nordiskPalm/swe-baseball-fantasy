@@ -79,8 +79,6 @@ export const en: Record<StringKey, string> = {
   'player.notFound': 'Player not found',
   'player.batting': 'Hitting',
   'player.pitching': 'Pitching',
-  'player.battingShort': 'Hit',
-  'player.pitchingShort': 'Pitch',
   'player.total': 'Total',
   'player.noPoints': 'No points yet this season.',
   'player.help':
@@ -472,8 +470,7 @@ export const en: Record<StringKey, string> = {
   'players.allPositions': 'All positions',
   'players.showInactive': 'Show inactive players',
   'players.count': 'players',
-  'players.pointsHelp':
-    'Hit and Pitch are points for hitting and pitching, and G is games played, in season',
+  'players.pointsHelp': 'Hitting and Pitching are points, and G is games played, in season',
   'players.jersey': '#',
   'players.jerseyLong': 'Jersey number',
   'players.asc': 'Ascending',

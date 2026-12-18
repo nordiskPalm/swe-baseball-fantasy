@@ -114,7 +114,7 @@
   grid-area: season;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-4);
+  gap: 0 var(--space-3);
   margin-top: var(--space-1);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
@@ -188,13 +188,13 @@
 
   .sort.with-points,
   .with-points .row {
-    grid-template-columns: 2.75rem 1fr 4rem 6rem 4.5rem 4.5rem 5rem 3rem;
+    grid-template-columns: 2.75rem 1fr 4rem 6rem 5.25rem 5.25rem 5rem 3rem;
     grid-template-areas: 'jersey name club positions batting pitching total games';
   }
 
   .sort.with-team.with-points,
   .with-team.with-points .row {
-    grid-template-columns: 2.75rem 1fr 4rem 6rem 7rem 4.5rem 4.5rem 5rem 3rem;
+    grid-template-columns: 2.75rem 1fr 4rem 6rem 7rem 5.25rem 5.25rem 5rem 3rem;
     grid-template-areas: 'jersey name club positions team batting pitching total games';
   }
 

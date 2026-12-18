@@ -265,8 +265,8 @@ describe('pages with points', () => {
       expect(text(page().querySelector('h1'))).toBe('Player a');
       expect(text(page().querySelector('dl'))).toBe('Hitting3Pitching16Games played2');
       expect([...page().querySelectorAll('summary')].map(text)).toEqual([
-        'Round 2 Hit 2 Pitch 4 1 G',
-        'Round 1 Hit 1 Pitch 12 1 G',
+        'Round 2 Hitting 2 Pitching 4 1 G',
+        'Round 1 Hitting 1 Pitching 12 1 G',
       ]);
       expect(items).toEqual([
         'Eagles – fik 2027-04-24 Hitting: AB 4 · H 0 0 Pitching: IP 5.1 · K 3 · ER 0 19',
@@ -307,8 +307,8 @@ describe('pages with points', () => {
           .map((li) => [text(li.querySelector('.name')), text(li.querySelector('.season'))]);
       await vi.waitFor(() =>
         expect(first()).toEqual([
-          ['Player g', 'Hit 0 Pitch 30 Total 30 G 1'],
-          ['Player a', 'Hit 3 Pitch 16 Total 19 G 2'],
+          ['Player g', 'Hitting 0 Pitching 30 Total 30 G 1'],
+          ['Player a', 'Hitting 3 Pitching 16 Total 19 G 2'],
         ]),
       );
     });

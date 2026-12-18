@@ -22,10 +22,10 @@ export class AccountMenu {
   protected readonly open = signal(false);
 
   @HostListener('keydown.escape')
-  protected escape(): void {
+  protected close(): void {
     if (!this.open()) return;
+    this.button().nativeElement.focus(); // Not lost with the hidden menu.
     this.open.set(false);
-    this.button().nativeElement.focus();
   }
 
   @HostListener('document:pointerdown', ['$event.target'])

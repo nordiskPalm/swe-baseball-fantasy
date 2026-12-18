@@ -9,7 +9,20 @@
 }
 
 html {
+  /* The bar at the bottom on phones, without the phone's own edge. */
+  --nav-height: 73px;
+  /* Page edges, outside the notch when a phone is held sideways. */
+  --edge-left: max(var(--space-7), env(safe-area-inset-left));
+  --edge-right: max(var(--space-7), env(safe-area-inset-right));
+
   -webkit-text-size-adjust: 100%;
+}
+
+/* Keyboard focus never stops behind the bar at the bottom. */
+@media (max-width: 47.99rem) {
+  html {
+    scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-2));
+  }
 }
 
 body {

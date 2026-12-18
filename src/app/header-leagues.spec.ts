@@ -176,6 +176,12 @@ describe('header', () => {
 
       toggle().click();
       await vi.waitFor(() => expect(menu().hidden).toBe(false));
+      menu().querySelector('a')!.click();
+      await vi.waitFor(() => expect(menu().hidden).toBe(true));
+      expect(document.activeElement).toBe(toggle());
+
+      toggle().click();
+      await vi.waitFor(() => expect(menu().hidden).toBe(false));
       document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
       await vi.waitFor(() => expect(menu().hidden).toBe(true));
     });

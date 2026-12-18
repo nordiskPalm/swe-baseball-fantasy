@@ -18,18 +18,16 @@
   <p class="name">{{ auth.displayName() }}</p>
   <ul>
     <li>
-      <a routerLink="/" (click)="open.set(false)">{{ 'nav.myLeagues' | t }}</a>
+      <a routerLink="/" (click)="close()">{{ 'nav.myLeagues' | t }}</a>
     </li>
     @if (leagues.isAdmin()) {
       <li>
-        <a [routerLink]="leagues.link('admin')" (click)="open.set(false)">{{
-          'nav.leagueAdmin' | t
-        }}</a>
+        <a [routerLink]="leagues.link('admin')" (click)="close()">{{ 'nav.leagueAdmin' | t }}</a>
       </li>
     }
     @if (auth.isAdmin()) {
       <li>
-        <a routerLink="/platform" (click)="open.set(false)">{{ 'nav.platform' | t }}</a>
+        <a routerLink="/platform" (click)="close()">{{ 'nav.platform' | t }}</a>
       </li>
     }
     <li><app-language-switch /></li>

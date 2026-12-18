@@ -15,6 +15,7 @@ p {
   gap: var(--space-4) var(--space-6);
   align-items: end;
   justify-content: space-between;
+  max-width: var(--column-width);
 }
 
 .pickers {
@@ -32,25 +33,63 @@ p {
   }
 }
 
+.league-table {
+  max-width: calc(var(--column-width) + 2 * var(--space-3));
+}
+
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+}
+
+.names {
+  display: flex;
+  flex: 1 1 6rem;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+}
+
 .mine td {
   background: var(--color-surface);
+  border-color: transparent;
+
+  &:first-child {
+    border-radius: var(--radius-control) 0 0 var(--radius-control);
+  }
+
+  &:last-child {
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  }
+
+  &.rank {
+    color: var(--color-text);
+    font-weight: var(--font-bold);
+  }
 }
 
 .boards {
   display: grid;
-  gap: var(--space-6);
-  margin-top: var(--space-2);
+  gap: var(--space-12);
+  align-items: start;
+  margin-top: calc(var(--space-12) - var(--space-4));
 }
 
 @media (min-width: 40rem) {
   .pickers {
+    flex: 0 1 20rem;
+    flex-wrap: nowrap;
     width: auto;
 
     .round {
-      flex-basis: 12.5rem;
+      flex-basis: 0;
     }
   }
+}
 
+@media (min-width: 48rem) {
   .boards {
     grid-template-columns: 1fr 1fr;
   }

@@ -1,54 +1,49 @@
-<p>
-  <a class="link" [routerLink]="leagues.link('teams')">← {{ 'teams.back' | t }}</a>
-</p>
-
-@if (error()) {
-  <p class="error" role="alert">{{ 'teams.loadTeamError' | t }}</p>
-  <button type="button" class="btn" (click)="load()">{{ 'players.retry' | t }}</button>
-} @else if (team() === undefined) {
-  <p class="muted" aria-live="polite">{{ 'teams.loadingTeam' | t }}</p>
-} @else if (team() === null) {
-  <h1>{{ 'teams.notFound' | t }}</h1>
-} @else {
-  @let t = team()!;
-  <div class="team-card">
-    <app-team-badge [code]="t.shortName" [large]="true" />
-    <div>
-      <h1>
-        {{ t.name }} <span class="visually-hidden">({{ t.shortName }})</span>
-      </h1>
-      @if (t.slogan) {
-        <p class="slogan">“{{ t.slogan }}”</p>
-      }
-    </div>
-  </div>
+@if (team(); as t) {
+  <app-team-field [team]="t" [score]="points.row()" [teamCount]="points.teamCount()">
+    <a class="back" [routerLink]="leagues.link('teams')">← {{ 'teams.back' | t }}</a>
+  </app-team-field>
 
   @if (t.id === auth.user()?.uid) {
     <p>
       {{ 'teams.yoursInfo' | t }}
-      <a class="link" [routerLink]="leagues.link('team')">{{ 'teams.toMyTeam' | t }}</a>
+      <a class="to-mine" [routerLink]="leagues.link('team')">{{ 'teams.toMyTeam' | t }}</a>
     </p>
   }
 
-  <app-team-points [teamId]="t.id" />
-
-  @if (t.rosterV2?.length) {
-    <h2>
-      {{ 'team.roster.afterTransfers' | t }}
-      @if (transferRound(); as round) {
-        <span class="muted round">({{ 'team.roster.fromRound' | t }} {{ round }})</span>
+  <section>
+    @if (t.rosterV2?.length) {
+      <h2>
+        {{ 'team.roster.afterTransfers' | t }}
+        @if (transferRound(); as round) {
+          <span class="muted from">({{ 'team.roster.fromRound' | t }} {{ round }})</span>
+        }
+      </h2>
+      <app-roster-list [roster]="t.rosterV2!" [previous]="t.rosterV1" />
+      <details>
+        <summary>
+          {{ 'team.roster.draftRoster' | t }}
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        <app-roster-list [roster]="t.rosterV1!" />
+      </details>
+    } @else {
+      <h2>{{ 'team.rosterTitle' | t }}</h2>
+      @if (t.rosterV1?.length) {
+        <app-roster-list [roster]="t.rosterV1!" />
+      } @else {
+        <app-message kind="empty" text="teams.notDrafted" />
       }
-    </h2>
-    <app-roster-list [roster]="t.rosterV2!" [previous]="t.rosterV1" />
-    <details>
-      <summary>{{ 'team.roster.draftRoster' | t }}</summary>
-      <app-roster-list [roster]="t.rosterV1!" />
-    </details>
-  } @else if (t.rosterV1?.length) {
-    <h2>{{ 'team.rosterTitle' | t }}</h2>
-    <app-roster-list [roster]="t.rosterV1!" />
+    }
+  </section>
+
+  <app-team-points #points [teamId]="t.id" />
+} @else {
+  <a class="back" [routerLink]="leagues.link('teams')">← {{ 'teams.back' | t }}</a>
+  @if (error()) {
+    <app-message kind="error" text="teams.loadTeamError" [canRetry]="true" (retry)="load()" />
+  } @else if (team() === undefined) {
+    <app-message kind="loading" text="teams.loadingTeam" />
   } @else {
-    <h2>{{ 'team.rosterTitle' | t }}</h2>
-    <p class="muted">{{ 'teams.notDrafted' | t }}</p>
+    <h1>{{ 'teams.notFound' | t }}</h1>
   }
 }

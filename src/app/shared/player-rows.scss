@@ -1,0 +1,64 @@
+/* Lists of players: the name to the left, the role to the right. Plus the buttons below. */
+h2,
+p {
+  margin: 0;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.who {
+  flex: 1 1 5.5rem;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  .btn {
+    flex: 1 1 12rem;
+  }
+}
+
+/* "From round 4", beside a heading. */
+.from {
+  font-size: var(--text-sm);
+  font-weight: var(--font-regular);
+  letter-spacing: 0;
+}
+
+/* The draft roster, folded away once there are transfers. */
+summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary);
+  font-weight: var(--font-bold);
+  list-style: none;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+details[open] > summary .icon {
+  rotate: 180deg;
+}

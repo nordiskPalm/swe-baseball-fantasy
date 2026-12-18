@@ -13,6 +13,8 @@ import { Component, input } from '@angular/core';
       width: 44px;
       height: 44px;
       color: var(--color-on-primary);
+      /* Larger text would not fit the circle, and the name is next to it. */
+      font-size: min(var(--text-sm), var(--space-4));
       font-weight: var(--font-bold);
       background: var(--color-primary);
       border-radius: 50%;
@@ -21,11 +23,16 @@ import { Component, input } from '@angular/core';
     :host(.large) {
       width: 72px;
       height: 72px;
-      font-size: var(--text-xl);
+      color: var(--color-primary);
+      font-size: min(var(--text-xl), var(--space-6));
+      letter-spacing: -0.02em;
+      background: var(--color-background);
+      border: 4px solid var(--color-accent);
     }
   `,
 })
 export class TeamBadge {
   readonly code = input.required<string>();
+  /** For the blue field. */
   readonly large = input(false);
 }

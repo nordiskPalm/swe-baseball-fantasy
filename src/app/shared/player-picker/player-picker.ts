@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { filterPlayers } from '../../core/player-filter';
 import { TranslatePipe } from '../../i18n/strings';
+import { Message } from '../message/message';
 
 /** Most matches shown; the search narrows it down. */
 const MAX_MATCHES = 30;
@@ -18,7 +19,7 @@ export interface PickerOwner {
  */
 @Component({
   selector: 'app-player-picker',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Message],
   templateUrl: './player-picker.html',
   styleUrl: './player-picker.scss',
 })

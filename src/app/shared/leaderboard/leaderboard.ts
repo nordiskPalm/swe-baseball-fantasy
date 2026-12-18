@@ -1,11 +1,12 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LeagueService } from '../../core/league.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { RolePoints, leaderboard } from '../../core/points';
 import { TeamWithId } from '../../core/roster';
 import { TranslatePipe } from '../../i18n/strings';
 import { PlayerRoundPoints } from '../../models/scores';
+import { Message } from '../message/message';
+import { PointsPipe } from '../points.pipe';
 
 const SHORT = 5;
 const LONG = 10;
@@ -13,13 +14,12 @@ const LONG = 10;
 /** The players with the most batting or pitching points: top 5, or 10 when expanded. */
 @Component({
   selector: 'app-leaderboard',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, Message, PointsPipe],
   templateUrl: './leaderboard.html',
   styleUrls: ['../points-table.scss', './leaderboard.scss'],
 })
 export class Leaderboard {
   private readonly pool = inject(PlayerPoolService);
-  protected readonly leagues = inject(LeagueService);
 
   readonly kind = input.required<keyof RolePoints>();
   /** Points by player id, for the season or one round. */

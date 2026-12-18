@@ -1,41 +1,28 @@
 @if (error()) {
-  <p class="error" role="alert">{{ 'players.error' | t }}</p>
+  <app-message kind="error" text="players.error" />
 }
-<ul class="roster">
+<ul class="rows">
   @for (e of roster(); track e.playerId) {
-    @let p = players().get(e.playerId);
     <li class="row">
-      <span class="name">
-        <a class="link" [routerLink]="['/players', e.playerId]">{{
-          p?.name ?? e.playerId
-        }}</a>&ngsp;
-        <span class="muted">{{ p ? (clubNames().get(p.clubId) ?? p.clubId) : '' }}</span>
-        @if (p?.positions?.length) {
-          <span class="muted positions">{{ p!.positions.join(' / ') }}</span>
-        }
+      <div class="who">
+        <app-player-link [playerId]="e.playerId" />
         @if (incoming().has(e.playerId)) {
           <span class="tag">{{ 'team.roster.in' | t }}</span>
         }
-      </span>
-      <span
-        class="role"
-        [class.unset]="!e.role"
-        [title]="
-          (e.role === 'P'
-            ? 'team.roster.pitching'
-            : e.role === 'B'
-              ? 'team.roster.batting'
-              : 'teams.roleNotSet'
-          ) | t
-        "
-      >
-        {{ e.role ? ((e.role === 'P' ? 'role.P' : 'role.B') | t) : '–' }}
-      </span>
+      </div>
+      <span class="role" [class.muted]="!e.role">{{
+        (e.role === 'P'
+          ? 'player.pitching'
+          : e.role === 'B'
+            ? 'player.batting'
+            : 'teams.roleNotSet'
+        ) | t
+      }}</span>
     </li>
   }
 </ul>
 @if (outgoing().length) {
-  <p class="muted out">
+  <p class="muted">
     {{ 'team.roster.out' | t }}:
     @for (id of outgoing(); track id; let last = $last) {
       {{ players().get(id)?.name ?? id }}{{ last ? '' : ', ' }}

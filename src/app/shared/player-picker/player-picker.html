@@ -12,15 +12,21 @@
     @let owner = owners().get(p.id);
     <li>
       <button type="button" class="match" [disabled]="!!owner" (click)="pick(p.id)">
-        <span>{{ p.name }}</span>
-        <span class="muted">{{ clubNames().get(p.clubId) ?? p.clubId }}</span>
-        <span class="muted">{{ p.positions.join(' / ') }}</span>
+        <span class="who">
+          <span class="name">{{ p.name }}</span>&ngsp;
+          <span class="muted">
+            {{ clubNames().get(p.clubId) ?? p.clubId }}
+            @if (p.positions.length) {
+              · {{ p.positions.join(' / ') }}
+            }
+          </span>
+        </span>
         @if (owner) {
-          <span class="owner" [title]="owner.name">{{ owner.shortName }}</span>
+          <span class="tag" [title]="owner.name">{{ owner.shortName }}</span>
         }
       </button>
     </li>
   } @empty {
-    <li class="muted">{{ 'players.noMatch' | t }}</li>
+    <li class="none"><app-message kind="empty" text="players.noMatch" /></li>
   }
 </ul>

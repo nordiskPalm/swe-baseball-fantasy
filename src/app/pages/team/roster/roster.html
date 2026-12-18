@@ -2,12 +2,15 @@
   <h2>
     {{ 'team.roster.afterTransfers' | t }}
     @if (transferRound(); as round) {
-      <span class="muted round">({{ 'team.roster.fromRound' | t }} {{ round }})</span>
+      <span class="muted from">({{ 'team.roster.fromRound' | t }} {{ round }})</span>
     }
   </h2>
   <app-roster-list [roster]="v2" [previous]="saved()" />
   <details>
-    <summary>{{ 'team.roster.draftRoster' | t }}</summary>
+    <summary>
+      {{ 'team.roster.draftRoster' | t }}
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </summary>
     <app-roster-list [roster]="saved() ?? []" />
   </details>
 } @else {
@@ -27,66 +30,59 @@
   } @else if (!complete() && !archived()) {
     <p class="muted">{{ 'team.roster.missingLocked' | t }}</p>
   }
-  @if (poolError()) {
-    <p class="error" role="alert">{{ 'players.error' | t }}</p>
-  }
 
   @if (editable()) {
-    <ul class="roster">
+    @if (poolError()) {
+      <app-message kind="error" text="players.error" [canRetry]="true" (retry)="loadPool()" />
+    }
+    <ul class="rows">
       @for (e of roster; track e.playerId) {
-        @let p = players().get(e.playerId);
         <li class="row">
-          <span class="name">
-            {{ p?.name ?? e.playerId }}
-            <span class="muted">{{ p ? (clubNames().get(p.clubId) ?? p.clubId) : '' }}</span>
-            @if (p?.positions?.length) {
-              <span class="muted positions">{{ p!.positions.join(' / ') }}</span>
-            }
-          </span>
-          <span class="roles" role="group" [attr.aria-label]="'team.roster.role' | t">
-            @for (role of ['P', 'B']; track role) {
-              <button
-                type="button"
-                class="role"
-                [class.on]="e.role === role"
-                [attr.aria-pressed]="e.role === role"
-                [disabled]="busy() || full(e, $any(role))"
-                [title]="(role === 'P' ? 'team.roster.pitching' : 'team.roster.batting') | t"
-                (click)="choose(e.playerId, $any(role))"
-              >
-                {{ (role === 'P' ? 'role.P' : 'role.B') | t }}
-              </button>
-            }
-          </span>
+          <app-player-link class="who" [playerId]="e.playerId" />
+          <app-role-switch
+            [player]="playerName(e.playerId)"
+            [role]="e.role"
+            [disabled]="busy()"
+            (chosen)="choose(e.playerId, $event)"
+          />
         </li>
       }
     </ul>
-  } @else {
-    <app-roster-list [roster]="roster" />
-  }
 
-  @if (editable()) {
-    <p class="muted" aria-live="polite">
-      {{ 'team.roster.pitchers' | t }} {{ counts().P }}/{{ pitchers }} ·
-      {{ 'team.roster.batters' | t }} {{ counts().B }}/{{ batters }}
+    <p class="count" role="status">
+      {{ 'player.pitching' | t }} {{ counts().P }}/{{ pitchers }} · {{ 'player.batting' | t }}
+      {{ counts().B }}/{{ batters }}
+      @if (counts().P > pitchers) {
+        <span class="error">{{ 'team.roster.toHitting' | t }}</span>
+      } @else if (counts().B > batters) {
+        <span class="error">{{ 'team.roster.toPitching' | t }}</span>
+      }
     </p>
-    @if (draft()) {
-      <div class="actions">
-        <button type="button" class="btn" [disabled]="busy() || !complete()" (click)="save()">
-          {{ (busy() ? 'team.saving' : 'team.roster.save') | t }}
-        </button>
+    @if (!draft() && !complete()) {
+      <p class="error">{{ 'team.roster.missing' | t }}</p>
+    }
+    <div class="actions">
+      <button
+        type="button"
+        class="btn"
+        [disabled]="busy() || !draft() || !complete()"
+        (click)="save()"
+      >
+        {{ (busy() ? 'team.saving' : 'team.roster.save') | t }}
+      </button>
+      @if (draft()) {
         <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancel()">
           {{ 'team.cancel' | t }}
         </button>
-      </div>
-    } @else if (!complete()) {
-      <p class="error">{{ 'team.roster.missing' | t }}</p>
-    }
+      }
+    </div>
+  } @else {
+    <app-roster-list [roster]="roster" />
   }
 
   @if (message(); as m) {
     <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
   }
 } @else {
-  <p class="muted">{{ 'team.rosterEmpty' | t }}</p>
+  <app-message kind="empty" text="team.rosterEmpty" />
 }

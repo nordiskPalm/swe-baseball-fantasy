@@ -1,13 +1,12 @@
 @if (loadError()) {
   <h1>{{ 'team.title' | t }}</h1>
-  <p class="error" role="alert">{{ 'team.loadError' | t }}</p>
-  <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+  <app-message kind="error" text="team.loadError" [canRetry]="true" (retry)="load()" />
 } @else if (team() === undefined) {
   <h1>{{ 'team.title' | t }}</h1>
-  <p class="muted" aria-live="polite">{{ 'team.loading' | t }}</p>
+  <app-message kind="loading" text="team.loading" />
 } @else if (team() === null) {
   <h1>{{ 'team.title' | t }}</h1>
-  <p class="muted">{{ 'team.noTeam' | t }}</p>
+  <app-message kind="empty" text="team.noTeam" />
   @if (leagues.league(); as l) {
     @if (!l.archived) {
       <a class="btn" [routerLink]="['/join', l.joinCode]">{{ 'team.joinOwn' | t }}</a>
@@ -27,35 +26,27 @@
     (cancelled)="cancelEdit()"
   />
 } @else {
-  @let t = team()!;
-  <div class="team-card">
-    <app-team-badge [code]="t.shortName" [large]="true" />
-    <div>
-      <h1>
-        {{ t.name }} <span class="visually-hidden">({{ t.shortName }})</span>
-      </h1>
-      @if (t.slogan) {
-        <p class="slogan">“{{ t.slogan }}”</p>
-      }
-    </div>
-  </div>
+  <app-team-field [team]="team()!" [score]="points.row()" [teamCount]="points.teamCount()" />
 
   @if (saved()) {
     <p role="status">{{ 'team.saved' | t }}</p>
   }
 
   @if (teams.editable()) {
-    @if (teams.openingDay(); as day) {
-      <p class="muted">{{ 'team.editableUntil' | t }} {{ day | longDate }}</p>
-    }
-    <button type="button" class="btn btn-secondary" (click)="startEdit()">
-      {{ 'team.edit' | t }}
-    </button>
+    <div class="edit">
+      <button type="button" class="btn btn-secondary" (click)="startEdit()">
+        {{ 'team.edit' | t }}
+      </button>
+      @if (teams.openingDay(); as day) {
+        <p class="muted">{{ 'team.editableUntil' | t }} {{ day | longDate }}</p>
+      }
+    </div>
   } @else if (!teams.archived()) {
     <p class="muted">{{ 'team.lockedInfo' | t }}</p>
   }
 
-  <app-team-points [teamId]="uid" />
-  <app-roster [uid]="uid" />
+  <!-- Empty while the transfer window is closed. -->
   <app-team-transfers [uid]="uid" />
+  <app-roster [uid]="uid" />
+  <app-team-points #points [teamId]="uid" />
 }

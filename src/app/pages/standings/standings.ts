@@ -10,11 +10,14 @@ import { currentOwners } from '../../core/roster';
 import { TranslatePipe, t } from '../../i18n/strings';
 import { PlayerTotals, RoundPoints, RoundScores, Standings } from '../../models/scores';
 import { Leaderboard } from '../../shared/leaderboard/leaderboard';
+import { Message } from '../../shared/message/message';
+import { PointsPipe } from '../../shared/points.pipe';
+import { TeamBadge } from '../../shared/team-badge/team-badge';
 
 /** The league's first page: the league table and leaderboards, for the season or one round. */
 @Component({
   selector: 'app-standings',
-  imports: [TranslatePipe, RouterLink, Leaderboard],
+  imports: [TranslatePipe, RouterLink, Leaderboard, Message, PointsPipe, TeamBadge],
   templateUrl: './standings.html',
   styleUrls: ['../../shared/points-table.scss', './standings.scss'],
 })

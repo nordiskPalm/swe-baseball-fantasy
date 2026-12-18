@@ -2,93 +2,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-width: 32rem;
-  margin-top: var(--space-6);
+  max-width: var(--column-width);
 }
 
-h2,
-p {
-  margin: 0;
-}
-
-.roster {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-}
-
-.name {
-  flex: 1;
-  min-width: 0;
-}
-
-.positions {
-  margin-left: 0.25em; /* Angular drops the space before an @if block. */
-  font-size: var(--text-sm);
-}
-
-.roles {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.role {
-  min-width: 2rem;
-  padding: var(--space-1) var(--space-2);
-  font: inherit;
+.count {
   font-weight: var(--font-bold);
   text-align: center;
-  color: inherit;
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-}
+  font-variant-numeric: tabular-nums;
 
-button.role {
-  cursor: pointer;
-}
-
-button.role:disabled {
-  cursor: not-allowed;
-  color: var(--color-text-muted);
-  background: var(--color-surface);
-}
-
-.role.on {
-  border-color: currentColor;
-}
-
-button.role.on {
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-
-.role.unset {
-  color: var(--color-text-muted);
-}
-
-.actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.round {
-  font-size: var(--text-sm);
-  font-weight: var(--font-regular);
-}
-
-summary {
-  margin-bottom: var(--space-2);
-  cursor: pointer;
+  .error {
+    display: block;
+  }
 }

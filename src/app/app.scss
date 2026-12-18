@@ -125,14 +125,23 @@ app-account-menu {
   }
 }
 
+/* --page-top lets a page's blue field start at the header. */
 .content {
+  --page-top: var(--space-6);
+
   max-width: 1040px;
   margin: 0 auto;
-  padding: var(--space-6) var(--edge-right) var(--space-12) var(--edge-left);
+  padding: var(--page-top) var(--edge-right) var(--space-12) var(--edge-left);
 }
 
 .with-nav {
   padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-12));
+}
+
+.content:has(> .notice) {
+  padding-top: var(--space-6);
+
+  --page-top: 0px;
 }
 
 .notice {

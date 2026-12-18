@@ -1,44 +1,57 @@
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
+p {
+  margin: 0 0 var(--space-3);
+}
+
+/* The rows reach outside the text column, like those of the league table. */
+ul {
+  max-width: calc(var(--column-width) + 2 * var(--space-3));
+  margin: 0 calc(-1 * var(--space-3));
   padding: 0;
   list-style: none;
 }
 
-.row {
+li {
+  border-top: 1px solid var(--color-border);
+}
+
+.mine,
+.mine + li {
+  border-top-color: transparent;
+}
+
+.mine a {
+  background: var(--color-surface);
+}
+
+a {
   display: flex;
-  gap: var(--space-4);
+  gap: var(--space-3);
   align-items: center;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3);
   color: inherit;
   text-decoration: none;
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
 
-  &:hover,
-  &:focus-visible {
-    border-color: var(--color-primary);
+  &:hover strong {
+    text-decoration: underline;
   }
 }
 
 .info {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  gap: 0 var(--space-2);
-  align-items: baseline;
+  flex-direction: column;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.slogan {
-  width: 100%;
-  font-style: italic;
-  color: var(--color-text-muted);
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
 }
 
-.status {
-  flex: none;
-  font-size: var(--text-sm);
+strong {
+  color: var(--color-primary);
 }

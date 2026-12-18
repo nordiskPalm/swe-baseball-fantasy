@@ -1,85 +1,123 @@
 :host {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: 32rem;
-  margin: var(--space-3) 0;
+  display: block;
+  max-width: var(--column-width);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
 
   &:empty {
     display: none;
   }
 }
 
-h2,
-p {
+h2 {
   margin: 0;
 }
 
-.total strong {
-  font-size: var(--text-xl);
+.muted {
+  margin: var(--space-3) 0 0;
 }
 
-details {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  font-variant-numeric: tabular-nums;
-
-  > p {
-    padding: 0 var(--space-3) var(--space-2);
-  }
+/* One grid for the heading, the rounds and the players, so that the numbers line up. */
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.25rem 1.75rem 24px;
+  column-gap: var(--space-2);
+  align-items: center;
 }
 
-summary,
-li {
-  display: flex;
-  gap: var(--space-3);
-  align-items: baseline;
-  padding: var(--space-2) var(--space-3);
+.cols {
+  padding: var(--space-2) 0;
+  color: var(--color-text-muted);
+  font-weight: var(--font-medium);
 }
 
-summary {
-  cursor: pointer;
-
-  /* A flex summary loses the browser's own arrow. */
-  &::before {
-    content: '▸';
-    color: var(--color-text-muted);
-  }
-}
-
-details[open] > summary::before {
-  content: '▾';
-}
-
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  border-top: 1px solid var(--color-border);
-}
-
-.round {
-  flex: 1;
-  min-width: 0;
-}
-
-.role {
-  min-width: 1rem;
-  font-weight: var(--font-bold);
-  text-align: center;
+.what {
+  grid-column: 1;
 }
 
 .points {
-  min-width: 3rem;
+  grid-column: 2;
   font-weight: var(--font-bold);
   text-align: right;
 }
 
 .games {
-  min-width: 2.5rem;
-  color: var(--color-text-muted);
+  grid-column: 3;
   text-align: right;
+  text-decoration: none;
+}
+
+.cols .points {
+  font-weight: inherit;
+}
+
+details {
+  border-top: 1px solid var(--color-border);
+}
+
+/* Reaches outside the text column when it is open, like the rows of the tables. */
+summary {
+  margin: 0 calc(-1 * var(--space-3));
+  padding: var(--space-4) var(--space-3);
+  font-size: var(--text-md);
+  list-style: none;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  .what {
+    color: var(--color-primary);
+    font-weight: var(--font-bold);
+  }
+
+  .games {
+    font-size: var(--text-sm);
+  }
+
+  .icon {
+    grid-column: 4;
+    color: var(--color-primary);
+  }
+}
+
+details[open] {
+  > summary {
+    background: var(--color-surface);
+  }
+
+  > summary .icon {
+    rotate: 180deg;
+  }
+
+  > app-message {
+    padding: var(--space-4) 0;
+  }
+}
+
+ul {
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  list-style: none;
+}
+
+li {
+  padding: var(--space-2) 0;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .points {
+    font-size: var(--text-md);
+  }
+}
+
+/* Large text on a small phone: the numbers get a line of their own. */
+@container (max-width: 14rem) {
+  .what {
+    grid-column: 1 / -1;
+  }
 }

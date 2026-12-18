@@ -1,22 +1,33 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FantasyTeamService, TeamSaveError } from '../../../core/fantasy-team.service';
 import { PlayerPoolService } from '../../../core/player-pool.service';
-import { BATTERS, PITCHERS, roleCounts, rolesComplete, setRole } from '../../../core/roster';
+import {
+  BATTERS,
+  PITCHERS,
+  roleCounts,
+  rolesComplete,
+  sameRoster,
+  setRole,
+} from '../../../core/roster';
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
+import { Message } from '../../../shared/message/message';
+import { PlayerLink } from '../../../shared/player-link/player-link';
+import { RoleSwitch } from '../../../shared/role-switch/role-switch';
 import { RosterList } from '../../../shared/roster-list/roster-list';
 
 /**
  * The owner's drafted players, and their roster after transfers once the admin saved them.
- * Until opening day the owner chooses which 2 count for
- * pitching (P) and which 4 for batting (B). Costs 1 read (the player pool doc).
+ * Until opening day the owner chooses which 2 count for pitching (P) and which 4 for
+ * batting (B); other numbers are fine on the way there, but cannot be saved. Costs 1 read
+ * (the player pool doc).
  */
 @Component({
   selector: 'app-roster',
-  imports: [TranslatePipe, RosterList],
+  imports: [TranslatePipe, Message, PlayerLink, RoleSwitch, RosterList],
   templateUrl: './roster.html',
-  styleUrl: './roster.scss',
+  styleUrls: ['../../../shared/player-rows.scss', './roster.scss'],
 })
 export class Roster {
   private readonly teams = inject(FantasyTeamService);
@@ -43,11 +54,8 @@ export class Roster {
   protected readonly poolError = signal(false);
   protected readonly message = signal<{ key: StringKey; error: boolean } | null>(null);
 
-  protected readonly players = computed(
+  private readonly players = computed(
     () => new Map((this.poolService.pool()?.players ?? []).map((p) => [p.id, p])),
-  );
-  protected readonly clubNames = computed(
-    () => new Map((this.poolService.pool()?.clubs ?? []).map((c) => [c.id, c.shortName])),
   );
 
   constructor() {
@@ -70,15 +78,13 @@ export class Roster {
   protected choose(playerId: string, role: FantasyRole): void {
     const roster = this.roster();
     if (!roster || !this.editable()) return;
-    const current = roster.find((e) => e.playerId === playerId)?.role;
-    this.draft.set(setRole(roster, playerId, current === role ? null : role));
+    const next = setRole(roster, playerId, role);
+    this.draft.set(sameRoster(next, this.saved()) ? null : next);
     this.message.set(null);
   }
 
-  /** A role is full when all its slots are taken by other players. */
-  protected full(entry: RosterEntry, role: FantasyRole): boolean {
-    const max = role === 'P' ? PITCHERS : BATTERS;
-    return entry.role !== role && this.counts()[role] >= max;
+  protected playerName(id: string): string {
+    return this.players().get(id)?.name ?? id;
   }
 
   protected cancel(): void {

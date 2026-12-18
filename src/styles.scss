@@ -15,6 +15,9 @@ html {
   --edge-left: max(var(--space-7), env(safe-area-inset-left));
   --edge-right: max(var(--space-7), env(safe-area-inset-right));
 
+  /* Lists and the league table are easier to follow when they are not too wide. */
+  --column-width: 40rem;
+
   -webkit-text-size-adjust: 100%;
 }
 
@@ -69,6 +72,11 @@ a {
 }
 
 .error {
+  color: var(--color-danger);
+}
+
+/* Points below zero. The minus sign says it, the colour only helps. */
+.negative {
   color: var(--color-danger);
 }
 
@@ -261,6 +269,10 @@ input.ng-invalid.ng-touched {
 :focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.on-primary :focus-visible {
+  outline-color: var(--color-on-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

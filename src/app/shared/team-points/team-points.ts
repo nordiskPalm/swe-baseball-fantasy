@@ -1,19 +1,22 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { LeagueService } from '../../core/league.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { PointsService } from '../../core/points.service';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 import { FantasyRole } from '../../models/player';
 import { Standings, TeamRoundScore } from '../../models/scores';
+import { Message } from '../message/message';
+import { PlayerLink } from '../player-link/player-link';
+import { PointsPipe } from '../points.pipe';
 
 /**
- * A team's points: season total and rank, and each round with the roster that counted.
- * 1 read, and 1 per round opened. Shows nothing until a round with the team is published.
+ * A team's points per round, with the roster that counted. 1 read, and 1 per round opened.
+ * Shows nothing until a round with the team is published. The page passes `row` and
+ * `teamCount` on to the team's blue field, so that the table is read once.
  */
 @Component({
   selector: 'app-team-points',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, Message, PlayerLink, PointsPipe],
   templateUrl: './team-points.html',
   styleUrl: './team-points.scss',
 })
@@ -25,10 +28,9 @@ export class TeamPoints {
   readonly teamId = input.required<string>();
 
   private readonly standings = signal<Standings | null>(null);
-  protected readonly row = computed(() =>
-    this.standings()?.teams.find((r) => r.id === this.teamId()),
-  );
-  protected readonly teamCount = computed(() => this.standings()?.teams.length ?? 0);
+  /** The team's row in the league table; undefined = loading or no points yet. */
+  readonly row = computed(() => this.standings()?.teams.find((r) => r.id === this.teamId()));
+  readonly teamCount = computed(() => this.standings()?.teams.length ?? 0);
   /** The team's rounds, latest first. */
   protected readonly rounds = computed(() =>
     [...(this.standings()?.rounds ?? [])]
@@ -38,10 +40,6 @@ export class TeamPoints {
   /** The opened rounds: undefined = loading, null = failed. */
   protected readonly scores = signal<Record<number, TeamRoundScore | null | undefined>>({});
   protected readonly error = signal(false);
-
-  private readonly players = computed(
-    () => new Map((this.pool.pool()?.players ?? []).map((p) => [p.id, p])),
-  );
 
   constructor() {
     void this.load();
@@ -85,10 +83,6 @@ export class TeamPoints {
 
   protected role(role: FantasyRole | null): StringKey {
     if (!role) return 'teams.roleNotSet';
-    return role === 'P' ? 'team.roster.pitching' : 'team.roster.batting';
-  }
-
-  protected name(playerId: string): string {
-    return this.players().get(playerId)?.name ?? playerId;
+    return role === 'P' ? 'player.pitching' : 'player.batting';
   }
 }

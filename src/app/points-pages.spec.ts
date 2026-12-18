@@ -141,8 +141,8 @@ describe('pages with points', () => {
       expect(TestBed.inject(Router).url).toBe('/l/l1/standings');
       await vi.waitFor(() =>
         expect(rows('.league-table')).toEqual([
-          ['1', 'Beta BET', '45'], // i, j and k in round 1, g in round 2.
-          ['2', 'Alfa ALF Your team', '26'],
+          ['1', 'BET Beta', '45'], // i, j and k in round 1, g in round 2.
+          ['2', 'ALF Alfa Your team', '26'],
         ]),
       );
       const [batting, pitching] = ['batting', 'pitching'].map((k) => `[kind=${k}]`);
@@ -172,9 +172,9 @@ describe('pages with points', () => {
       const options = [...page().querySelectorAll('select')].map((s) => [...s.options].map(text));
       expect(options).toEqual([['2027'], ['Whole season', '1', '2']]);
       for (const [value, first] of [
-        ['1', ['1', 'Alfa ALF Your team', '23']],
-        ['2', ['1', 'Beta BET', '30']],
-        ['1', ['1', 'Alfa ALF Your team', '23']],
+        ['1', ['1', 'ALF Alfa Your team', '23']],
+        ['2', ['1', 'BET Beta', '30']],
+        ['1', ['1', 'ALF Alfa Your team', '23']],
       ] as const) {
         choose(value);
         await vi.waitFor(() => expect(rows('.league-table')[0]).toEqual(first));
@@ -203,10 +203,15 @@ describe('pages with points', () => {
       it(`show the season and each round with its roster on ${name}`, async () => {
         await open(path, published());
         await vi.waitFor(() => expect(details()).toHaveLength(2));
-        expect(text(page().querySelector('.total'))).toBe('26 points · 5 G · place 2 of 2');
+        expect([...page().querySelectorAll('app-team-field dl > div')].map(text)).toEqual([
+          'Points26',
+          'Place 2 of 2',
+          'Games played5',
+        ]);
+        expect(reads.filter((r) => r === 'leagues/l1/meta/standings')).toHaveLength(1);
         expect(details().map((d) => text(d.querySelector('summary')))).toEqual([
-          'Round 2 3 2 G',
-          'Round 1 23 3 G',
+          'Round 2 3 points 2 games played',
+          'Round 1 23 points 3 games played',
         ]);
         expect(reads).not.toContain('leagues/l1/roundScores/2027-1');
 
@@ -215,9 +220,9 @@ describe('pages with points', () => {
         round.dispatchEvent(new Event('toggle'));
         await vi.waitFor(() => expect(round.querySelectorAll('li')).toHaveLength(6));
         expect([...round.querySelectorAll('li')].map(text).slice(0, 3)).toEqual([
-          'P Player a 12 1 G',
-          'P Player b 0 0 G',
-          'H Player c 8 1 G',
+          'Player a Pitching 12 points 1 games played',
+          'Player b Pitching 0 points 0 games played',
+          'Player c Hitting 8 points 1 games played',
         ]);
       });
     }
@@ -226,6 +231,81 @@ describe('pages with points', () => {
       await open('/l/l1/teams/u1', baseDocs());
       await vi.waitFor(() => expect(text(page())).toContain('Player a'));
       expect(page().querySelector('app-team-points')?.textContent).toBe('');
+      expect(page().querySelector('app-team-field dl')).toBeNull();
+    });
+
+    it('have a real minus sign and a colour below zero', async () => {
+      const docs = published();
+      const [beta, alfa] = docs['leagues/l1/meta/standings'].teams;
+      docs['leagues/l1/meta/standings'].teams = [
+        beta,
+        { ...alfa, points: -3, rounds: { 1: 2, 2: -5 } },
+      ];
+      await open('/l/l1/teams/u1', docs);
+      await vi.waitFor(() => expect(details()).toHaveLength(2));
+      expect(text(page().querySelector('app-team-field dd'))).toBe('\u22123');
+      const points = details().map((d) => d.querySelector('summary .points')!);
+      expect(points.map(text)).toEqual(['\u22125 points', '2 points']);
+      expect(points.map((p) => p.classList.contains('negative'))).toEqual([true, false]);
+    });
+  });
+
+  describe('roles on My team', () => {
+    const undecided = () => {
+      const docs = baseDocs();
+      const rosterV1 = roster('abcdef').map((e) => ({ ...e, role: null }));
+      return { ...docs, 'leagues/l1/teams/u1': { ...teams[0], rosterV1 } };
+    };
+    const choose = (player: string, role: 'P' | 'B') => {
+      const row = [...page().querySelectorAll('app-roster li')].find((li) =>
+        text(li)?.includes(`Player ${player} `),
+      )!;
+      row.querySelector<HTMLInputElement>(`input[value=${role}]`)!.click();
+      return harness.fixture.whenStable();
+    };
+    const button = (label: string) =>
+      [...page().querySelectorAll<HTMLButtonElement>('app-roster button')].find(
+        (b) => text(b) === label,
+      );
+    const count = () => text(page().querySelector('app-roster .count'));
+    const checked = () => page().querySelectorAll('app-roster input:checked').length;
+
+    it('switch freely, and can be saved only with 2 and 4', async () => {
+      await open('/l/l1/team', undecided());
+      await vi.waitFor(() =>
+        expect(text(page().querySelector('app-roster legend'))).toBe('Role for Player a'),
+      );
+      expect(checked()).toBe(0);
+      expect(count()).toBe('Pitching 0/2 · Hitting 0/4');
+      expect(text(page())).toContain('Choose roles for your players before rosters lock.');
+      expect(button('Save roles')!.disabled).toBe(true);
+      expect(button('Cancel')).toBeUndefined();
+
+      for (const id of 'abc') await choose(id, 'P');
+      for (const id of 'def') await choose(id, 'B');
+      expect(count()).toBe('Pitching 3/2 · Hitting 3/4 Switch someone to Hitting.');
+      expect(button('Save roles')!.disabled).toBe(true);
+
+      await choose('a', 'B');
+      expect(count()).toBe('Pitching 2/2 · Hitting 4/4');
+      expect(button('Save roles')!.disabled).toBe(false);
+
+      button('Cancel')!.click();
+      await harness.fixture.whenStable();
+      expect(checked()).toBe(0);
+      expect(button('Save roles')!.disabled).toBe(true);
+    });
+
+    it('have nothing to save when they are back to the saved ones', async () => {
+      await open('/l/l1/team', baseDocs());
+      await vi.waitFor(() => expect(checked()).toBe(6));
+      expect(button('Save roles')!.disabled).toBe(true);
+      await choose('a', 'B');
+      expect(button('Cancel')).toBeDefined();
+      await choose('a', 'P');
+      expect(count()).toBe('Pitching 2/2 · Hitting 4/4');
+      expect(button('Save roles')!.disabled).toBe(true);
+      expect(button('Cancel')).toBeUndefined();
     });
   });
 

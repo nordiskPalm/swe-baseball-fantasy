@@ -18,10 +18,18 @@ p {
 }
 
 .pickers {
-  display: grid;
-  grid-template-columns: 6rem minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   width: 100%;
+
+  label {
+    flex: 0 0 6rem;
+  }
+
+  .round {
+    flex: 1 1 10.5rem;
+  }
 }
 
 .mine td {
@@ -36,8 +44,11 @@ p {
 
 @media (min-width: 40rem) {
   .pickers {
-    grid-template-columns: 7rem 12.5rem;
     width: auto;
+
+    .round {
+      flex-basis: 12.5rem;
+    }
   }
 
   .boards {

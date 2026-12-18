@@ -178,6 +178,7 @@ describe('pages with points', () => {
       ] as const) {
         choose(value);
         await vi.waitFor(() => expect(rows('.league-table')[0]).toEqual(first));
+        expect(text(page().querySelector('[role=status]'))).toBe(`Showing round ${value}`);
       }
       expect(rows('[kind=pitching]').map((r) => r[2])).toEqual(['12']);
       expect(reads.filter((r) => r === 'roundPoints/2027-1')).toHaveLength(1);
@@ -329,7 +330,8 @@ describe('pages with points', () => {
       select().value = 'total';
       select().dispatchEvent(new Event('change'));
       await vi.waitFor(() => expect(names().slice(0, 2)).toEqual(['Player g', 'Player a']));
-      expect(text(direction())).toContain('Descending');
+      expect(text(direction())).toContain('Descending, change order');
+      expect(text(page().querySelector('[role=status]'))).toBe('Sorted by Total, descending');
 
       direction().click();
       await vi.waitFor(() => expect(names().slice(0, 2)).not.toContain('Player g'));

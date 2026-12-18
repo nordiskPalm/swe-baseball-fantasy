@@ -35,12 +35,13 @@
 
 .sort-pick {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: end;
   margin: var(--space-3) 0;
 
   label {
-    flex: 1;
+    flex: 1 1 11.5rem; /* Room for the longest name, else the button wraps. */
     min-width: 0;
     max-width: 20rem;
   }
@@ -52,7 +53,8 @@
   .btn {
     flex: none;
     gap: var(--space-2);
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-3);
+    font-size: var(--text-sm);
   }
 }
 
@@ -174,35 +176,36 @@
 
   .sort {
     display: grid;
-    grid-template-columns: 2.5rem 1fr 6rem 8rem;
+    grid-template-columns: 2.75rem 1fr 6rem 8rem;
     grid-template-areas: 'jersey name club positions';
     column-gap: var(--space-3);
 
     &.with-team {
-      grid-template-columns: 2.5rem 1fr 6rem 8rem 7rem;
+      grid-template-columns: 2.75rem 1fr 6rem 8rem 7rem;
       grid-template-areas: 'jersey name club positions team';
     }
   }
 
   .sort.with-points,
   .with-points .row {
-    grid-template-columns: 2.5rem 1fr 4rem 6rem 4.5rem 4.5rem 5rem 3rem;
+    grid-template-columns: 2.75rem 1fr 4rem 6rem 4.5rem 4.5rem 5rem 3rem;
     grid-template-areas: 'jersey name club positions batting pitching total games';
   }
 
   .sort.with-team.with-points,
   .with-team.with-points .row {
-    grid-template-columns: 2.5rem 1fr 4rem 6rem 7rem 4.5rem 4.5rem 5rem 3rem;
+    grid-template-columns: 2.75rem 1fr 4rem 6rem 7rem 4.5rem 4.5rem 5rem 3rem;
     grid-template-areas: 'jersey name club positions team batting pitching total games';
   }
 
   .sort-btn {
-    justify-self: start;
+    min-width: 44px;
     min-height: 44px;
     padding: 0;
     color: var(--color-text-muted);
     font: inherit;
     font-size: var(--text-sm);
+    text-align: left;
     white-space: nowrap;
     background: none;
     border: 0;
@@ -240,7 +243,7 @@
   .sort-btn.col-pitching,
   .sort-btn.col-total,
   .sort-btn.col-games {
-    justify-self: end;
+    text-align: right;
   }
 
   .col-jersey {

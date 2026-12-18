@@ -62,6 +62,8 @@ export const sv = {
   'standings.season': 'Säsong',
   'standings.round': 'Omgång',
   'standings.wholeSeason': 'Hela säsongen',
+  'standings.roundShown': 'Omgång {round} visas',
+  'standings.seasonShown': 'Hela säsongen visas',
   'standings.rank': '#',
   'standings.team': 'Lag',
   'standings.player': 'Spelare',
@@ -485,6 +487,8 @@ export const sv = {
   'players.jerseyLong': 'Tröjnummer',
   'players.asc': 'Stigande',
   'players.desc': 'Fallande',
+  'players.flip': 'byt ordning',
+  'players.sortedBy': 'Sorterat på {column}, {direction}',
   'players.totalHelp':
     'Totalt är hitting plus pitching. Ett fantasylag får bara poängen för rollen det har valt.',
   'players.inactive': 'inaktiv',

@@ -15,7 +15,7 @@ import { totalPoints } from '../../core/points';
 import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
 import { PlayerTotals } from '../../models/scores';
-import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { StringKey, TranslatePipe, t } from '../../i18n/strings';
 
 @Component({
   selector: 'app-players',
@@ -96,6 +96,19 @@ export class Players {
       );
     }
     return cols;
+  });
+
+  protected readonly direction = computed((): StringKey =>
+    this.sort().dir === 'asc' ? 'players.asc' : 'players.desc',
+  );
+  /** Read out when the order changes. */
+  protected readonly sortStatus = computed(() => {
+    const col = this.columns().find((c) => c.key === this.sort().key);
+    if (!col) return '';
+    return t('players.sortedBy', {
+      column: t(col.long ?? col.label),
+      direction: t(this.direction()).toLowerCase(),
+    });
   });
 
   constructor() {

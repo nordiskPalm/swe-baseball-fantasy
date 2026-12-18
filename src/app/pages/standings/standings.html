@@ -21,6 +21,7 @@
     </div>
   }
 </div>
+<p class="visually-hidden" role="status">{{ status() }}</p>
 
 @if (error()) {
   <p class="error" role="alert">{{ 'standings.error' | t }}</p>

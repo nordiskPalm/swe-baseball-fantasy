@@ -7,7 +7,7 @@ import { PlayerPoolService } from '../../core/player-pool.service';
 import { seasonTable, standingsRows } from '../../core/points';
 import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
-import { TranslatePipe } from '../../i18n/strings';
+import { TranslatePipe, t } from '../../i18n/strings';
 import { PlayerTotals, RoundPoints, RoundScores, Standings } from '../../models/scores';
 import { Leaderboard } from '../../shared/leaderboard/leaderboard';
 
@@ -44,6 +44,13 @@ export class StandingsPage {
   protected readonly players = computed(
     () => (this.round() === null ? this.totals() : this.roundData()?.points)?.players ?? {},
   );
+
+  /** Read out when the chosen season or round is shown. */
+  protected readonly status = computed(() => {
+    if (this.error() || !this.standings()?.rounds.length || !this.rows()) return '';
+    const round = this.round();
+    return round === null ? t('standings.seasonShown') : t('standings.roundShown', { round });
+  });
 
   constructor() {
     void this.load();

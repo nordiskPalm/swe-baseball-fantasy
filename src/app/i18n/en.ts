@@ -57,6 +57,8 @@ export const en: Record<StringKey, string> = {
   'standings.season': 'Season',
   'standings.round': 'Round',
   'standings.wholeSeason': 'Whole season',
+  'standings.roundShown': 'Showing round {round}',
+  'standings.seasonShown': 'Showing the whole season',
   'standings.rank': '#',
   'standings.team': 'Team',
   'standings.player': 'Player',
@@ -476,6 +478,8 @@ export const en: Record<StringKey, string> = {
   'players.jerseyLong': 'Jersey number',
   'players.asc': 'Ascending',
   'players.desc': 'Descending',
+  'players.flip': 'change order',
+  'players.sortedBy': 'Sorted by {column}, {direction}',
   'players.totalHelp':
     'Total is hitting plus pitching. A fantasy team only gets the points for the role it chose.',
   'players.inactive': 'inactive',

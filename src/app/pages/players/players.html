@@ -88,6 +88,7 @@
   @if (players().length === 0) {
     <p class="muted">{{ 'players.noMatch' | t }}</p>
   } @else {
+    <p class="visually-hidden" role="status">{{ sortStatus() }}</p>
     <div class="sort-pick">
       <label>
         {{ 'players.sortBy' | t }}
@@ -100,7 +101,10 @@
         </select>
       </label>
       <button type="button" class="btn btn-secondary" (click)="flip()">
-        {{ (sort().dir === 'asc' ? 'players.asc' : 'players.desc') | t }}
+        <span
+          >{{ direction() | t
+          }}<span class="visually-hidden">, {{ 'players.flip' | t }}</span></span
+        >
         <span aria-hidden="true">{{ sort().dir === 'asc' ? '▲' : '▼' }}</span>
       </button>
     </div>

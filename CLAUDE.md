@@ -50,4 +50,6 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Standalone components, lazy-loaded routes, typed Firestore models in `src/app/models/`.
 - Route guards for `/platform` (platform admin) and `/l/:leagueId/...` (members; its `admin` page for league admins). Admin rights come from an `admins/{uid}` collection checked in security rules (it stays the platform-admin collection; leagues add per-league `adminUids` in Milestone 4).
 - All UI strings go in `src/app/i18n/strings.ts` and are used with the `t` pipe (Swedish/English toggle planned in Milestone 8).
+- Colours, type sizes, spacing and corners come from `src/styles/tokens.css`. Shared styles (buttons, fields, cards, tags) are in `src/styles.scss`; component styles only add layout. The app is called fantasybaseboll.se, with a light theme only.
+- Try changes logged in with `npm run start:test` (made-up data in local emulators, see README). `npm start` uses the live data.
 - Security rules live in `firestore.rules`, deployed manually with `npm run deploy:rules`.

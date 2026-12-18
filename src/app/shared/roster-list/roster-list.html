@@ -6,7 +6,9 @@
     @let p = players().get(e.playerId);
     <li class="row">
       <span class="name">
-        <a class="link" [routerLink]="['/players', e.playerId]">{{ p?.name ?? e.playerId }}</a>
+        <a class="link" [routerLink]="['/players', e.playerId]">{{
+          p?.name ?? e.playerId
+        }}</a>&ngsp;
         <span class="muted">{{ p ? (clubNames().get(p.clubId) ?? p.clubId) : '' }}</span>
         @if (p?.positions?.length) {
           <span class="muted positions">{{ p!.positions.join(' / ') }}</span>

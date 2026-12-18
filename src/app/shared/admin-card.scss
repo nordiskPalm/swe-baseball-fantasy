@@ -1,11 +1,8 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  margin-bottom: 1rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 h2,
@@ -13,32 +10,12 @@ h3 {
   margin: 0;
 }
 
-h2 {
-  font-size: 1.25rem;
-}
-
-h3 {
-  font-size: 1rem;
-}
-
 p {
   margin: 0;
 }
 
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-weight: 500;
-}
-
 textarea {
-  padding: 0.5rem;
-  font:
-    0.875rem/1.4 ui-monospace,
-    monospace;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  font-family: ui-monospace, monospace;
   resize: vertical;
 }
 
@@ -48,17 +25,22 @@ textarea {
 
 .errors {
   margin: 0;
-  padding-left: 1.25rem;
+  padding-left: var(--space-6);
 }
 
 details ul {
-  margin: 0.25rem 0 0;
-  padding-left: 1.25rem;
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-6);
 }
 
 form.row {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
+}
+
+/* Next to the field, below its label. */
+form.row > label + .btn {
+  margin-top: calc(1.4em + var(--space-1));
 }

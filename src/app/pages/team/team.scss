@@ -1,44 +1,21 @@
 .team-card {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 
   h1 {
     margin: 0;
   }
 }
 
-.badge {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  border: 3px solid var(--color-accent);
-}
-
 .slogan {
-  margin: 0.25rem 0 0;
+  margin: var(--space-1) 0 0;
   font-style: italic;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 h2 {
-  font-size: 1.25rem;
-  margin: 1.5rem 0 0.5rem;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  font-size: var(--text-xl);
+  margin: var(--space-6) 0 var(--space-2);
 }

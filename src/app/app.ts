@@ -25,13 +25,16 @@ export class App {
   protected readonly leagues = inject(LeagueService);
   private readonly router = inject(Router);
 
-  private readonly onLeaguePage = toSignal(
+  private readonly url = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map((e) => e.urlAfterRedirects.startsWith('/l/')),
+      map((e) => e.urlAfterRedirects),
     ),
-    { initialValue: false },
+    { initialValue: '' },
   );
+  private readonly onLeaguePage = computed(() => this.url().startsWith('/l/'));
+  /** The logged-out start screen has the logo and buttons of its own, and no header. */
+  protected readonly startScreen = computed(() => this.url() === '/' && !this.auth.isLoggedIn());
   /** An open league the user isn't in (the platform admin can open any league). */
   protected readonly visiting = computed(() => {
     const id = this.leagues.id();

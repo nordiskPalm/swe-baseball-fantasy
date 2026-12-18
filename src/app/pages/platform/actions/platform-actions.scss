@@ -3,8 +3,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding-top: 0.75rem;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 
   > div {
@@ -19,7 +19,7 @@
 dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
 }
 

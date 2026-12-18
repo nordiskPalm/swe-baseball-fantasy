@@ -1,9 +1,9 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   max-width: 32rem;
-  margin: 0.75rem 0;
+  margin: var(--space-3) 0;
 
   &:empty {
     display: none;
@@ -15,30 +15,26 @@ p {
   margin: 0;
 }
 
-h2 {
-  font-size: 1.25rem;
-}
-
 .total strong {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 
 details {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   font-variant-numeric: tabular-nums;
 
   > p {
-    padding: 0 0.75rem 0.5rem;
+    padding: 0 var(--space-3) var(--space-2);
   }
 }
 
 summary,
 li {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-3);
   align-items: baseline;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
 }
 
 summary {
@@ -47,7 +43,7 @@ summary {
   /* A flex summary loses the browser's own arrow. */
   &::before {
     content: '▸';
-    color: var(--color-muted);
+    color: var(--color-text-muted);
   }
 }
 
@@ -72,18 +68,18 @@ li {
 
 .role {
   min-width: 1rem;
-  font-weight: 700;
+  font-weight: var(--font-bold);
   text-align: center;
 }
 
 .points {
   min-width: 3rem;
-  font-weight: 700;
+  font-weight: var(--font-bold);
   text-align: right;
 }
 
 .games {
   min-width: 2.5rem;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   text-align: right;
 }

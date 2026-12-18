@@ -5,7 +5,7 @@ import { Pipe, PipeTransform } from '@angular/core';
  * Use `{{ 'key' | t }}` in templates or `t('key')` in code.
  */
 const en = {
-  'app.name': 'Swedish Baseball Fantasy',
+  'app.name': 'fantasybaseboll.se',
   'nav.home': 'Home',
   'nav.team': 'My team',
   'nav.standings': 'Standings',
@@ -14,10 +14,12 @@ const en = {
   'nav.login': 'Log in',
   'nav.logout': 'Log out',
 
-  'home.title': 'Welcome to Swedish Baseball Fantasy',
+  'home.title': 'Welcome!',
   'home.intro':
     'Pick a roster of players from the Swedish baseball league and score points from their real games.',
-  'home.cta': 'Log in to get started',
+  'home.tagline': 'Pick your team. Follow the games. Score points.',
+  'home.createTeam': 'Create team',
+  'home.players': 'See all players',
   'home.myLeagues': 'My leagues',
   'home.noLeagues': "You're not in a league yet. Ask a league admin for a join code.",
   'home.loadingLeagues': 'Loading your leagues…',

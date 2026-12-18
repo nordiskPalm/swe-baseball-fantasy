@@ -13,11 +13,11 @@
     @for (team of teams(); track team.id) {
       <li>
         <a class="row" [routerLink]="leagues.link('teams', team.id)">
-          <span class="badge" aria-hidden="true">{{ team.shortName }}</span>
+          <app-team-badge [code]="team.shortName" />
           <span class="info">
             <strong>{{ team.name }}</strong>
             @if (team.id === auth.user()?.uid) {
-              <span class="tag">{{ 'teams.yours' | t }}</span>
+              <span class="tag tag-mine">{{ 'teams.yours' | t }}</span>
             }
             @if (team.slogan) {
               <span class="slogan">“{{ team.slogan }}”</span>

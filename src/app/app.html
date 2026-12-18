@@ -1,62 +1,66 @@
-<header class="header">
-  <a class="brand" routerLink="/">{{ 'app.name' | t }}</a>
-  <nav class="nav">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{
-      'nav.home' | t
-    }}</a>
-    <a routerLink="/players" routerLinkActive="active">{{ 'nav.players' | t }}</a>
-    @if (auth.isLoggedIn()) {
-      @let mine = leagues.myLeagues() ?? [];
-      @if (mine.length > 1) {
-        <select
-          #switcher
-          class="league"
-          [attr.aria-label]="'nav.myLeagues' | t"
-          (change)="switchLeague(switcher)"
-        >
-          <option value="" disabled hidden>{{ 'nav.myLeagues' | t }}</option>
-          @for (m of mine; track m.id) {
-            <option [value]="m.id">{{ m.name }}</option>
-          }
-        </select>
-      } @else if (mine.length === 1) {
-        <a class="league" [routerLink]="['/l', mine[0].id, 'standings']" [title]="mine[0].name">{{
-          'nav.myLeague' | t
-        }}</a>
-      }
-    }
-    @if (auth.isLoggedIn() && leagues.league(); as l) {
-      @if (visiting()) {
-        <span class="league" [title]="'nav.league' | t">{{ l.name }}</span>
-      }
-      <a [routerLink]="leagues.link('standings')" routerLinkActive="active">{{
-        'nav.standings' | t
+@if (!startScreen()) {
+  <header class="header">
+    <a class="brand" routerLink="/"
+      ><img src="logo/logo.svg" [alt]="'app.name' | t" height="36"
+    /></a>
+    <nav class="nav">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{
+        'nav.home' | t
       }}</a>
-      <a [routerLink]="leagues.link('teams')" routerLinkActive="active">{{ 'nav.teams' | t }}</a>
-      <a [routerLink]="leagues.link('team')" routerLinkActive="active">{{ 'nav.team' | t }}</a>
-      @if (leagues.isAdmin()) {
-        <a [routerLink]="leagues.link('admin')" routerLinkActive="active">{{
-          'nav.leagueAdmin' | t
-        }}</a>
+      <a routerLink="/players" routerLinkActive="active">{{ 'nav.players' | t }}</a>
+      @if (auth.isLoggedIn()) {
+        @let mine = leagues.myLeagues() ?? [];
+        @if (mine.length > 1) {
+          <select
+            #switcher
+            class="league"
+            [attr.aria-label]="'nav.myLeagues' | t"
+            (change)="switchLeague(switcher)"
+          >
+            <option value="" disabled hidden>{{ 'nav.myLeagues' | t }}</option>
+            @for (m of mine; track m.id) {
+              <option [value]="m.id">{{ m.name }}</option>
+            }
+          </select>
+        } @else if (mine.length === 1) {
+          <a class="league" [routerLink]="['/l', mine[0].id, 'standings']" [title]="mine[0].name">{{
+            'nav.myLeague' | t
+          }}</a>
+        }
       }
-    }
-    @if (auth.isAdmin()) {
-      <a routerLink="/platform" routerLinkActive="active">{{ 'nav.platform' | t }}</a>
-    }
-  </nav>
-  <div class="account">
-    @if (auth.user() === undefined) {
-      <span class="muted">…</span>
-    } @else if (auth.isLoggedIn()) {
-      <span class="user">{{ auth.displayName() }}</span>
-      <button type="button" class="btn btn-secondary" (click)="logout()">
-        {{ 'nav.logout' | t }}
-      </button>
-    } @else {
-      <a class="btn" routerLink="/login">{{ 'nav.login' | t }}</a>
-    }
-  </div>
-</header>
+      @if (auth.isLoggedIn() && leagues.league(); as l) {
+        @if (visiting()) {
+          <span class="league" [title]="'nav.league' | t">{{ l.name }}</span>
+        }
+        <a [routerLink]="leagues.link('standings')" routerLinkActive="active">{{
+          'nav.standings' | t
+        }}</a>
+        <a [routerLink]="leagues.link('teams')" routerLinkActive="active">{{ 'nav.teams' | t }}</a>
+        <a [routerLink]="leagues.link('team')" routerLinkActive="active">{{ 'nav.team' | t }}</a>
+        @if (leagues.isAdmin()) {
+          <a [routerLink]="leagues.link('admin')" routerLinkActive="active">{{
+            'nav.leagueAdmin' | t
+          }}</a>
+        }
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/platform" routerLinkActive="active">{{ 'nav.platform' | t }}</a>
+      }
+    </nav>
+    <div class="account">
+      @if (auth.user() === undefined) {
+        <span class="muted">…</span>
+      } @else if (auth.isLoggedIn()) {
+        <span class="user">{{ auth.displayName() }}</span>
+        <button type="button" class="btn btn-secondary" (click)="logout()">
+          {{ 'nav.logout' | t }}
+        </button>
+      } @else {
+        <a class="btn" routerLink="/login">{{ 'nav.login' | t }}</a>
+      }
+    </div>
+  </header>
+}
 
 <main class="content">
   @if (auth.isLoggedIn() && leagues.league()?.archived) {

@@ -8,9 +8,9 @@ import { TranslatePipe } from '../../i18n/strings';
   selector: 'app-home',
   imports: [RouterLink, TranslatePipe],
   template: `
-    <h1>{{ 'home.title' | t }}</h1>
-    <p>{{ 'home.intro' | t }}</p>
     @if (auth.isLoggedIn()) {
+      <h1>{{ 'home.title' | t }}</h1>
+      <p>{{ 'home.intro' | t }}</p>
       <h2>{{ 'home.myLeagues' | t }}</h2>
       @if (leagues.myLeaguesError()) {
         <p class="error" role="alert">{{ 'home.leaguesError' | t }}</p>
@@ -34,19 +34,94 @@ import { TranslatePipe } from '../../i18n/strings';
         <a class="btn btn-secondary" routerLink="/create">{{ 'home.create' | t }}</a>
       </div>
     } @else if (auth.user() === null) {
-      <a class="btn" routerLink="/login">{{ 'home.cta' | t }}</a>
+      <div class="start">
+        <div class="intro">
+          <img class="mark" src="logo/mark.svg" alt="" width="132" height="132" />
+          <h1 class="wordmark">fantasy<strong>baseboll</strong><span>.se</span></h1>
+          <p class="tagline">{{ 'home.tagline' | t }}</p>
+        </div>
+        <div class="choices">
+          <a class="btn" routerLink="/login" [queryParams]="{ signup: 1 }">{{
+            'home.createTeam' | t
+          }}</a>
+          <a class="btn btn-secondary" routerLink="/login">{{ 'nav.login' | t }}</a>
+          <a class="players" routerLink="/players">{{ 'home.players' | t }}</a>
+        </div>
+      </div>
     }
   `,
   styles: `
+    /* The whole screen, with the buttons at the bottom on a phone. */
+    .start {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-12);
+      justify-content: space-between;
+      max-width: 24rem;
+      min-height: calc(100svh - var(--space-6) - var(--space-12));
+      margin: 0 auto;
+      padding-top: min(14svh, 126px);
+      text-align: center;
+    }
+
+    .intro,
+    .choices {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .intro {
+      gap: var(--space-6);
+      align-items: center;
+    }
+
+    .choices {
+      gap: var(--space-3);
+    }
+
+    .wordmark {
+      margin: 0;
+      font-weight: var(--font-medium);
+      white-space: nowrap;
+
+      strong {
+        font-weight: var(--font-bold);
+      }
+
+      /* The same colour as in the logo. */
+      span {
+        color: #4a6797;
+      }
+    }
+
+    .tagline {
+      max-width: 18rem;
+      margin: 0;
+      color: var(--color-text-muted);
+      font-size: var(--text-lg);
+      text-wrap: balance;
+    }
+
+    .players {
+      align-content: center;
+      min-height: 44px;
+    }
+
+    @media (min-width: 48rem) {
+      .start {
+        justify-content: flex-start;
+      }
+    }
+
     .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: var(--space-2);
     }
 
     .leagues {
-      padding-left: 1.25rem;
-      margin-bottom: 1rem;
+      padding-left: var(--space-6);
+      margin-bottom: var(--space-4);
     }
   `,
 })

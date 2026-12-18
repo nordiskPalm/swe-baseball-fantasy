@@ -1,4 +1,7 @@
 <h1>{{ (signUp() ? 'login.signUpTitle' : 'login.title') | t }}</h1>
+@if (toJoin()) {
+  <p class="muted">{{ 'login.toJoin' | t }}</p>
+}
 
 <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="google()">
   {{ 'login.google' | t }}

@@ -45,6 +45,11 @@
     <p class="muted">{{ 'team.lockedInfo' | t }}</p>
   }
 
+  <!-- Until opening day: what is done and what comes next. -->
+  @if (teams.editable()) {
+    <app-checklist [team]="team()!" [openingDay]="teams.openingDay()" />
+  }
+
   <!-- Empty while the transfer window is closed. -->
   <app-team-transfers [uid]="uid" [totals]="points.row()?.players" />
   <app-roster [uid]="uid" [totals]="points.row()?.players" />

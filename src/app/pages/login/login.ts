@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, authErrorKey } from '../../core/auth.service';
@@ -20,6 +20,9 @@ export class Login {
 
   /** `?signup=1` opens the page ready to create an account. */
   readonly signup = input<string>();
+
+  /** Came from a shared link to a league. */
+  protected readonly toJoin = computed(() => !!this.returnUrl()?.startsWith('/join'));
 
   protected readonly signUp = linkedSignal(() => !!this.signup());
   protected readonly busy = signal(false);

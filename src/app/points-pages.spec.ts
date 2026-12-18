@@ -320,6 +320,51 @@ describe('pages with points', () => {
     });
   });
 
+  describe('the checklist on My team', () => {
+    const steps = () =>
+      [...page().querySelectorAll('app-checklist li')].map((li) => [
+        li.className,
+        text(li.querySelector('strong')),
+      ]);
+    const withRoster = (rosterV1: unknown) => ({
+      ...baseDocs(),
+      'leagues/l1/teams/u1': { ...teams[0], rosterV1 },
+    });
+
+    it('waits for the draft first', async () => {
+      await open('/l/l1/team', withRoster(null));
+      await vi.waitFor(() =>
+        expect(steps()).toEqual([
+          ['done', 'Create your team'],
+          ['next', 'Get your players'],
+          ['later', 'Choose roles'],
+          ['later', 'Opening day'],
+        ]),
+      );
+      const next = page().querySelector('app-checklist [aria-current=step]')!;
+      expect(text(next)).toContain('Next step');
+      expect(text(next)).toContain('enters your 6 players');
+    });
+
+    it('then asks for roles, then waits for opening day', async () => {
+      await open('/l/l1/team', withRoster(roster('abcdef').map((e) => ({ ...e, role: null }))));
+      await vi.waitFor(() => expect(steps()[2]).toEqual(['next', 'Choose roles']));
+    });
+
+    it('has only opening day left when the roles are chosen', async () => {
+      await open('/l/l1/team', baseDocs());
+      await vi.waitFor(() => expect(steps()[3]).toEqual(['next', 'Opening day']));
+      expect(steps().filter(([state]) => state === 'done')).toHaveLength(3);
+    });
+
+    it('is gone once the season has started', async () => {
+      const openingDay = { toMillis: () => Date.now() - 1000 };
+      await open('/l/l1/team', { ...baseDocs(), 'seasons/2027': { openingDay } });
+      await vi.waitFor(() => expect(text(page())).toContain('The season has started'));
+      expect(page().querySelector('app-checklist')).toBeNull();
+    });
+  });
+
   describe('roles on My team', () => {
     const undecided = () => {
       const docs = baseDocs();

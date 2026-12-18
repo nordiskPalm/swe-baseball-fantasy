@@ -1,4 +1,5 @@
 @if (!startScreen()) {
+  <button type="button" class="btn skip" (click)="focusPage()">{{ 'nav.skip' | t }}</button>
   <header class="header" [class.pending]="headerPending()">
     <div class="bar">
       <a class="brand" [class.full]="auth.isLoggedIn() && !choices().length" routerLink="/">
@@ -51,7 +52,13 @@
   </header>
 }
 
-<main class="content" [class.with-nav]="!startScreen()">
+<main
+  #page
+  class="content"
+  tabindex="-1"
+  [attr.aria-label]="title.text() || null"
+  [class.with-nav]="!startScreen()"
+>
   @if (auth.isLoggedIn() && leagues.league()?.archived) {
     <p class="notice" role="status">{{ 'league.archived' | t }}</p>
   }

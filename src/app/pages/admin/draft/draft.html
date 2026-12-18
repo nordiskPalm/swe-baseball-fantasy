@@ -14,7 +14,8 @@
       <p class="muted">{{ 'admin.draft.rolesHelp' | t }}</p>
     }
 
-    <div class="board">
+    <!-- Scrolls sideways, also with the arrow keys. -->
+    <div class="board" tabindex="0" role="group" [attr.aria-label]="'admin.draft.title' | t">
       @for (s of board(); track s.team.id) {
         <div class="column" [class.changed]="s.changed">
           <div class="head">

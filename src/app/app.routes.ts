@@ -11,27 +11,36 @@ export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
   {
     path: 'players',
+    title: 'nav.players',
     canActivate: [currentLeagueGuard],
     loadComponent: () => import('./pages/players/players').then((m) => m.Players),
   },
   {
     path: 'players/:id',
+    title: 'player.title',
     canActivate: [currentLeagueGuard],
     loadComponent: () => import('./pages/players/player-detail').then((m) => m.PlayerDetail),
   },
-  { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
+  {
+    path: 'login',
+    title: 'login.title',
+    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
+  },
   {
     path: 'join',
+    title: 'join.title',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/join/join').then((m) => m.Join),
   },
   {
     path: 'join/:code',
+    title: 'join.title',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/join/join').then((m) => m.Join),
   },
   {
     path: 'create',
+    title: 'createLeague.title',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/create-league/create-league').then((m) => m.CreateLeague),
   },
@@ -42,16 +51,27 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'standings' },
       {
         path: 'standings',
+        title: 'standings.title',
         loadComponent: () => import('./pages/standings/standings').then((m) => m.StandingsPage),
       },
-      { path: 'team', loadComponent: () => import('./pages/team/team').then((m) => m.Team) },
-      { path: 'teams', loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams) },
+      {
+        path: 'team',
+        title: 'team.title',
+        loadComponent: () => import('./pages/team/team').then((m) => m.Team),
+      },
+      {
+        path: 'teams',
+        title: 'teams.title',
+        loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams),
+      },
       {
         path: 'teams/:id',
+        title: 'teams.teamTitle',
         loadComponent: () => import('./pages/teams/team-detail').then((m) => m.TeamDetail),
       },
       {
         path: 'admin',
+        title: 'leagueAdmin.title',
         canActivate: [leagueAdminGuard],
         loadComponent: () => import('./pages/league-admin/league-admin').then((m) => m.LeagueAdmin),
       },
@@ -59,6 +79,7 @@ export const routes: Routes = [
   },
   {
     path: 'platform',
+    title: 'nav.platform',
     canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./pages/platform/platform').then((m) => m.Platform),
     children: [

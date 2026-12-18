@@ -1,11 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService, TeamSaveError } from '../../core/fantasy-team.service';
 import { LeagueService } from '../../core/league.service';
 import { TeamInfo } from '../../models/fantasy-team';
-import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { LongDatePipe, StringKey, TranslatePipe } from '../../i18n/strings';
 import { TeamForm } from '../../shared/team-form/team-form';
 import { TeamPoints } from '../../shared/team-points/team-points';
 import { Roster } from './roster/roster';
@@ -18,7 +17,7 @@ import { TeamBadge } from '../../shared/team-badge/team-badge';
     TeamBadge,
     RouterLink,
     TranslatePipe,
-    DatePipe,
+    LongDatePipe,
     Roster,
     TeamTransfers,
     TeamForm,

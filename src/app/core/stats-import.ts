@@ -1,3 +1,4 @@
+import { t } from '../i18n/strings';
 import { Player } from '../models/player';
 import { StatLine } from '../models/stats';
 import { csvLines, detectDelimiter, splitCsvLine } from './csv';
@@ -88,7 +89,7 @@ export function readStatsCsv(text: string, players: Player[]): StatsFile {
   const lines = csvLines(text);
   const headerIndex = lines.findIndex((l) => l.trim() !== '');
   if (headerIndex < 0) {
-    result.errors.push({ line: 1, message: 'The file is empty.' });
+    result.errors.push({ line: 1, message: t('import.empty') });
     return result;
   }
 
@@ -102,15 +103,15 @@ export function readStatsCsv(text: string, players: Player[]): StatsFile {
   const repeated = header.filter((h, i) => h && header.indexOf(h) !== i);
   const missingKeys = KEY_COLUMNS.filter((c) => col(c) < 0);
   const missingStats = STAT_COLUMNS.filter((c) => col(c) < 0);
-  for (const [label, columns] of [
-    ['Missing', missingKeys],
-    ['Unknown', unknown],
-    ['Repeated', repeated],
+  for (const [key, columns] of [
+    ['import.missingColumns', missingKeys],
+    ['import.unknownColumns', unknown],
+    ['import.repeatedColumns', repeated],
   ] as const) {
     if (columns.length) {
       result.errors.push({
         line: headerLine,
-        message: `${label} column(s): ${columns.join(', ')}.`,
+        message: t(key, { columns: columns.join(', ') }),
       });
     }
   }
@@ -118,7 +119,7 @@ export function readStatsCsv(text: string, players: Player[]): StatsFile {
   if (missingStats.length) {
     result.warnings.push({
       line: headerLine,
-      message: `No column for ${missingStats.join(', ')}: counted as 0.`,
+      message: t('import.stats.noColumn', { columns: missingStats.join(', ') }),
     });
   }
 
@@ -133,7 +134,7 @@ export function readStatsCsv(text: string, players: Player[]): StatsFile {
     if (cells.length > header.length) {
       result.errors.push({
         line,
-        message: 'More values than columns. Write innings as 5.1, not 5,1, in this file.',
+        message: t('import.stats.tooManyValues'),
       });
       continue;
     }
@@ -141,15 +142,18 @@ export function readStatsCsv(text: string, players: Player[]): StatsFile {
     const name = cell('name').replace(/\s+/g, ' ');
     const clubShort = cell('clubShort');
     if (!name || !clubShort) {
-      result.errors.push({ line, message: 'clubShort and name are required.' });
+      result.errors.push({ line, message: t('import.stats.required') });
       continue;
     }
     const playerId = `${slugify(clubShort)}-${slugify(name)}`;
     const firstLine = seen.get(playerId);
     if (!playerIds.has(playerId)) {
-      result.errors.push({ line, message: `${name} (${clubShort}) is not in the player list.` });
+      result.errors.push({
+        line,
+        message: t('import.stats.unknownPlayer', { name, club: clubShort }),
+      });
     } else if (firstLine !== undefined) {
-      result.errors.push({ line, message: `${name} is already on line ${firstLine}.` });
+      result.errors.push({ line, message: t('import.duplicateLine', { name, line: firstLine }) });
     } else {
       seen.set(playerId, line);
       result.rows.push({
@@ -159,7 +163,7 @@ export function readStatsCsv(text: string, players: Player[]): StatsFile {
     }
   }
   if (!result.rows.length && !result.errors.length) {
-    result.errors.push({ line: headerLine, message: 'The file has no players.' });
+    result.errors.push({ line: headerLine, message: t('import.stats.noPlayers') });
   }
   return result;
 }
@@ -177,14 +181,14 @@ export function checkStatRows(rows: StatRow[], players: Player[], clubIds: strin
     const name = player?.name ?? playerId;
     const text = (column: StatColumn) => (values[column] ?? '').trim();
     const warn = (message: string) => result.warnings.push({ playerId, message });
-    if (player && !player.active) warn('Inactive in the player list.');
-    if (player && !clubIds.includes(player.clubId)) warn('Not from one of the clubs in this game.');
+    if (player && !player.active) warn(t('import.stats.inactive'));
+    if (player && !clubIds.includes(player.clubId)) warn(t('import.stats.otherClub'));
 
     const count = (column: StatColumn): number => {
       const value = text(column);
       if (value === '') return 0;
       if (/^\d{1,3}$/.test(value)) return Number(value);
-      problems.push(`${column} "${value}" is not a whole number from 0.`);
+      problems.push(t('import.stats.notNumber', { column, value }));
       return 0;
     };
     const hits = count('H');
@@ -195,23 +199,23 @@ export function checkStatRows(rows: StatRow[], players: Player[], clubIds: strin
     // Only compare numbers that could be read.
     if (!problems.length) {
       if (double + triple + homeRun > hits) {
-        problems.push('2B + 3B + HR is more than H (H includes all hits).');
+        problems.push(t('import.stats.tooManyExtraBase'));
       }
-      if (hits > atBat) problems.push('H is more than AB.');
+      if (hits > atBat) problems.push(t('import.stats.hitsOverAtBats'));
     }
 
     const innings = text('IP');
     const out = innings === '' ? 0 : inningsToOuts(innings);
     if (out === null) {
-      problems.push(`IP "${innings}" is not valid. Use 5, 5.1 (5⅓) or 5.2 (5⅔).`);
+      problems.push(t('import.stats.innings', { value: innings }));
     }
 
     const decision = (column: 'W' | 'L' | 'SV'): number => {
       const value = count(column);
       if (!value) return 0;
-      if (value > 1) problems.push(`${column} can only be 0 or 1.`);
+      if (value > 1) problems.push(t('import.stats.oneOrZero', { column }));
       else if (decisions[column] !== undefined) {
-        problems.push(`${decisions[column]} already has the ${column}: only one per game.`);
+        problems.push(t('import.stats.taken', { name: decisions[column], column }));
       } else decisions[column] = name;
       return value;
     };
@@ -246,7 +250,7 @@ export function checkStatRows(rows: StatRow[], players: Player[], clubIds: strin
       },
     };
     if (line.pitching.win && line.pitching.loss) {
-      problems.push('A pitcher cannot have both W and L.');
+      problems.push(t('import.stats.winAndLoss'));
     }
     if (problems.length) {
       result.errors.push(...problems.map((message) => ({ playerId, message })));

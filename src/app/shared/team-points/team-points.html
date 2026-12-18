@@ -25,7 +25,9 @@
         <ul>
           @for (e of score.roster; track e.playerId) {
             <li>
-              <span class="role" [title]="role(e.role) | t">{{ e.role ?? '–' }}</span>&ngsp;
+              <span class="role" [title]="role(e.role) | t">{{
+                e.role ? ((e.role === 'P' ? 'role.P' : 'role.B') | t) : '–'
+              }}</span>&ngsp;
               <span class="round"
                 ><a class="link" [routerLink]="['/players', e.playerId]">{{
                   name(e.playerId)

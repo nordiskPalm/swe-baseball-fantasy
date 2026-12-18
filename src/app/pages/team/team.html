@@ -46,7 +46,7 @@
 
   @if (teams.editable()) {
     @if (teams.openingDay(); as day) {
-      <p class="muted">{{ 'team.editableUntil' | t }} {{ day | date: 'longDate' }}</p>
+      <p class="muted">{{ 'team.editableUntil' | t }} {{ day | longDate }}</p>
     }
     <button type="button" class="btn btn-secondary" (click)="startEdit()">
       {{ 'team.edit' | t }}

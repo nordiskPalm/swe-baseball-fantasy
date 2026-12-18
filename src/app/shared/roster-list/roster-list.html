@@ -29,7 +29,7 @@
           ) | t
         "
       >
-        {{ e.role ?? '–' }}
+        {{ e.role ? ((e.role === 'P' ? 'role.P' : 'role.B') | t) : '–' }}
       </span>
     </li>
   }

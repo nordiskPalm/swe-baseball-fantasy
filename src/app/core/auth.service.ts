@@ -11,7 +11,7 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { FIREBASE_AUTH, FirestoreLoader } from './firebase';
-import { StringKey } from '../i18n/strings';
+import { StringKey, language } from '../i18n/strings';
 
 /** Auth state for the whole app. `user` is undefined until Firebase has restored the session. */
 @Injectable({ providedIn: 'root' })
@@ -64,6 +64,7 @@ export class AuthService {
   }
 
   sendPasswordReset(email: string): Promise<void> {
+    this.auth.languageCode = language(); // The email comes in this language.
     return sendPasswordResetEmail(this.auth, email);
   }
 

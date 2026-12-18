@@ -13,10 +13,11 @@ import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { LeagueService } from './core/league.service';
 import { TranslatePipe } from './i18n/strings';
+import { LanguageSwitch } from './shared/language-switch/language-switch';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, LanguageSwitch],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

@@ -48,6 +48,7 @@
       }
     </nav>
     <div class="account">
+      <app-language-switch />
       @if (auth.user() === undefined) {
         <span class="muted">…</span>
       } @else if (auth.isLoggedIn()) {

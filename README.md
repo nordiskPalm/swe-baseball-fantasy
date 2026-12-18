@@ -80,7 +80,7 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes
 - [ ] Onboarding: a first-visit guide and empty states that explain the next step
 - [ ] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
-- [ ] Swedish (default) and English, with a switch
+- [x] Swedish (default) and English, with a switch
 - [ ] Done when: a new user can join a league and set up a team on a phone without help
 
 ### ⬜ Milestone 9: Soft launch (v1.0.0)

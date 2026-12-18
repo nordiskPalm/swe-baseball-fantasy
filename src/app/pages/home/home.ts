@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { LeagueService } from '../../core/league.service';
 import { TranslatePipe } from '../../i18n/strings';
+import { LanguageSwitch } from '../../shared/language-switch/language-switch';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, LanguageSwitch],
   template: `
     @if (auth.isLoggedIn()) {
       <h1>{{ 'home.title' | t }}</h1>
@@ -45,7 +46,10 @@ import { TranslatePipe } from '../../i18n/strings';
             'home.createTeam' | t
           }}</a>
           <a class="btn btn-secondary" routerLink="/login">{{ 'nav.login' | t }}</a>
-          <a class="players" routerLink="/players">{{ 'home.players' | t }}</a>
+          <div class="more">
+            <a routerLink="/players">{{ 'home.players' | t }}</a>
+            <app-language-switch />
+          </div>
         </div>
       </div>
     }
@@ -102,9 +106,17 @@ import { TranslatePipe } from '../../i18n/strings';
       text-wrap: balance;
     }
 
-    .players {
-      align-content: center;
-      min-height: 44px;
+    .more {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-6);
+      align-items: center;
+      justify-content: center;
+
+      a {
+        align-content: center;
+        min-height: 44px;
+      }
     }
 
     @media (min-width: 48rem) {

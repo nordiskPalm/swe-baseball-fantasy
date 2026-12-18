@@ -35,7 +35,7 @@ Per player per game. The platform admin sets the values on `#/platform/scoring`.
 | Hit batter | −1 |
 
 ## Pilot season
-The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested. It runs as the `default` league.
+The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested. It runs in a new league, created after the test data is wiped (Milestone 9).
 - The admin imports only that club's players.
 - Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (e.g. 24 players → 4 teams). The admin caps sign-ups accordingly.
 

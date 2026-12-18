@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:test": "npx -y firebase-tools@15 emulators:exec --config firebase.local.json --only auth,firestore --project demo-fantasy-local \"vitest run --config vitest.local.config.mts && ng serve --configuration emulators\"",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

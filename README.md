@@ -132,7 +132,21 @@ To start a local development server, run:
 ng serve
 ```
 
+This uses the **live** Firebase data. To try things out safely, use test mode (below).
+
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+
+## Test mode
+
+`npm run start:test` runs the app on `http://localhost:4201/` against Firebase emulators on your computer (needs Java 21+). Nothing reaches the live data, and everything starts over when you stop it with Ctrl+C. The tab title starts with "TEST".
+
+| Log in as | What you can try |
+|---|---|
+| `new@example.com` | A new user without a league. Join with the code `TESTA2`. |
+| `owner@example.com` | A team owner in two leagues: "Svenska ligan" (three rounds played, transfer window open) and "Nästa säsong" (drafted, roles not chosen). |
+| `admin@example.com` | Admin of both leagues and platform admin, with a team in each. |
+
+The password is `test1234` for all three. The data is made in `tests/local/seed.ts`.
 
 ## Code scaffolding
 

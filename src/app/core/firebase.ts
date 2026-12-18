@@ -2,6 +2,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { FirebaseApp, initializeApp } from 'firebase/app';
 import { Auth, getAuth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
+import { useLocalAuth, useLocalFirestore } from '../../environments/emulators';
 import { environment } from '../../environments/environment';
 import { Usage, countUsage } from './usage';
 
@@ -12,7 +13,7 @@ export const FIREBASE_APP = new InjectionToken<FirebaseApp>('FIREBASE_APP', {
 
 export const FIREBASE_AUTH = new InjectionToken<Auth>('FIREBASE_AUTH', {
   providedIn: 'root',
-  factory: () => getAuth(inject(FIREBASE_APP)),
+  factory: () => useLocalAuth(getAuth(inject(FIREBASE_APP))),
 });
 
 /**
@@ -27,7 +28,7 @@ export class FirestoreLoader {
 
   load() {
     return (this.loading ??= import('firebase/firestore').then((sdk) => ({
-      db: sdk.getFirestore(this.app),
+      db: useLocalFirestore(sdk.getFirestore(this.app), sdk),
       sdk: countUsage(sdk, this.usage),
     })));
   }

@@ -60,6 +60,21 @@
                   "with": "src/environments/environment.development.ts"
                 }
               ]
+            },
+            "emulators": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.local.ts"
+                },
+                {
+                  "replace": "src/environments/emulators.ts",
+                  "with": "src/environments/emulators.local.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -72,6 +87,10 @@
             },
             "development": {
               "buildTarget": "swe-baseball-fantasy:build:development"
+            },
+            "emulators": {
+              "buildTarget": "swe-baseball-fantasy:build:emulators",
+              "port": 4201
             }
           },
           "defaultConfiguration": "development"

@@ -9,10 +9,19 @@ p {
   margin: 0;
 }
 
-label {
-  flex-direction: row;
-  align-items: center;
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  align-items: end;
+  justify-content: space-between;
+}
+
+.pickers {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
   gap: var(--space-2);
+  width: 100%;
 }
 
 .mine td {
@@ -26,6 +35,11 @@ label {
 }
 
 @media (min-width: 40rem) {
+  .pickers {
+    grid-template-columns: 7rem 12.5rem;
+    width: auto;
+  }
+
   .boards {
     grid-template-columns: 1fr 1fr;
   }

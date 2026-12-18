@@ -56,6 +56,11 @@ export function playerRoundPoints(
   return players;
 }
 
+/** Hitting and pitching together. A fantasy team only gets the points for one of them. */
+export function totalPoints(points: RolePoints): number {
+  return tidy(points.batting + points.pitching);
+}
+
 /** Every player's points in a season, summed from all its rounds. */
 export function seasonTotals(season: number, rounds: RoundPoints[]): PlayerTotals {
   const inOrder = [...rounds].sort((a, b) => a.number - b.number);

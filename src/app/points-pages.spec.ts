@@ -131,7 +131,7 @@ describe('pages with points', () => {
 
   describe('standings', () => {
     const choose = (value: string) => {
-      const select = page().querySelector('select')!;
+      const select = page().querySelector<HTMLSelectElement>('.round select')!;
       select.value = value;
       select.dispatchEvent(new Event('change'));
     };
@@ -168,7 +168,9 @@ describe('pages with points', () => {
 
     it('show one round when chosen, and read it once', async () => {
       await open('/l/l1/standings', published());
-      await vi.waitFor(() => expect(page().querySelector('select')).toBeTruthy());
+      await vi.waitFor(() => expect(page().querySelectorAll('select')).toHaveLength(2));
+      const options = [...page().querySelectorAll('select')].map((s) => [...s.options].map(text));
+      expect(options).toEqual([['2027'], ['Whole season', '1', '2']]);
       for (const [value, first] of [
         ['1', ['1', 'Alfa ALF Your team', '23']],
         ['2', ['1', 'Beta BET', '30']],
@@ -304,10 +306,35 @@ describe('pages with points', () => {
           .map((li) => [text(li.querySelector('.name')), text(li.querySelector('.season'))]);
       await vi.waitFor(() =>
         expect(first()).toEqual([
-          ['Player g', 'Hit 0 Pitch 30 G 1'],
-          ['Player a', 'Hit 3 Pitch 16 G 2'],
+          ['Player g', 'Hit 0 Pitch 30 Total 30 G 1'],
+          ['Player a', 'Hit 3 Pitch 16 Total 19 G 2'],
         ]),
       );
+    });
+
+    it('are sorted with a dropdown and a direction button on small screens', async () => {
+      await open('/players', withGames());
+      const select = () => page().querySelector<HTMLSelectElement>('.sort-pick select')!;
+      const direction = () => page().querySelector<HTMLButtonElement>('.sort-pick button')!;
+      const names = () => [...page().querySelectorAll('.list .name')].map(text);
+      await vi.waitFor(() =>
+        expect([...(select()?.options ?? [])].map((o) => text(o))).toEqual([
+          ...['Jersey number', 'Name', 'Club', 'Position', 'Fantasy team'],
+          ...['Hitting', 'Pitching', 'Total', 'Games played'],
+        ]),
+      );
+      expect(select().value).toBe('name');
+      expect(text(direction())).toContain('Ascending');
+
+      select().value = 'total';
+      select().dispatchEvent(new Event('change'));
+      await vi.waitFor(() => expect(names().slice(0, 2)).toEqual(['Player g', 'Player a']));
+      expect(text(direction())).toContain('Descending');
+
+      direction().click();
+      await vi.waitFor(() => expect(names().slice(0, 2)).not.toContain('Player g'));
+      expect(select().value).toBe('total');
+      expect(page().querySelector('.col-total')?.getAttribute('aria-pressed')).toBe('true');
     });
 
     it('are listed without points until a round is published', async () => {

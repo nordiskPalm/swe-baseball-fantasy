@@ -59,9 +59,9 @@ export const sv = {
   'standings.empty':
     'Ingen omgång är publicerad än. Tabellen och de bästa spelarna visas här efter den första.',
   'standings.toMyTeam': 'Till Mitt lag',
-  'standings.show': 'Visa',
   'standings.season': 'Säsong',
   'standings.round': 'Omgång',
+  'standings.wholeSeason': 'Hela säsongen',
   'standings.rank': '#',
   'standings.team': 'Lag',
   'standings.player': 'Spelare',
@@ -84,6 +84,7 @@ export const sv = {
   'player.pitching': 'Pitching',
   'player.battingShort': 'Hit',
   'player.pitchingShort': 'Pitch',
+  'player.total': 'Totalt',
   'player.noPoints': 'Inga poäng den här säsongen än.',
   'player.help':
     'Ett fantasylag får spelarens poäng för hitting eller pitching, beroende på vilken roll laget har valt. Öppna en omgång för att se statistiken från varje match.',
@@ -481,6 +482,11 @@ export const sv = {
   'players.pointsHelp':
     'Hit och Pitch är poäng för hitting och pitching, och M är spelade matcher, säsongen',
   'players.jersey': '#',
+  'players.jerseyLong': 'Tröjnummer',
+  'players.asc': 'Stigande',
+  'players.desc': 'Fallande',
+  'players.totalHelp':
+    'Totalt är hitting plus pitching. Ett fantasylag får bara poängen för rollen det har valt.',
   'players.inactive': 'inaktiv',
   'players.loading': 'Hämtar spelarna…',
   'players.error': 'Det gick inte att hämta spelarna. Kontrollera din anslutning och försök igen.',

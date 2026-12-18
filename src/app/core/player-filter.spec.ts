@@ -115,6 +115,9 @@ describe('sortPlayers', () => {
   it('sorts by season points, with players who have not played last', () => {
     expect(sorted('batting', 'desc').slice(0, 2)).toEqual(['Ärla Al', 'Örjan Ek']);
     expect(sorted('batting').slice(0, 2)).toEqual(['Örjan Ek', 'Ärla Al']);
+    // 11 and 9 in total; the two who have not played are last both ways.
+    expect(sorted('total', 'desc')).toEqual(['Örjan Ek', 'Ärla Al', 'Anna Andersson', 'Bo Berg']);
+    expect(sorted('total')).toEqual(['Ärla Al', 'Örjan Ek', 'Anna Andersson', 'Bo Berg']);
     expect(sorted('pitching', 'desc').slice(0, 2)).toEqual(['Örjan Ek', 'Ärla Al']);
     expect(sorted('games', 'desc')).toEqual(['Örjan Ek', 'Ärla Al', 'Anna Andersson', 'Bo Berg']);
   });

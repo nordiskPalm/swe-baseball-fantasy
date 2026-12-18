@@ -54,9 +54,9 @@ export const en: Record<StringKey, string> = {
   'standings.empty':
     'No round has been published yet. The league table and the best players show up here after the first one.',
   'standings.toMyTeam': 'Go to My team',
-  'standings.show': 'Show',
   'standings.season': 'Season',
   'standings.round': 'Round',
+  'standings.wholeSeason': 'Whole season',
   'standings.rank': '#',
   'standings.team': 'Team',
   'standings.player': 'Player',
@@ -79,6 +79,7 @@ export const en: Record<StringKey, string> = {
   'player.pitching': 'Pitching',
   'player.battingShort': 'Hit',
   'player.pitchingShort': 'Pitch',
+  'player.total': 'Total',
   'player.noPoints': 'No points yet this season.',
   'player.help':
     "A fantasy team gets the player's hitting or pitching points, depending on the role it chose. Open a round to see the stats of each game.",
@@ -472,6 +473,11 @@ export const en: Record<StringKey, string> = {
   'players.pointsHelp':
     'Hit and Pitch are points for hitting and pitching, and G is games played, in season',
   'players.jersey': '#',
+  'players.jerseyLong': 'Jersey number',
+  'players.asc': 'Ascending',
+  'players.desc': 'Descending',
+  'players.totalHelp':
+    'Total is hitting plus pitching. A fantasy team only gets the points for the role it chose.',
   'players.inactive': 'inactive',
   'players.loading': 'Loading players…',
   'players.error': 'Could not load the players. Check your connection and try again.',

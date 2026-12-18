@@ -1,4 +1,26 @@
-<h1>{{ 'standings.title' | t }}</h1>
+<div class="top">
+  <h1>{{ 'standings.title' | t }}</h1>
+  @if (!error() && standings()?.rounds?.length) {
+    <div class="pickers">
+      <label>
+        {{ 'standings.season' | t }}
+        <!-- A league plays one season so far. -->
+        <select>
+          <option>{{ standings()!.season }}</option>
+        </select>
+      </label>
+      <label class="round">
+        {{ 'standings.round' | t }}
+        <select #picker (change)="chooseRound(picker.value)">
+          <option value="">{{ 'standings.wholeSeason' | t }}</option>
+          @for (n of standings()!.rounds; track n) {
+            <option [value]="n">{{ n }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  }
+</div>
 
 @if (error()) {
   <p class="error" role="alert">{{ 'standings.error' | t }}</p>
@@ -13,16 +35,6 @@
     <a class="btn" [routerLink]="leagues.link('team')">{{ 'standings.toMyTeam' | t }}</a>
   </div>
 } @else {
-  <label>
-    {{ 'standings.show' | t }}
-    <select #picker (change)="chooseRound(picker.value)">
-      <option value="">{{ 'standings.season' | t }} {{ standings()!.season }}</option>
-      @for (n of standings()!.rounds; track n) {
-        <option [value]="n">{{ 'standings.round' | t }} {{ n }}</option>
-      }
-    </select>
-  </label>
-
   @if (rows(); as list) {
     <table class="league-table">
       <thead>

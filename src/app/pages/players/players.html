@@ -80,12 +80,30 @@
 
   <p class="muted count" aria-live="polite">{{ players().length }} {{ 'players.count' | t }}</p>
   @if (totals(); as totals) {
-    <p class="muted hint">{{ 'players.pointsHelp' | t }} {{ totals.season }}.</p>
+    <p class="muted hint">
+      {{ 'players.pointsHelp' | t }} {{ totals.season }}. {{ 'players.totalHelp' | t }}
+    </p>
   }
 
   @if (players().length === 0) {
     <p class="muted">{{ 'players.noMatch' | t }}</p>
   } @else {
+    <div class="sort-pick">
+      <label>
+        {{ 'players.sortBy' | t }}
+        <select #key (change)="sortBy($any(key.value))">
+          @for (col of columns(); track col.key) {
+            <option [value]="col.key" [selected]="sort().key === col.key">
+              {{ col.long ?? col.label | t }}
+            </option>
+          }
+        </select>
+      </label>
+      <button type="button" class="btn btn-secondary" (click)="flip()">
+        {{ (sort().dir === 'asc' ? 'players.asc' : 'players.desc') | t }}
+        <span aria-hidden="true">{{ sort().dir === 'asc' ? '▲' : '▼' }}</span>
+      </button>
+    </div>
     <div
       class="sort"
       [class.with-team]="!!teams()"
@@ -93,7 +111,6 @@
       role="group"
       [attr.aria-label]="'players.sortBy' | t"
     >
-      <span class="sort-label muted">{{ 'players.sortBy' | t }}</span>
       @for (col of columns(); track col.key) {
         <button
           type="button"
@@ -143,6 +160,10 @@
               <span class="pitching">
                 <span class="label">{{ 'player.pitchingShort' | t }}</span>
                 {{ sum?.pitching ?? '–' }}
+              </span>
+              <span class="total">
+                <span class="label">{{ 'player.total' | t }}</span>
+                {{ sum ? totalPoints(sum) : '–' }}
               </span>
               <span class="games">
                 <span class="label">{{ 'standings.gamesShort' | t }}</span> {{ sum?.games ?? 0 }}

@@ -7,6 +7,7 @@ import { LeagueCode, normalizeJoinCode } from '../../models/league';
 import { TeamInfo } from '../../models/fantasy-team';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 import { TeamForm } from '../../shared/team-form/team-form';
+import { Message } from '../../shared/message/message';
 
 /** A league found by its code; `member` = the user already has a team there. */
 interface Found extends LeagueCode {
@@ -17,9 +18,9 @@ interface Found extends LeagueCode {
 /** Join a league with its code, by creating your team in it. */
 @Component({
   selector: 'app-join',
-  imports: [RouterLink, TranslatePipe, TeamForm],
+  imports: [RouterLink, TranslatePipe, Message, TeamForm],
   templateUrl: './join.html',
-  styleUrl: './join.scss',
+  styleUrls: ['../../shared/narrow-form.scss', './join.scss'],
 })
 export class Join {
   private readonly auth = inject(AuthService);

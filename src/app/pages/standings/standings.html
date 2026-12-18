@@ -1,5 +1,5 @@
 <div class="top">
-  <h1>{{ 'standings.title' | t }}</h1>
+  <h1 id="table">{{ 'standings.title' | t }}</h1>
   @if (!error() && standings()?.rounds?.length) {
     <div class="pickers">
       <label>
@@ -24,20 +24,17 @@
 <p class="visually-hidden" role="status">{{ status() }}</p>
 
 @if (error()) {
-  <p class="error" role="alert">{{ 'standings.error' | t }}</p>
-  <div>
-    <button type="button" class="btn" (click)="load()">{{ 'players.retry' | t }}</button>
-  </div>
+  <app-message kind="error" text="standings.error" [canRetry]="true" (retry)="load()" />
 } @else if (standings() === undefined) {
-  <p class="muted" aria-live="polite">{{ 'standings.loading' | t }}</p>
+  <app-message kind="loading" text="standings.loading" />
 } @else if (!standings()?.rounds?.length) {
-  <p>{{ 'standings.empty' | t }}</p>
+  <app-message kind="empty" text="standings.empty" />
   <div>
     <a class="btn" [routerLink]="leagues.link('team')">{{ 'standings.toMyTeam' | t }}</a>
   </div>
 } @else {
   @if (rows(); as list) {
-    <table class="league-table">
+    <table class="league-table" aria-labelledby="table">
       <thead>
         <tr>
           <th scope="col" class="rank">{{ 'standings.rank' | t }}</th>
@@ -47,16 +44,22 @@
       </thead>
       <tbody>
         @for (r of list; track r.id) {
-          <tr [class.mine]="r.id === auth.user()?.uid">
+          @let mine = r.id === auth.user()?.uid;
+          <tr [class.mine]="mine">
             <td class="rank">{{ r.rank }}</td>
             <td class="who">
-              <a class="link" [routerLink]="leagues.link('teams', r.id)">{{ r.name }}</a>
-              <span class="muted">&ngsp;{{ r.shortName }}</span>
-              @if (r.id === auth.user()?.uid) {
-                &ngsp;<span class="tag tag-mine">{{ 'teams.yours' | t }}</span>
-              }
+              <div class="team">
+                <app-team-badge [code]="r.shortName" />
+                &ngsp;
+                <div class="names">
+                  <a class="name" [routerLink]="leagues.link('teams', r.id)">{{ r.name }}</a>
+                  @if (mine) {
+                    &ngsp;<span class="tag tag-mine">{{ 'teams.yours' | t }}</span>
+                  }
+                </div>
+              </div>
             </td>
-            <td class="points">{{ r.points }}</td>
+            <td class="points" [class.negative]="r.points < 0">{{ r.points | points }}</td>
           </tr>
         }
       </tbody>
@@ -68,6 +71,6 @@
     </div>
     <p class="muted">{{ 'standings.help' | t }}</p>
   } @else {
-    <p class="muted" aria-live="polite">{{ 'standings.loading' | t }}</p>
+    <app-message kind="loading" text="standings.loading" />
   }
 }

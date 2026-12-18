@@ -18,6 +18,7 @@ import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
 import { PlayerPicker } from '../../../shared/player-picker/player-picker';
+import { Message } from '../../../shared/message/message';
 
 interface Cell {
   teamId: string;
@@ -44,7 +45,7 @@ interface TeamState {
  */
 @Component({
   selector: 'app-draft',
-  imports: [TranslatePipe, PlayerPicker],
+  imports: [TranslatePipe, Message, PlayerPicker],
   templateUrl: './draft.html',
   styleUrl: './draft.scss',
 })

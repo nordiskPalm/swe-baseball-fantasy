@@ -1,39 +1,97 @@
-/* Tables with points: rank, name, points and games. */
+/* Tables with points: rank, name, points and games. The whole row opens the link in it. */
+
+/* They reach outside the text column, so that the text in them lines up with it. */
 table {
-  width: 100%;
-  border-collapse: collapse;
+  width: calc(100% + 2 * var(--space-3));
+  margin: 0 calc(-1 * var(--space-3));
+  border-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
-  padding: var(--space-2) var(--space-1);
+  padding: var(--space-3) 0;
   text-align: right;
   border-bottom: 1px solid var(--color-border);
+
+  &:first-child {
+    padding-left: var(--space-3);
+  }
+
+  &:last-child {
+    padding-right: var(--space-3);
+  }
 }
 
 th {
-  font-size: var(--text-sm);
-  font-weight: var(--font-bold);
+  padding-block: var(--space-2);
   color: var(--color-text-muted);
+  font-weight: var(--font-medium);
+}
+
+tbody tr {
+  position: relative;
+
+  &:last-child td {
+    border-bottom: 0;
+  }
+
+  &:hover .name {
+    text-decoration: underline;
+  }
+}
+
+abbr {
+  text-decoration: none;
 }
 
 .rank {
-  width: 2rem;
+  width: calc(var(--space-7) + var(--space-3));
+  padding-right: var(--space-2);
+  text-align: left;
+}
+
+td.rank {
+  color: var(--color-text-muted);
 }
 
 .who {
-  padding-left: var(--space-3);
+  padding-right: var(--space-2);
   text-align: left;
   overflow-wrap: anywhere;
 }
 
 .points {
+  font-size: var(--text-md);
   font-weight: var(--font-bold);
+}
+
+.games {
+  width: var(--space-12);
+}
+
+.name {
+  font-weight: var(--font-bold);
+  text-decoration: none;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    border-radius: var(--radius-control);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
+    outline: 3px solid var(--color-primary);
+    outline-offset: -3px;
+  }
 }
 
 .sub {
   display: block;
-  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }

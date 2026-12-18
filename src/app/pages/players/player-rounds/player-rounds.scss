@@ -1,0 +1,52 @@
+/* Two columns of points: hitting and pitching. */
+:host {
+  --points-columns: 3.25rem 4rem;
+}
+
+.points.pitching {
+  grid-column: 3;
+}
+
+.from {
+  font-size: var(--text-sm);
+  font-weight: var(--font-regular);
+  letter-spacing: 0;
+}
+
+.game {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.date,
+.label,
+.stats {
+  color: var(--color-text-muted);
+}
+
+/* Over the games cap: the points are shown, but are not in the sum. */
+.over .points {
+  color: var(--color-text-muted);
+  font-weight: var(--font-regular);
+}
+
+.cap {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+@container (min-width: 28rem) {
+  .line {
+    --points-columns: 5rem 5rem;
+  }
+}
+
+/* A small phone: the round gets a line of its own, above the numbers. */
+@container (max-width: 17.5rem) {
+  .what {
+    grid-column: 1 / -1;
+  }
+}

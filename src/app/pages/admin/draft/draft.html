@@ -3,12 +3,11 @@
   <p class="muted">{{ 'admin.draft.help' | t }}</p>
 
   @if (loadError()) {
-    <p class="error" role="alert">{{ 'admin.draft.loadError' | t }}</p>
-    <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+    <app-message kind="error" text="admin.draft.loadError" [canRetry]="true" (retry)="load()" />
   } @else if (!teams()) {
-    <p class="muted" aria-live="polite">{{ 'admin.draft.loading' | t }}</p>
+    <app-message kind="loading" text="admin.draft.loading" />
   } @else if (teams()!.length === 0) {
-    <p class="muted">{{ 'admin.draft.noTeams' | t }}</p>
+    <app-message kind="empty" text="admin.draft.noTeams" />
   } @else {
     @if (!editable()) {
       <p class="error">{{ 'admin.draft.error.locked' | t }}</p>
@@ -73,6 +72,11 @@
                         [attr.aria-pressed]="roleOf(s, id) === role"
                         (click)="chooseRole(s, id, role)"
                       >
+                        @if (roleOf(s, id) === role) {
+                          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m5 12.5 4.5 4.5L19 7.5" />
+                          </svg>
+                        }
                         {{ (role === 'P' ? 'role.P' : 'role.B') | t }}
                       </button>
                     }

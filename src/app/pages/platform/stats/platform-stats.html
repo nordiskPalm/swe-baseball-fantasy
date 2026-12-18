@@ -45,11 +45,9 @@
       </select>
     </label>
   } @else if (busy()) {
-    <p>{{ 'platform.loading' | t }}</p>
+    <app-message kind="loading" text="platform.loading" />
   } @else {
-    <button type="button" class="btn btn-secondary" (click)="load()">
-      {{ 'platform.retry' | t }}
-    </button>
+    <app-message kind="error" text="platform.stats.loadError" [canRetry]="true" (retry)="load()" />
   }
 
   @if (rows(); as list) {
@@ -132,8 +130,13 @@
                   </td>
                 }
                 @if (scoring()) {
-                  <td class="pitching">{{ points().get(r.playerId)?.batting ?? '–' }}</td>
-                  <td>{{ points().get(r.playerId)?.pitching ?? '–' }}</td>
+                  @let sum = points().get(r.playerId);
+                  <td class="pitching" [class.negative]="sum && sum.batting < 0">
+                    {{ sum ? (sum.batting | points) : '–' }}
+                  </td>
+                  <td [class.negative]="sum && sum.pitching < 0">
+                    {{ sum ? (sum.pitching | points) : '–' }}
+                  </td>
                 }
                 <td>
                   <button
@@ -156,7 +159,7 @@
         <p class="muted">{{ 'platform.stats.noScoring' | t }}</p>
       }
     } @else {
-      <p>{{ 'platform.stats.empty' | t }}</p>
+      <app-message kind="empty" text="platform.stats.empty" />
     }
 
     <label>
@@ -199,7 +202,7 @@
     </div>
   }
 
-  @if (message(); as m) {
+  @if (seasons() && message(); as m) {
     <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
   }
 </section>

@@ -8,6 +8,7 @@ import { FREE_QUOTA, Usage, UsageKind } from '../../../core/usage';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { League } from '../../../models/league';
 import { ActionLogCard } from '../../../shared/action-log/action-log';
+import { Message } from '../../../shared/message/message';
 
 type Result = Pick<ActionLogEntry, 'note' | 'counts'> & { error?: boolean };
 
@@ -20,7 +21,7 @@ interface Action {
 /** Platform admin: repairs of shared data and leagues, with a result log, and quota hints. */
 @Component({
   selector: 'app-platform-actions',
-  imports: [TranslatePipe, DecimalPipe, ActionLogCard],
+  imports: [TranslatePipe, Message, DecimalPipe, ActionLogCard],
   templateUrl: './platform-actions.html',
   styleUrls: ['../../../shared/admin-card.scss', './platform-actions.scss'],
 })

@@ -10,13 +10,14 @@ import {
 } from '../../../core/scoring';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
 import { BATTING_STATS, DEFAULT_SCORING, PITCHING_STATS } from '../../../models/scoring';
+import { Message } from '../../../shared/message/message';
 
 type Group = 'batting' | 'pitching';
 
 /** Platform admin: the points per stat, shared by all leagues. */
 @Component({
   selector: 'app-platform-scoring',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Message],
   templateUrl: './platform-scoring.html',
   styleUrls: ['../../../shared/admin-card.scss', './platform-scoring.scss'],
 })

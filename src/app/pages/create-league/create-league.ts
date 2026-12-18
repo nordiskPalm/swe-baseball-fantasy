@@ -4,13 +4,14 @@ import { AuthService } from '../../core/auth.service';
 import { LeagueService } from '../../core/league.service';
 import { LEAGUE_NAME_MAX, normalizeLeagueName } from '../../models/league';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
 
 /** Anyone signed in creates a league and becomes its admin, then invites with the code. */
 @Component({
   selector: 'app-create-league',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Message],
   templateUrl: './create-league.html',
-  styleUrl: '../join/join.scss',
+  styleUrl: '../../shared/narrow-form.scss',
 })
 export class CreateLeague {
   private readonly auth = inject(AuthService);

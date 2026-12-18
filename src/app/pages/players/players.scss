@@ -1,15 +1,20 @@
 .filters {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 
-  .search {
-    grid-column: 1 / -1;
+  > * {
+    flex: 1 1 100%;
   }
 
-  .check {
-    grid-column: 1 / -1;
+  select {
+    flex: 1 1 9rem;
+  }
+
+  /* Room for "All positions", else it goes on a line of its own. */
+  .position {
+    flex-basis: 10.5rem;
   }
 }
 
@@ -17,15 +22,24 @@
   margin: var(--space-2) 0;
 }
 
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--color-border);
-}
-
 .hint {
   margin: var(--space-1) 0;
+}
+
+/* In the text, but easy to hit: the space does not push the lines apart. */
+.to {
+  padding-block: var(--space-3);
+}
+
+app-message {
+  margin: var(--space-3) 0;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
 }
 
 /* Phones and tablets: a dropdown. Wide screens: the column headings. */
@@ -41,13 +55,9 @@
   margin: var(--space-3) 0;
 
   label {
-    flex: 1 1 11.5rem; /* Room for the longest name, else the button wraps. */
+    flex: 1 1 10.5rem; /* Room for the longest name, else the button wraps. */
     min-width: 0;
     max-width: 20rem;
-  }
-
-  select {
-    min-width: 0;
   }
 
   .btn {
@@ -58,56 +68,80 @@
   }
 }
 
+/* The whole row opens the player, except the link to the fantasy team. */
 .row {
+  position: relative;
   display: grid;
-  grid-template-columns: 2.5rem 1fr auto;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
   grid-template-areas:
-    'jersey name club'
-    'jersey positions team';
+    'jersey who team'
+    'jersey about team'
+    'season season season';
   column-gap: var(--space-3);
-  padding: var(--space-2) 0;
+  align-items: center;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--color-border);
+  font-variant-numeric: tabular-nums;
 
-  &.inactive {
-    color: var(--color-text-muted);
+  &:hover .name {
+    text-decoration: underline;
   }
 }
 
 .jersey {
   grid-area: jersey;
-  align-self: center;
-  font-weight: var(--font-bold);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.name {
-  grid-area: name;
-  font-weight: var(--font-medium);
-}
-
-.club {
-  grid-area: club;
   color: var(--color-text-muted);
 }
 
-.positions {
-  grid-area: positions;
-  font-size: var(--text-sm);
+.who {
+  grid-area: who;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: var(--font-bold);
+  text-decoration: none;
+
+  &::after {
+    position: absolute;
+    inset: 0 calc(-1 * var(--space-3));
+    content: '';
+    border-radius: var(--radius-control);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
+    outline: 3px solid var(--color-primary);
+    outline-offset: -3px;
+  }
+}
+
+.inactive .name {
+  color: var(--color-text-muted);
+}
+
+.about {
+  grid-area: about;
   color: var(--color-text-muted);
 }
 
 .team {
   grid-area: team;
-  font-size: var(--text-sm);
   text-align: right;
-}
 
-.with-points .row {
-  grid-template-areas:
-    'jersey name club'
-    'jersey positions team'
-    'season season season';
+  /* Above the link of the row. */
+  a {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .season {
@@ -116,8 +150,6 @@
   flex-wrap: wrap;
   gap: 0 var(--space-3);
   margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 .label {
@@ -132,70 +164,76 @@
   }
 }
 
-@media (min-width: 40rem) {
-  .filters {
-    grid-template-columns: 2fr 1fr 1fr;
-
-    .search {
-      grid-column: auto;
-    }
-  }
-
-  .row {
-    grid-template-columns: 2.5rem 1fr 6rem 8rem;
-    grid-template-areas: 'jersey name club positions';
-  }
-
-  .with-team .row {
-    grid-template-columns: 2.5rem 1fr 6rem 8rem 7rem;
-    grid-template-areas: 'jersey name club positions team';
-  }
-
+/* Tablets: the points to the right, in line with each other. */
+@media (min-width: 48rem) {
   .with-points .row {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
     grid-template-areas:
-      'jersey name club positions'
-      '. season season season';
+      'jersey who season'
+      'jersey about season';
   }
 
   .with-team.with-points .row {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto 5.25rem;
     grid-template-areas:
-      'jersey name club positions team'
-      '. season season season season';
+      'jersey who season team'
+      'jersey about season team';
   }
 
-  .team {
-    text-align: left;
+  .season {
+    margin: 0;
+
+    > span {
+      min-width: 5.25rem;
+    }
+
+    > .games {
+      min-width: 2.25rem;
+    }
   }
 }
 
 /* Room for the points as columns of their own, with headings to sort by. */
 @media (min-width: 64rem) {
+  .filters .search {
+    flex: 2 1 12rem;
+  }
+
   .sort-pick {
     display: none;
   }
 
-  .sort {
+  /* The cells follow each other, so only the widths are set here. */
+  .sort,
+  .list .row {
     display: grid;
+    grid-template-areas: none;
     grid-template-columns: 2.75rem 1fr 6rem 8rem;
-    grid-template-areas: 'jersey name club positions';
     column-gap: var(--space-3);
+  }
 
-    &.with-team {
-      grid-template-columns: 2.75rem 1fr 6rem 8rem 7rem;
-      grid-template-areas: 'jersey name club positions team';
+  .list .row {
+    min-height: 52px;
+    padding: var(--space-1) 0;
+
+    > * {
+      grid-area: auto;
     }
   }
 
+  .sort.with-team,
+  .list.with-team .row {
+    grid-template-columns: 2.75rem 1fr 6rem 8rem 7rem;
+  }
+
   .sort.with-points,
-  .with-points .row {
+  .list.with-points .row {
     grid-template-columns: 2.75rem 1fr 4rem 6rem 5.25rem 5.25rem 5rem 3rem;
-    grid-template-areas: 'jersey name club positions batting pitching total games';
   }
 
   .sort.with-team.with-points,
-  .with-team.with-points .row {
+  .list.with-team.with-points .row {
     grid-template-columns: 2.75rem 1fr 4rem 6rem 7rem 5.25rem 5.25rem 5rem 3rem;
-    grid-template-areas: 'jersey name club positions team batting pitching total games';
   }
 
   .sort-btn {
@@ -221,8 +259,26 @@
     }
   }
 
-  .season {
+  .season,
+  .about {
     display: contents;
+  }
+
+  .dot {
+    display: none;
+  }
+
+  .club,
+  .positions {
+    color: var(--color-text-muted);
+  }
+
+  .team {
+    text-align: left;
+
+    a {
+      justify-content: flex-start;
+    }
   }
 
   .label {
@@ -234,47 +290,14 @@
   }
 
   .season > span {
-    font-size: var(--text-sm);
+    min-width: 0;
     text-align: right;
   }
 
-  .sort-btn.col-jersey,
   .sort-btn.col-batting,
   .sort-btn.col-pitching,
   .sort-btn.col-total,
   .sort-btn.col-games {
     text-align: right;
-  }
-
-  .col-jersey {
-    grid-area: jersey;
-  }
-  .col-name {
-    grid-area: name;
-  }
-  .col-club {
-    grid-area: club;
-  }
-  .col-positions {
-    grid-area: positions;
-  }
-  .col-team {
-    grid-area: team;
-  }
-  .batting,
-  .col-batting {
-    grid-area: batting;
-  }
-  .pitching,
-  .col-pitching {
-    grid-area: pitching;
-  }
-  .total,
-  .col-total {
-    grid-area: total;
-  }
-  .games,
-  .col-games {
-    grid-area: games;
   }
 }

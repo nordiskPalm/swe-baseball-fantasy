@@ -1,16 +1,32 @@
-.team-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+p {
+  margin: var(--space-4) 0 0;
+}
 
-  h1 {
+app-message + .btn {
+  margin-top: var(--space-4);
+}
+
+.edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-top: var(--space-6);
+
+  p {
+    flex: 1 1 12rem;
     margin: 0;
   }
 }
 
-.slogan {
-  margin: var(--space-1) 0 0;
-  font-style: italic;
-  color: var(--color-text-muted);
+app-team-transfers {
+  margin: var(--space-7) 0 var(--space-12);
+}
+
+app-roster {
+  margin-top: var(--space-7);
+}
+
+app-team-points {
+  margin-top: var(--space-12);
 }

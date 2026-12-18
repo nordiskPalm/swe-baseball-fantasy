@@ -95,11 +95,11 @@
         </select>
       </label>
     } @else {
-      <p>{{ 'platform.games.noSeasons' | t }}</p>
+      <app-message kind="empty" text="platform.games.noSeasons" />
     }
   }
 
-  @if (message(); as m) {
+  @if (rounds() && message(); as m) {
     <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
   }
 
@@ -150,7 +150,7 @@
               }
             </li>
           } @empty {
-            <li class="muted">{{ 'platform.games.noGames' | t }}</li>
+            <li><app-message kind="empty" text="platform.games.noGames" /></li>
           }
         </ul>
 
@@ -203,7 +203,7 @@
         </div>
       </div>
     } @empty {
-      <p>{{ 'platform.games.noRounds' | t }}</p>
+      <app-message kind="empty" text="platform.games.noRounds" />
     }
 
     @if (roundForm(); as f) {
@@ -229,13 +229,11 @@
       </div>
     }
   } @else if (busy()) {
-    <p>{{ 'platform.loading' | t }}</p>
+    <app-message kind="loading" text="platform.loading" />
   } @else if (!seasons()?.length && seasons()) {
     <!-- No seasons: the text above says what to do. -->
   } @else {
-    <button type="button" class="btn btn-secondary" (click)="load()">
-      {{ 'platform.retry' | t }}
-    </button>
+    <app-message kind="error" text="platform.games.loadError" [canRetry]="true" (retry)="load()" />
   }
 </section>
 

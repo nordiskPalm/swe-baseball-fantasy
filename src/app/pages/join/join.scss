@@ -1,14 +1,9 @@
-.code-form {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
-}
-
 .code-input {
-  width: 10rem;
+  font-weight: var(--font-bold);
   text-transform: uppercase;
   letter-spacing: 0.15em;
-  font-weight: var(--font-bold);
+}
+
+h2 {
+  margin-top: var(--space-4);
 }

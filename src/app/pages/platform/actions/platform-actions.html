@@ -21,10 +21,12 @@
   }
 
   @if (loadError()) {
-    <p class="error" role="alert">{{ 'platform.leagues.loadError' | t }}</p>
-    <button type="button" class="btn btn-secondary" (click)="load()">
-      {{ 'platform.retry' | t }}
-    </button>
+    <app-message
+      kind="error"
+      text="platform.leagues.loadError"
+      [canRetry]="true"
+      (retry)="load()"
+    />
   } @else {
     <label>
       {{ 'platform.actions.league' | t }}

@@ -3,17 +3,20 @@
     <h2>{{ 'transfers.title' | t }}</h2>
 
     @if (loadError()) {
-      <p class="error" role="alert">{{ 'transfers.loadError' | t }}</p>
-      <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+      <app-message kind="error" text="transfers.loadError" [canRetry]="true" (retry)="load()" />
     } @else if (!ready()) {
-      <p class="muted" aria-live="polite">{{ 'transfers.loading' | t }}</p>
+      <app-message kind="loading" text="transfers.loading" />
     } @else if (phase() === 'reservations') {
       <p class="muted">{{ 'transfers.reservationsHelp' | t }}</p>
 
       @if (order().length) {
         <ol class="order" [attr.aria-label]="'transfers.order' | t">
           @for (o of order(); track o.id) {
-            <li [class]="o.state" [class.mine]="o.id === uid()">
+            <li
+              [class]="'tag ' + o.state"
+              [class.mine]="o.id === uid()"
+              [attr.aria-current]="o.state === 'choosing' ? 'step' : null"
+            >
               {{ o.shortName }}
             </li>
           }
@@ -40,6 +43,7 @@
           <app-player-picker
             [label]="pickLabel()"
             [owners]="pickerOwners()"
+            [freeOnly]="true"
             (picked)="picked($event)"
           />
         }
@@ -68,32 +72,27 @@
         @for (e of roster(); track $index; let i = $index) {
           @let out = replaced(i);
           <li class="row" [class.active]="picking() === i">
-            <span class="player">
-              {{ playerName(e.playerId) }}
-              <span class="muted">{{ playerClub(e.playerId) }}</span>
+            <div class="who">
+              <app-player-link
+                [playerId]="e.playerId"
+                [sum]="totals() && (totals()![e.playerId] ?? none)"
+              />
               @if (out) {
-                <span class="tag">{{ 'team.roster.in' | t }}</span>
-                <span class="muted for">{{ 'transfers.for' | t }} {{ playerName(out) }}</span>
+                <p class="in">
+                  <span class="tag">{{ 'team.roster.in' | t }}</span>
+                  <span class="muted">{{ 'transfers.for' | t }} {{ playerName(out) }}</span>
+                </p>
               }
-            </span>
-            <span class="roles" role="group" [attr.aria-label]="'team.roster.role' | t">
-              @for (role of roleOptions; track role) {
-                <button
-                  type="button"
-                  class="role"
-                  [class.on]="e.role === role"
-                  [attr.aria-pressed]="e.role === role"
-                  [disabled]="busy()"
-                  [title]="(role === 'P' ? 'team.roster.pitching' : 'team.roster.batting') | t"
-                  (click)="chooseRole(e.playerId, role)"
-                >
-                  {{ (role === 'P' ? 'role.P' : 'role.B') | t }}
-                </button>
-              }
-            </span>
+            </div>
+            <app-role-switch
+              [player]="playerName(e.playerId)"
+              [role]="e.role"
+              [disabled]="busy()"
+              (chosen)="chooseRole(e.playerId, $event)"
+            />
             <button
               type="button"
-              class="link"
+              class="btn btn-secondary replace"
               [disabled]="busy()"
               [attr.aria-pressed]="picking() === i"
               [attr.aria-label]="('transfers.replace' | t) + ' ' + playerName(e.playerId)"
@@ -101,17 +100,17 @@
             >
               {{ 'transfers.replace' | t }}
             </button>
+            @if (picking() === i) {
+              <app-player-picker
+                [label]="pickLabel()"
+                [owners]="pickerOwners()"
+                [freeOnly]="true"
+                (picked)="picked($event)"
+              />
+            }
           </li>
         }
       </ul>
-
-      @if (picking() !== null && picking() !== 'reserve') {
-        <app-player-picker
-          [label]="pickLabel()"
-          [owners]="pickerOwners()"
-          (picked)="picked($event)"
-        />
-      }
 
       <p class="muted" aria-live="polite">{{ 'transfers.count' | t }} {{ transferCount() }}</p>
 

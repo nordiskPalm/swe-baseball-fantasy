@@ -5,21 +5,23 @@ import { FantasyTeamService, TeamSaveError } from '../../core/fantasy-team.servi
 import { LeagueService } from '../../core/league.service';
 import { TeamInfo } from '../../models/fantasy-team';
 import { LongDatePipe, StringKey, TranslatePipe } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
+import { TeamField } from '../../shared/team-field/team-field';
 import { TeamForm } from '../../shared/team-form/team-form';
 import { TeamPoints } from '../../shared/team-points/team-points';
 import { Roster } from './roster/roster';
 import { TeamTransfers } from './transfers/transfers';
-import { TeamBadge } from '../../shared/team-badge/team-badge';
 
 @Component({
   selector: 'app-team',
   imports: [
-    TeamBadge,
+    Message,
     RouterLink,
     TranslatePipe,
     LongDatePipe,
     Roster,
     TeamTransfers,
+    TeamField,
     TeamForm,
     TeamPoints,
   ],

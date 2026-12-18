@@ -1,116 +1,33 @@
-<p>
-  <a class="link" routerLink="/players">← {{ 'player.back' | t }}</a>
-</p>
+@if (loaded() && player(); as p) {
+  <app-player-field [name]="p.name" [about]="about()" [total]="total()">
+    <a class="back" routerLink="/players">← {{ 'player.back' | t }}</a>
+  </app-player-field>
 
-@if (error()) {
-  <p class="error" role="alert">{{ 'player.error' | t }}</p>
-  <div>
-    <button type="button" class="btn" (click)="load()">{{ 'players.retry' | t }}</button>
-  </div>
-} @else if (!loaded()) {
-  <p class="muted" aria-live="polite">{{ 'player.loading' | t }}</p>
-} @else if (player(); as p) {
-  <div>
-    <h1>{{ p.name }}</h1>
-    <p class="muted">
-      {{ clubName(p.clubId) }}
-      @if (p.jersey !== null) {
-        · #{{ p.jersey }}
-      }
-      @if (p.positions.length) {
-        · {{ p.positions.join(' / ') }}
-      }
-      @if (!p.active) {
-        · {{ 'players.inactive' | t }}
+  @if (owner() !== undefined) {
+    <p class="owner">
+      {{ 'players.team' | t }}:
+      @if (owner(); as team) {
+        <a [routerLink]="leagues.link('teams', team.id)">{{ team.name }}</a>
+      } @else {
+        {{ 'players.freeAgent' | t }}
       }
     </p>
-    @if (owner() !== undefined) {
-      <p>
-        {{ 'players.team' | t }}:
-        @if (owner(); as team) {
-          <a class="link" [routerLink]="leagues.link('teams', team.id)">{{ team.name }}</a>
-        } @else {
-          {{ 'players.freeAgent' | t }}
-        }
-      </p>
-    }
-  </div>
+  } @else if (teamsError()) {
+    <app-message kind="error" text="players.teamsError" [canRetry]="true" (retry)="loadTeams()" />
+  }
 
-  @if (total(); as sum) {
-    <h2>{{ 'standings.season' | t }} {{ season() }}</h2>
-    <dl>
-      <div>
-        <dt>{{ 'player.batting' | t }}</dt>
-        <dd>{{ sum.batting }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'player.pitching' | t }}</dt>
-        <dd>{{ sum.pitching }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'standings.games' | t }}</dt>
-        <dd>{{ sum.games }}</dd>
-      </div>
-    </dl>
-    <p class="muted">{{ 'player.help' | t }}</p>
-
-    @for (r of rounds(); track r.number) {
-      <details #round (toggle)="open(r.number, round.open)">
-        <summary>
-          <span class="name">{{ 'standings.round' | t }} {{ r.number }}</span
-          >&ngsp;
-          <span
-            ><span class="muted">{{ 'player.batting' | t }}</span> {{ r.batting }}</span
-          >&ngsp;
-          <span
-            ><span class="muted">{{ 'player.pitching' | t }}</span> {{ r.pitching }}</span
-          >&ngsp;
-          <span class="muted">
-            {{ r.games }}
-            <abbr [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr>
-          </span>
-        </summary>
-        @let list = games()[r.number];
-        @if (list) {
-          <ul>
-            @for (g of list; track g.game.id) {
-              <li>
-                <strong>
-                  {{ clubName(g.game.homeClubId) }} – {{ clubName(g.game.awayClubId) }}
-                </strong>
-                <span class="muted">&ngsp;{{ g.game.startsAt | date: 'yyyy-MM-dd' }}</span>
-                @if (!g.counted) {
-                  &ngsp;<span class="tag">{{ 'player.notCounted' | t }}</span>
-                }
-                @for (part of parts; track part) {
-                  @if (summary(g.line, part); as stats) {
-                    <div class="stats">
-                      <span>
-                        {{ (part === 'batting' ? 'player.batting' : 'player.pitching') | t }}:
-                        {{ stats }}
-                      </span>
-                      @if (g.points; as points) {
-                        &ngsp;<span class="points">{{ points[part] }}</span>
-                      }
-                    </div>
-                  }
-                }
-              </li>
-            }
-          </ul>
-          @if (cap(); as n) {
-            <p class="muted">{{ 'player.cap' | t }} {{ n }}.</p>
-          }
-        } @else if (list === null) {
-          <p class="error">{{ 'teamPoints.roundError' | t }}</p>
-        } @else {
-          <p class="muted" aria-live="polite">{{ 'teamPoints.loading' | t }}</p>
-        }
-      </details>
-    }
+  @if (rounds().length) {
+    <app-player-rounds [playerId]="p.id" [season]="season()!" [rounds]="rounds()" />
   } @else {
-    <p class="muted">{{ 'player.noPoints' | t }}</p>
+    <app-message kind="empty" text="player.noPoints" />
   }
 } @else {
-  <h1>{{ 'player.notFound' | t }}</h1>
+  <a class="back" routerLink="/players">← {{ 'player.back' | t }}</a>
+  @if (error()) {
+    <app-message kind="error" text="player.error" [canRetry]="true" (retry)="load()" />
+  } @else if (!loaded()) {
+    <app-message kind="loading" text="player.loading" />
+  } @else {
+    <h1>{{ 'player.notFound' | t }}</h1>
+  }
 }

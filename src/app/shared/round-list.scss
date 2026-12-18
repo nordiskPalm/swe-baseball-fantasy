@@ -1,3 +1,4 @@
+/* Points per round, for a team and for a player: rounds that open, in columns. */
 :host {
   display: block;
   max-width: var(--column-width);
@@ -20,7 +21,8 @@ h2 {
 /* One grid for the heading, the rounds and the players, so that the numbers line up. */
 .line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 3.25rem 1.75rem 24px;
+  /* What it is, the points, the games and the arrow. */
+  grid-template-columns: minmax(0, 1fr) var(--points-columns, 3.25rem) 1.75rem 24px;
   column-gap: var(--space-2);
   align-items: center;
 }
@@ -42,7 +44,7 @@ h2 {
 }
 
 .games {
-  grid-column: 3;
+  grid-column: -3;
   text-align: right;
   text-decoration: none;
 }
@@ -78,7 +80,7 @@ summary {
   }
 
   .icon {
-    grid-column: 4;
+    grid-column: -2;
     color: var(--color-primary);
   }
 }

@@ -87,6 +87,7 @@ export const sv = {
   'player.noPoints': 'Inga poäng den här säsongen än.',
   'player.help':
     'Ett fantasylag får spelarens poäng för hitting eller pitching, beroende på vilken roll laget har valt. Öppna en omgång för att se statistiken från varje match.',
+  'player.roundError': 'Det gick inte att hämta omgången.',
   'player.notCounted': 'räknas inte',
   'player.cap': 'Bara en spelares första matcher i en omgång räknas, högst',
 
@@ -122,7 +123,6 @@ export const sv = {
   'team.title': 'Mitt lag',
   'team.loading': 'Hämtar ditt lag…',
   'team.loadError': 'Det gick inte att hämta ditt lag. Kontrollera din anslutning och försök igen.',
-  'team.retry': 'Försök igen',
   'team.editTitle': 'Ändra laget',
   'team.name': 'Lagets namn',
   'team.shortName': 'Kortnamn (3 bokstäver)',
@@ -215,7 +215,6 @@ export const sv = {
   'platform.nav.stats': 'Statistik',
   'platform.nav.actions': 'Åtgärder',
   'platform.loading': 'Hämtar…',
-  'platform.retry': 'Försök igen',
   'platform.save': 'Spara',
   'platform.leagues.title': 'Ligor',
   'platform.leagues.help': 'Alla ligor. Öppna en för att ändra dess admins eller arkivera den.',
@@ -435,6 +434,8 @@ export const sv = {
   'join.intro': 'Skriv koden du har fått av ligans admin.',
   'join.code': 'Kod',
   'join.find': 'Fortsätt',
+  'join.codeHint': '6 tecken',
+  'join.finding': 'Letar efter ligan…',
   'join.teamIntro': 'Skapa ditt lag i ligan för att gå med.',
   'join.submit': 'Gå med i ligan',
   'join.alreadyMember': 'Du har redan ett lag i den här ligan.',

@@ -19,7 +19,7 @@
         </button>
       </form>
     } @empty {
-      <p>{{ 'platform.seasons.empty' | t }}</p>
+      <app-message kind="empty" text="platform.seasons.empty" />
     }
 
     <form class="row" (submit)="add($event)" novalidate>
@@ -39,14 +39,17 @@
       </button>
     </form>
   } @else if (busy()) {
-    <p>{{ 'platform.loading' | t }}</p>
+    <app-message kind="loading" text="platform.loading" />
   } @else {
-    <button type="button" class="btn btn-secondary" (click)="load()">
-      {{ 'platform.retry' | t }}
-    </button>
+    <app-message
+      kind="error"
+      text="platform.seasons.loadError"
+      [canRetry]="true"
+      (retry)="load()"
+    />
   }
 
-  @if (message(); as m) {
+  @if (seasons() && message(); as m) {
     <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
   }
 </section>

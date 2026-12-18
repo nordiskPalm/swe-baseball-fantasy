@@ -17,7 +17,7 @@ ol {
   list-style: none;
 }
 
-button:not(.btn) {
+button:not(.btn, .link) {
   font: inherit;
   color: inherit;
 }
@@ -36,17 +36,18 @@ button:not(.btn) {
 
 .column {
   display: flex;
-  flex: 0 0 14rem;
+  flex: 0 0 15rem;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
+  padding: var(--space-3);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-control);
 }
 
 .column.changed {
-  border-style: dashed;
-  border-color: currentColor;
+  padding: calc(var(--space-3) - 1px);
+  border: 2px dashed var(--color-primary);
 }
 
 .head {
@@ -81,26 +82,30 @@ button:not(.btn) {
 
 .slot {
   display: flex;
-  align-items: stretch;
-  border: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-control);
 }
 
+/* The place to pick a player for. */
 .slot.active {
-  border-color: currentColor;
-  box-shadow: 0 0 0 1px currentColor;
+  background: var(--color-surface);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 .cell {
   display: flex;
   flex: 1;
   gap: var(--space-2);
-  align-items: baseline;
+  align-items: center;
   min-width: 0;
+  min-height: 44px;
   padding: var(--space-1) var(--space-2);
   text-align: left;
   background: none;
   border: 0;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -114,37 +119,51 @@ button:not(.btn) {
   color: var(--color-text-muted);
 }
 
+/* On a line of their own, so that the name has room. */
 .roles {
   display: flex;
-  gap: var(--space-1);
-  align-items: center;
-  padding-right: var(--space-1);
+  flex: 1 0 100%;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 .role {
-  min-width: 1.75rem;
-  padding: 0 var(--space-2);
+  display: flex;
+  flex: 1;
+  gap: var(--space-1);
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   font-weight: var(--font-bold);
   background: none;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .role.on {
-  border-color: currentColor;
-  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.role .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
 }
 
 .player {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
 }
 
 .remove {
-  padding: 0 var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-control);
   background: none;
   border: 0;
   color: var(--color-text-muted);

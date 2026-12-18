@@ -226,6 +226,20 @@ input.ng-invalid.ng-touched {
   font-size: var(--text-sm);
 }
 
+/* Links and folded parts in them are easy to hit. */
+.card :is(.link, a:not(.btn)) {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.card summary {
+  min-height: 44px;
+  padding: var(--space-3) 0;
+  cursor: pointer;
+}
+
 /* Line icons, drawn in a 24 x 24 box. */
 .icon {
   display: block;

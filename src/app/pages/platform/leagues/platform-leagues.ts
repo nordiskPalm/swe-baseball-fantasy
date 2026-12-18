@@ -4,11 +4,12 @@ import { PlatformService } from '../../../core/platform.service';
 import { TeamWithId } from '../../../core/roster';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { League, normalizeUid } from '../../../models/league';
+import { Message } from '../../../shared/message/message';
 
 /** Platform admin: every league with its admins; add or remove admins, archive and restore. */
 @Component({
   selector: 'app-platform-leagues',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, Message, RouterLink],
   templateUrl: './platform-leagues.html',
   styleUrls: ['../../../shared/admin-card.scss', './platform-leagues.scss'],
 })

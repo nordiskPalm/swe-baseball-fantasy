@@ -4,6 +4,7 @@ import { PlayerPoolService } from '../../../core/player-pool.service';
 import { TransferService } from '../../../core/transfer.service';
 import { TeamWithId } from '../../../core/roster';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
+import { Message } from '../../../shared/message/message';
 
 interface OrderRow {
   team: TeamWithId;
@@ -19,7 +20,7 @@ interface OrderRow {
  */
 @Component({
   selector: 'app-transfers',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Message],
   templateUrl: './transfers.html',
   styleUrl: './transfers.scss',
 })

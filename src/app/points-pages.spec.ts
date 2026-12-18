@@ -16,8 +16,8 @@ vi.mock('firebase/auth', () => ({
   onAuthStateChanged: (_: unknown, l: (u: unknown) => void) => l(user),
 }));
 
-/** Firestore stub over `docs`; reads take a moment, like real ones, and are listed. */
-function fakeFirestore(docs: Record<string, unknown>, reads: string[]) {
+/** Firestore stub over `docs`, where `failing` paths can't be read; reads take a moment, like real ones, and are listed. */
+function fakeFirestore(docs: Record<string, unknown>, reads: string[], failing: Set<string>) {
   const join = (_db: unknown, ...parts: string[]) => parts.join('/');
   const snap = (path: string) => {
     const data = docs[path] as Record<string, unknown> | undefined;
@@ -31,6 +31,7 @@ function fakeFirestore(docs: Record<string, unknown>, reads: string[]) {
   const read = async (path: string) => {
     reads.push(path);
     await new Promise((r) => setTimeout(r, 5));
+    if (failing.has(path)) throw new Error('offline');
   };
   const sdk = {
     doc: join,
@@ -113,7 +114,7 @@ describe('pages with points', () => {
       [...tr.querySelectorAll('td')].map((td) => text(td)),
     );
 
-  async function open(path: string, docs: Record<string, unknown>) {
+  async function open(path: string, docs: Record<string, unknown>, failing = new Set<string>()) {
     reads = [];
     TestBed.configureTestingModule({
       providers: [
@@ -122,7 +123,7 @@ describe('pages with points', () => {
           provide: FIREBASE_AUTH,
           useValue: { currentUser: user, authStateReady: () => Promise.resolve() },
         },
-        { provide: FirestoreLoader, useValue: fakeFirestore(docs, reads) },
+        { provide: FirestoreLoader, useValue: fakeFirestore(docs, reads, failing) },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -398,12 +399,14 @@ describe('pages with points', () => {
       expect(text(page().querySelector('h1'))).toBe('Player a');
       expect(text(page().querySelector('dl'))).toBe('Hitting3Pitching16Games played2');
       expect([...page().querySelectorAll('summary')].map(text)).toEqual([
-        'Round 2 Hitting 2 Pitching 4 1 G',
-        'Round 1 Hitting 1 Pitching 12 1 G',
+        'Round 2 Hitting 2 Pitching 4 1 games played',
+        'Round 1 Hitting 1 Pitching 12 1 games played',
       ]);
       expect(items).toEqual([
-        'Eagles – fik 2027-04-24 Hitting: AB 4 · H 0 0 Pitching: IP 5.1 · K 3 · ER 0 19',
-        'Eagles – fik 2027-04-25 Hitting: AB 3 · H 2 · HR 1 · R 1 · RBI 1 7',
+        'Eagles – fik 2027-04-24 Hitting 0 Pitching 19 1 games played ' +
+          'Hitting: AB 4 · H 0 Pitching: IP 5.1 · K 3 · ER 0',
+        'Eagles – fik 2027-04-25 Hitting 7 Pitching 0 1 games played ' +
+          'Hitting: AB 3 · H 2 · HR 1 · R 1 · RBI 1',
       ]);
       expect(reads).not.toContain('gameStats/g4');
     });
@@ -412,6 +415,7 @@ describe('pages with points', () => {
       await open('/players/a', withGames(1));
       const items = await openRound(1);
       expect(items.map((i) => i!.includes('does not count'))).toEqual([false, true]);
+      expect(items.map((i) => /(\d) games played/.exec(i!)![1])).toEqual(['1', '0']);
       expect(text(page())).toContain('at most 1.');
     });
 
@@ -470,6 +474,70 @@ describe('pages with points', () => {
       await vi.waitFor(() => expect(names().slice(0, 2)).not.toContain('Player g'));
       expect(select().value).toBe('total');
       expect(page().querySelector('.col-total')?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('have a real minus sign and a colour below zero', async () => {
+      const docs = withGames();
+      docs['playerTotals/2027'].players['a'] = p(-3, 2);
+      docs['roundPoints/2027-2'] = { season: 2027, number: 2, players: { a: p(-6, 4) } };
+      await open('/players', docs);
+      const row = () =>
+        [...page().querySelectorAll('.list li')].find((li) => text(li)?.includes('Player a'));
+      await vi.waitFor(() =>
+        expect(text(row()?.querySelector('.season'))).toBe(
+          'Hitting \u22123 Pitching 2 Total \u22121 G 1',
+        ),
+      );
+      expect([...row()!.querySelectorAll('.negative')].map(text)).toEqual(['\u22123', '\u22121']);
+
+      await harness.navigateByUrl('/players/a');
+      await vi.waitFor(() =>
+        expect(text(page().querySelector('summary'))).toContain('Hitting \u22126 Pitching 4'),
+      );
+      expect(text(page().querySelector('dd'))).toBe('\u22125');
+      expect(page().querySelectorAll('summary .negative')).toHaveLength(1);
+    });
+
+    it('can be loaded again after an error', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const docs: Record<string, unknown> = withGames();
+      const failing = new Set(['meta/playerPool']);
+      await open('/players', docs, failing);
+      const retry = (inside = 'app-message') =>
+        page().querySelector<HTMLButtonElement>(`${inside} button`);
+      await vi.waitFor(() =>
+        expect(text(page().querySelector('[role=alert]'))).toContain('Could not load the players'),
+      );
+      failing.clear();
+      retry()!.click();
+      await vi.waitFor(() => expect(page().querySelectorAll('.list li')).toHaveLength(13));
+      expect(page().querySelector('[role=alert]')).toBeNull();
+
+      failing.add('games');
+      await harness.navigateByUrl('/players/a');
+      await vi.waitFor(() => expect(page().querySelectorAll('details')).toHaveLength(2));
+      const round = page().querySelectorAll('details')[1];
+      round.open = true;
+      round.dispatchEvent(new Event('toggle'));
+      await vi.waitFor(() =>
+        expect(text(round.querySelector('[role=alert]'))).toBe('Could not load the round.'),
+      );
+      failing.clear();
+      retry('details')!.click();
+      await vi.waitFor(() => expect(round.querySelectorAll('li')).toHaveLength(2));
+    });
+
+    it('are listed without points when those fail, with a way to try again', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const failing = new Set(['playerTotals/2027']);
+      await open('/players', withGames(), failing);
+      await vi.waitFor(() =>
+        expect(text(page().querySelector('[role=alert]'))).toBe('Could not load the points.'),
+      );
+      expect(page().querySelectorAll('.list li')).toHaveLength(13);
+      failing.clear();
+      page().querySelector<HTMLButtonElement>('app-message button')!.click();
+      await vi.waitFor(() => expect(page().querySelector('.season')).toBeTruthy());
     });
 
     it('are listed without points until a round is published', async () => {

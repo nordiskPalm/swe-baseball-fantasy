@@ -16,10 +16,12 @@ import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
 import { PlayerTotals } from '../../models/scores';
 import { StringKey, TranslatePipe, t } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
+import { PointsPipe } from '../../shared/points.pipe';
 
 @Component({
   selector: 'app-players',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, Message, PointsPipe],
   templateUrl: './players.html',
   styleUrl: './players.scss',
 })
@@ -38,6 +40,7 @@ export class Players {
   protected readonly sort = signal<PlayerSort>({ key: 'name', dir: 'asc' });
   protected readonly error = signal(false);
   protected readonly teamsError = signal(false);
+  protected readonly totalsError = signal(false);
 
   protected readonly pool = this.poolService.pool;
   protected readonly clubs = computed(() => this.pool()?.clubs ?? []);
@@ -141,13 +144,15 @@ export class Players {
     }
   }
 
-  /** The list works without points, so a failure is only logged. */
-  private async loadTotals(): Promise<void> {
+  /** The list works without points, so a failure is shown above it. */
+  protected async loadTotals(): Promise<void> {
+    this.totalsError.set(false);
     try {
       const season = this.leagues.league()?.season ?? (await this.points.currentSeason());
       if (season !== null) this.totals.set(await this.points.loadTotals(season));
     } catch (err) {
       console.error('Could not load the points', err);
+      this.totalsError.set(true);
     }
   }
 

@@ -1,7 +1,7 @@
 <h1>{{ 'join.title' | t }}</h1>
 <p class="muted">{{ 'join.intro' | t }}</p>
 
-<form class="code-form" (submit)="find($event)" novalidate>
+<form (submit)="find($event)" novalidate>
   <label>
     {{ 'join.code' | t }}
     <input
@@ -11,12 +11,23 @@
       autocapitalize="characters"
       autocomplete="off"
       spellcheck="false"
+      aria-describedby="code-help"
       [value]="codeText()"
       (input)="setCode($any($event.target).value)"
     />
+    <span id="code-help" class="muted">{{ 'join.codeHint' | t }}</span>
   </label>
-  <button type="submit" class="btn btn-secondary" [disabled]="busy() || !codeText().trim()">
-    {{ 'join.find' | t }}
+  @if (!found() && error(); as e) {
+    <app-message kind="error" [text]="e" />
+  }
+  <!-- The main button, until the league is found and the team form has it. -->
+  <button
+    type="submit"
+    class="btn"
+    [class.btn-secondary]="!!found()"
+    [disabled]="busy() || !codeText().trim()"
+  >
+    {{ (busy() && !found() ? 'join.finding' : 'join.find') | t }}
   </button>
 </form>
 
@@ -35,6 +46,4 @@
       (save)="join($event)"
     />
   }
-} @else if (error(); as e) {
-  <p class="error" role="alert">{{ e | t }}</p>
 }

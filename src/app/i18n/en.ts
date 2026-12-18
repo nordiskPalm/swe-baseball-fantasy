@@ -82,6 +82,7 @@ export const en: Record<StringKey, string> = {
   'player.noPoints': 'No points yet this season.',
   'player.help':
     "A fantasy team gets the player's hitting or pitching points, depending on the role it chose. Open a round to see the stats of each game.",
+  'player.roundError': 'Could not load the round.',
   'player.notCounted': 'does not count',
   'player.cap': "Only a player's first games in a round count, at most",
 
@@ -116,7 +117,6 @@ export const en: Record<StringKey, string> = {
   'team.title': 'My team',
   'team.loading': 'Loading your team…',
   'team.loadError': 'Could not load your team. Check your connection and try again.',
-  'team.retry': 'Try again',
   'team.editTitle': 'Edit team',
   'team.name': 'Team name',
   'team.shortName': 'Short name (3 letters)',
@@ -206,7 +206,6 @@ export const en: Record<StringKey, string> = {
   'platform.nav.stats': 'Stats',
   'platform.nav.actions': 'Actions',
   'platform.loading': 'Loading…',
-  'platform.retry': 'Try again',
   'platform.save': 'Save',
   'platform.leagues.title': 'Leagues',
   'platform.leagues.help': 'Every league. Open one to manage its admins or archive it.',
@@ -426,6 +425,8 @@ export const en: Record<StringKey, string> = {
   'join.intro': 'Enter the join code you got from the league admin.',
   'join.code': 'Join code',
   'join.find': 'Continue',
+  'join.codeHint': '6 characters',
+  'join.finding': 'Looking for the league…',
   'join.teamIntro': 'Create your team in this league to join it.',
   'join.submit': 'Join league',
   'join.alreadyMember': 'You already have a team in this league.',

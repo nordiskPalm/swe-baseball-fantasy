@@ -3,12 +3,13 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, authErrorKey } from '../../core/auth.service';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, Message],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
+  styleUrls: ['../../shared/narrow-form.scss', './login.scss'],
 })
 export class Login {
   private readonly auth = inject(AuthService);
@@ -43,6 +44,7 @@ export class Login {
 
   protected toggleMode(): void {
     this.signUp.update((v) => !v);
+    this.form.markAsUntouched(); // Else the fields stay red, without the text that says why.
     this.error.set(null);
     this.info.set(null);
   }

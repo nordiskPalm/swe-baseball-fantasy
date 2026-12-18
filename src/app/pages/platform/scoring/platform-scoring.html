@@ -50,14 +50,17 @@
       </button>
     </form>
   } @else if (busy()) {
-    <p>{{ 'platform.loading' | t }}</p>
+    <app-message kind="loading" text="platform.loading" />
   } @else {
-    <button type="button" class="btn btn-secondary" (click)="load()">
-      {{ 'platform.retry' | t }}
-    </button>
+    <app-message
+      kind="error"
+      text="platform.scoring.loadError"
+      [canRetry]="true"
+      (retry)="load()"
+    />
   }
 
-  @if (message(); as m) {
+  @if (form() && message(); as m) {
     <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
   }
 </section>

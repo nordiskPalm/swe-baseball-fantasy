@@ -18,7 +18,7 @@ import { PointsPipe } from '../points.pipe';
   selector: 'app-team-points',
   imports: [TranslatePipe, Message, PlayerLink, PointsPipe],
   templateUrl: './team-points.html',
-  styleUrl: './team-points.scss',
+  styleUrl: '../round-list.scss',
 })
 export class TeamPoints {
   private readonly points = inject(PointsService);

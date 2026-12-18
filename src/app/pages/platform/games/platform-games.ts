@@ -20,6 +20,7 @@ import { fromDateTimeLocal, toDateTimeLocal } from '../../../core/season';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { Game, Round, RoundState, roundState } from '../../../models/game';
 import { ActionLogCard } from '../../../shared/action-log/action-log';
+import { Message } from '../../../shared/message/message';
 
 /** The round form; `id` null = a new round. */
 interface RoundForm {
@@ -41,7 +42,7 @@ interface GameForm {
 /** Platform admin: the rounds and games of a season. */
 @Component({
   selector: 'app-platform-games',
-  imports: [TranslatePipe, DatePipe, NgTemplateOutlet, RouterLink, ActionLogCard],
+  imports: [TranslatePipe, Message, DatePipe, NgTemplateOutlet, RouterLink, ActionLogCard],
   templateUrl: './platform-games.html',
   styleUrls: ['../../../shared/admin-card.scss', './platform-games.scss'],
 })

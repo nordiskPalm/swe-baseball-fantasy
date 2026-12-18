@@ -2,11 +2,12 @@ import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ActionLog } from '../../core/action-log';
 import { TranslatePipe } from '../../i18n/strings';
+import { Message } from '../message/message';
 
 /** The results of central actions and publishing, newest first. */
 @Component({
   selector: 'app-action-log',
-  imports: [TranslatePipe, DatePipe],
+  imports: [TranslatePipe, DatePipe, Message],
   template: `
     <section class="card">
       <h2>{{ 'platform.actions.log' | t }}</h2>
@@ -27,7 +28,7 @@ import { TranslatePipe } from '../../i18n/strings';
             }
           </li>
         } @empty {
-          <li>{{ 'platform.actions.logEmpty' | t }}</li>
+          <li><app-message kind="empty" text="platform.actions.logEmpty" /></li>
         }
       </ul>
     </section>

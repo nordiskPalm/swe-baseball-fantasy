@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { AccessService } from './access.service';
 import { AuthService } from './auth.service';
 import { LeagueService } from './league.service';
 
@@ -11,6 +12,22 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   const router = inject(Router);
   const user = await auth.whenReady();
   return user ? true : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+};
+
+/**
+ * Joining and creating leagues needs an app code: asks for it first, then comes back. The
+ * rules protect the writes, so if it can't be read here the page opens anyway.
+ */
+export const accessGuard: CanActivateFn = async (_route, state) => {
+  const auth = inject(AuthService);
+  const access = inject(AccessService);
+  const router = inject(Router);
+  const user = await auth.whenReady();
+  if (!user || auth.isAdmin()) return true; // authGuard redirects to login.
+  const has = await access.check(user.uid).catch(() => 'yes' as const);
+  return has === 'yes'
+    ? true
+    : router.createUrlTree(['/access'], { queryParams: { returnUrl: state.url } });
 };
 
 /** Requires an admin (admins/{uid} exists). The real protection is in firestore.rules. */

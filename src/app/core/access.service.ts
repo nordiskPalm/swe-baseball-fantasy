@@ -92,13 +92,10 @@ export class AccessService {
     return code;
   }
 
-  /** Platform admin: turns a code off or on, or changes its limit. */
-  async updateCode(
-    code: string,
-    change: Partial<Pick<AccessCode, 'active' | 'maxUses'>>,
-  ): Promise<void> {
+  /** Platform admin: turns a code off or on. */
+  async setActive(code: string, active: boolean): Promise<void> {
     const { db, sdk } = await this.firestore.load();
-    await sdk.updateDoc(sdk.doc(db, 'accessCodes', code), change);
+    await sdk.updateDoc(sdk.doc(db, 'accessCodes', code), { active });
   }
 
   /** Platform admin: everyone who used a code, newest first (1 read each). */

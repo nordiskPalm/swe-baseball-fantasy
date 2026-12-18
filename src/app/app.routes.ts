@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import {
+  accessGuard,
   adminGuard,
   authGuard,
   currentLeagueGuard,
@@ -27,21 +28,33 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    path: 'access',
+    title: 'access.title',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/access/access').then((m) => m.Access),
+  },
+  {
+    path: 'access/:code',
+    title: 'access.title',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/access/access').then((m) => m.Access),
+  },
+  {
     path: 'join',
     title: 'join.title',
-    canActivate: [authGuard],
+    canActivate: [authGuard, accessGuard],
     loadComponent: () => import('./pages/join/join').then((m) => m.Join),
   },
   {
     path: 'join/:code',
     title: 'join.title',
-    canActivate: [authGuard],
+    canActivate: [authGuard, accessGuard],
     loadComponent: () => import('./pages/join/join').then((m) => m.Join),
   },
   {
     path: 'create',
     title: 'createLeague.title',
-    canActivate: [authGuard],
+    canActivate: [authGuard, accessGuard],
     loadComponent: () => import('./pages/create-league/create-league').then((m) => m.CreateLeague),
   },
   {
@@ -93,6 +106,11 @@ export const routes: Routes = [
         path: 'leagues',
         loadComponent: () =>
           import('./pages/platform/leagues/platform-leagues').then((m) => m.PlatformLeagues),
+      },
+      {
+        path: 'access',
+        loadComponent: () =>
+          import('./pages/platform/access/platform-access').then((m) => m.PlatformAccess),
       },
       {
         path: 'seasons',

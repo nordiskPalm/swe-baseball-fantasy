@@ -199,7 +199,7 @@ it('fills the emulators with test data', async () => {
       ...{ label: 'Testläge', maxUses: 20, uses: 2, active: true, createdAt: Timestamp.now() },
     },
     'accessCodes/TESTKOD3': {
-      ...{ label: 'Avstängd', maxUses: 5, uses: 0, active: false, createdAt: Timestamp.now() },
+      ...{ label: 'Gamla gänget', maxUses: 5, uses: 0, active: false, createdAt: Timestamp.now() },
     },
     'access/owner': { code: 'TESTKOD2', name: 'Olle Lagägare', createdAt: Timestamp.now() },
     'access/admin': { code: 'TESTKOD2', name: 'Asta Admin', createdAt: Timestamp.now() },

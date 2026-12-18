@@ -28,7 +28,7 @@ export const ACCESS_LABEL_MAX = 40;
 export const ACCESS_NAME_MAX = 100;
 export const ACCESS_MAX_USES = 500;
 
-/** A whole number from 1 to 500, and not below the people already in (same as the rules). */
-export function validMaxUses(value: number, uses = 0): boolean {
-  return Number.isInteger(value) && value >= Math.max(1, uses) && value <= ACCESS_MAX_USES;
+/** A whole number from 1 to 500 (same as the rules). */
+export function validMaxUses(value: number): boolean {
+  return Number.isInteger(value) && value >= 1 && value <= ACCESS_MAX_USES;
 }

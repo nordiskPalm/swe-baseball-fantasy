@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { safeUrl } from '../../core/app-link';
 import { AuthService, authErrorKey } from '../../core/auth.service';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 import { Message } from '../../shared/message/message';
@@ -21,8 +22,8 @@ export class Login {
   /** `?signup=1` opens the page ready to create an account. */
   readonly signup = input<string>();
 
-  /** Came from a shared link to a league: most likely without an account. */
-  protected readonly toJoin = computed(() => !!this.returnUrl()?.startsWith('/join'));
+  /** Came from a shared link to a league or the app: most likely without an account. */
+  protected readonly toJoin = computed(() => /^\/(join|access)\b/.test(this.returnUrl() ?? ''));
 
   protected readonly signUp = linkedSignal(() => !!this.signup() || this.toJoin());
   protected readonly busy = signal(false);
@@ -40,7 +41,7 @@ export class Login {
     // (button click, a session restored in another tab, or opening /login while logged in).
     effect(() => {
       if (this.auth.isLoggedIn()) {
-        void this.router.navigateByUrl(this.safeReturnUrl());
+        void this.router.navigateByUrl(safeUrl(this.returnUrl(), '/team'));
       }
     });
   }
@@ -102,11 +103,5 @@ export class Login {
     } finally {
       this.busy.set(false);
     }
-  }
-
-  /** Only allow in-app paths, never an external URL. */
-  private safeReturnUrl(): string {
-    const url = this.returnUrl();
-    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/team';
   }
 }

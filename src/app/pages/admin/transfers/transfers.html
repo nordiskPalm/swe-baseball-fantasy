@@ -3,21 +3,29 @@
   <p class="muted">{{ 'admin.transfers.help' | t }}</p>
 
   @if (loadError()) {
-    <p class="error" role="alert">{{ 'admin.draft.loadError' | t }}</p>
-    <button type="button" class="btn" (click)="load()">{{ 'team.retry' | t }}</button>
+    <app-message kind="error" text="admin.draft.loadError" [canRetry]="true" (retry)="load()" />
   } @else if (!teams()) {
-    <p class="muted" aria-live="polite">{{ 'admin.draft.loading' | t }}</p>
+    <app-message kind="loading" text="admin.draft.loading" />
   } @else {
     <ol class="steps">
-      <li [class.current]="phase() === 'closed'">
+      <li
+        [class.current]="phase() === 'closed'"
+        [attr.aria-current]="phase() === 'closed' ? 'step' : null"
+      >
         <strong>{{ 'admin.transfers.phase.closed' | t }}</strong>
         <span class="muted">{{ 'admin.transfers.phase.closedHelp' | t }}</span>
       </li>
-      <li [class.current]="phase() === 'reservations'">
+      <li
+        [class.current]="phase() === 'reservations'"
+        [attr.aria-current]="phase() === 'reservations' ? 'step' : null"
+      >
         <strong>{{ 'admin.transfers.phase.reservations' | t }}</strong>
         <span class="muted">{{ 'admin.transfers.phase.reservationsHelp' | t }}</span>
       </li>
-      <li [class.current]="phase() === 'open'">
+      <li
+        [class.current]="phase() === 'open'"
+        [attr.aria-current]="phase() === 'open' ? 'step' : null"
+      >
         <strong>{{ 'admin.transfers.phase.open' | t }}</strong>
         <span class="muted">{{ 'admin.transfers.phase.openHelp' | t }}</span>
       </li>

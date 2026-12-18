@@ -1,12 +1,11 @@
 <h1>{{ 'players.title' | t }}</h1>
 
 @if (error()) {
-  <p class="error" role="alert">{{ 'players.error' | t }}</p>
-  <button type="button" class="btn" (click)="load()">{{ 'players.retry' | t }}</button>
+  <app-message kind="error" text="players.error" [canRetry]="true" (retry)="load()" />
 } @else if (!pool()) {
-  <p class="muted" aria-live="polite">{{ 'players.loading' | t }}</p>
+  <app-message kind="loading" text="players.loading" />
 } @else if (pool()!.players.length === 0) {
-  <p class="muted">{{ 'players.empty' | t }}</p>
+  <app-message kind="empty" text="players.empty" />
 } @else {
   <div class="filters">
     <input
@@ -27,16 +26,6 @@
         <option [value]="club.id">{{ club.name }}</option>
       }
     </select>
-    <select
-      [attr.aria-label]="'players.position' | t"
-      [value]="position()"
-      (change)="position.set(value($event))"
-    >
-      <option value="">{{ 'players.allPositions' | t }}</option>
-      @for (pos of positions(); track pos) {
-        <option [value]="pos">{{ pos }}</option>
-      }
-    </select>
     @if (teams(); as teams) {
       <select
         [attr.aria-label]="'players.owner' | t"
@@ -51,6 +40,17 @@
         }
       </select>
     }
+    <select
+      class="position"
+      [attr.aria-label]="'players.position' | t"
+      [value]="position()"
+      (change)="position.set(value($event))"
+    >
+      <option value="">{{ 'players.allPositions' | t }}</option>
+      @for (pos of positions(); track pos) {
+        <option [value]="pos">{{ pos }}</option>
+      }
+    </select>
     <label class="check">
       <input
         type="checkbox"
@@ -63,29 +63,51 @@
 
   @if (!auth.isLoggedIn() && auth.user() !== undefined) {
     <p class="muted hint">
-      <a class="link" routerLink="/login">{{ 'nav.login' | t }}</a>
+      <a class="to" routerLink="/login">{{ 'nav.login' | t }}</a>
       {{ 'players.loginForTeams' | t }}
     </p>
   } @else if (auth.isLoggedIn() && !leagues.id()) {
     <p class="muted hint">
-      <a class="link" routerLink="/">{{ 'players.openLeague' | t }}</a>
+      <a class="to" routerLink="/">{{ 'players.openLeague' | t }}</a>
       {{ 'players.openLeagueHint' | t }}
     </p>
   } @else if (teamsError()) {
-    <p class="error hint">
-      {{ 'players.teamsError' | t }}
-      <button type="button" class="link" (click)="loadTeams()">{{ 'players.retry' | t }}</button>
-    </p>
+    <app-message kind="error" text="players.teamsError" [canRetry]="true" (retry)="loadTeams()" />
+  }
+  @if (totalsError()) {
+    <app-message kind="error" text="teamPoints.error" [canRetry]="true" (retry)="loadTotals()" />
   }
 
   <p class="muted count" aria-live="polite">{{ players().length }} {{ 'players.count' | t }}</p>
   @if (totals(); as totals) {
-    <p class="muted hint">{{ 'players.pointsHelp' | t }} {{ totals.season }}.</p>
+    <p class="muted hint">
+      {{ 'players.pointsHelp' | t }} {{ totals.season }}. {{ 'players.totalHelp' | t }}
+    </p>
   }
 
   @if (players().length === 0) {
-    <p class="muted">{{ 'players.noMatch' | t }}</p>
+    <app-message kind="empty" text="players.noMatch" />
   } @else {
+    <p class="visually-hidden" role="status">{{ sortStatus() }}</p>
+    <div class="sort-pick">
+      <label>
+        {{ 'players.sortBy' | t }}
+        <select #key (change)="sortBy($any(key.value))">
+          @for (col of columns(); track col.key) {
+            <option [value]="col.key" [selected]="sort().key === col.key">
+              {{ col.long ?? col.label | t }}
+            </option>
+          }
+        </select>
+      </label>
+      <button type="button" class="btn btn-secondary" (click)="flip()">
+        <span
+          >{{ direction() | t
+          }}<span class="visually-hidden">, {{ 'players.flip' | t }}</span></span
+        >
+        <span aria-hidden="true">{{ sort().dir === 'asc' ? '▲' : '▼' }}</span>
+      </button>
+    </div>
     <div
       class="sort"
       [class.with-team]="!!teams()"
@@ -93,7 +115,6 @@
       role="group"
       [attr.aria-label]="'players.sortBy' | t"
     >
-      <span class="sort-label muted">{{ 'players.sortBy' | t }}</span>
       @for (col of columns(); track col.key) {
         <button
           type="button"
@@ -113,20 +134,28 @@
     <ul class="list" [class.with-team]="!!teams()" [class.with-points]="!!totals()">
       @for (p of players(); track p.id) {
         <li class="row" [class.inactive]="!p.active">
-          <span class="jersey" [attr.aria-label]="'players.jersey' | t">{{ p.jersey ?? '–' }}</span>
-          <span class="name">
-            <a class="link" [routerLink]="['/players', p.id]">{{ p.name }}</a>
+          <span class="jersey"
+            ><span class="visually-hidden">{{ 'players.jerseyLong' | t }}</span>
+            {{ p.jersey ?? '–' }}</span
+          >
+          <span class="who">
+            <a class="name" [routerLink]="['/players', p.id]">{{ p.name }}</a>
             @if (!p.active) {
-              <span class="tag">{{ 'players.inactive' | t }}</span>
+              &ngsp;<span class="tag">{{ 'players.inactive' | t }}</span>
             }
           </span>
-          <span class="club">{{ clubNames().get(p.clubId) ?? p.clubId }}</span>
-          <span class="positions">{{ p.positions.join(' / ') }}</span>
+          <span class="about">
+            <span class="club">{{ clubNames().get(p.clubId) ?? p.clubId }}</span>
+            @if (p.positions.length) {
+              <span class="dot" aria-hidden="true"> · </span>
+            }
+            <span class="positions">{{ p.positions.join(' / ') }}</span>
+          </span>
           @if (owners(); as owners) {
             @let team = owners.get(p.id);
             <span class="team">
               @if (team) {
-                <a class="link" [routerLink]="leagues.link('teams', team.id)" [title]="team.name">{{
+                <a [routerLink]="leagues.link('teams', team.id)" [title]="team.name">{{
                   team.shortName
                 }}</a>
               } @else {
@@ -136,14 +165,24 @@
           }
           @if (totals(); as totals) {
             @let sum = totals.players[p.id];
+            @let all = sum ? totalPoints(sum) : 0;
             <span class="season">
               <span class="batting">
-                <span class="label">{{ 'player.battingShort' | t }}</span> {{ sum?.batting ?? '–' }}
-              </span>
+                <span class="label">{{ 'player.batting' | t }}</span>&ngsp;
+                <span [class.negative]="sum && sum.batting < 0">{{
+                  sum ? (sum.batting | points) : '–'
+                }}</span> </span
+              >&ngsp;
               <span class="pitching">
-                <span class="label">{{ 'player.pitchingShort' | t }}</span>
-                {{ sum?.pitching ?? '–' }}
-              </span>
+                <span class="label">{{ 'player.pitching' | t }}</span>&ngsp;
+                <span [class.negative]="sum && sum.pitching < 0">{{
+                  sum ? (sum.pitching | points) : '–'
+                }}</span> </span
+              >&ngsp;
+              <span class="total">
+                <span class="label">{{ 'player.total' | t }}</span>&ngsp;
+                <span [class.negative]="all < 0">{{ sum ? (all | points) : '–' }}</span> </span
+              >&ngsp;
               <span class="games">
                 <span class="label">{{ 'standings.gamesShort' | t }}</span> {{ sum?.games ?? 0 }}
               </span>

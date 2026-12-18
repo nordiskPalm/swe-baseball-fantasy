@@ -1,0 +1,77 @@
+<h2>
+  {{ 'teamPoints.title' | t }}
+  <span class="from label">{{ 'standings.season' | t }} {{ season() }}</span>
+</h2>
+<div class="line cols" aria-hidden="true">
+  <span class="points">{{ 'player.batting' | t }}</span>
+  <span class="points pitching">{{ 'player.pitching' | t }}</span>
+  <abbr class="games" [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr>
+</div>
+@for (r of rounds(); track r.number) {
+  <details #round (toggle)="open(r.number, round.open)">
+    <summary class="line">
+      <span class="what">{{ 'standings.round' | t }} {{ r.number }}</span
+      >&ngsp;
+      @for (part of parts; track part.key) {
+        <span class="points {{ part.key }}" [class.negative]="r[part.key] < 0"
+          ><span class="visually-hidden">{{ part.label | t }}</span>
+          {{ r[part.key] | points }}</span
+        >&ngsp;
+      }
+      <span class="games"
+        >{{ r.games }} <span class="visually-hidden">{{ 'teamPoints.games' | t }}</span></span
+      >
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </summary>
+    @let list = games()[r.number];
+    @if (list) {
+      <ul>
+        @for (g of list; track g.game.id) {
+          <li [class.over]="!g.counted">
+            <div class="game">
+              <strong>{{ clubName(g.game.homeClubId) }} – {{ clubName(g.game.awayClubId) }}</strong>
+              @if (!g.counted) {
+                &ngsp;<span class="tag">{{ 'player.notCounted' | t }}</span>
+              }
+            </div>
+            &ngsp;
+            <div class="line">
+              <span class="what date">{{ g.game.startsAt | date: 'yyyy-MM-dd' }}</span>&ngsp;
+              @if (g.points; as points) {
+                @for (part of parts; track part.key) {
+                  <span class="points {{ part.key }}" [class.negative]="points[part.key] < 0"
+                    ><span class="visually-hidden">{{ part.label | t }}</span>
+                    {{ points[part.key] | points }}</span
+                  >&ngsp;
+                }
+              }
+              <span class="games"
+                >{{ g.counted ? 1 : 0 }}
+                <span class="visually-hidden">{{ 'teamPoints.games' | t }}</span></span
+              >
+            </div>
+            @for (part of parts; track part.key) {
+              @if (summary(g.line, part.key); as stats) {
+                &ngsp;
+                <div class="stats">{{ part.label | t }}: {{ stats }}</div>
+              }
+            }
+          </li>
+        }
+      </ul>
+      @if (cap(); as n) {
+        <p class="cap">{{ 'player.cap' | t }} {{ n }}.</p>
+      }
+    } @else if (list === null) {
+      <app-message
+        kind="error"
+        text="teamPoints.roundError"
+        [canRetry]="true"
+        (retry)="open(r.number, true)"
+      />
+    } @else {
+      <app-message kind="loading" text="teamPoints.loading" />
+    }
+  </details>
+}
+<p class="muted">{{ 'teamPoints.help' | t }} {{ 'player.help' | t }}</p>

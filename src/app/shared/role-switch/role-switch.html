@@ -1,0 +1,20 @@
+<fieldset [disabled]="disabled()">
+  <legend class="visually-hidden">{{ legend() }}</legend>
+  @for (o of options; track o.role) {
+    <label [class.on]="role() === o.role">
+      <input
+        type="radio"
+        [name]="group"
+        [value]="o.role"
+        [checked]="role() === o.role"
+        (change)="chosen.emit(o.role)"
+      />
+      @if (role() === o.role) {
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      }
+      {{ o.label | t }}
+    </label>
+  }
+</fieldset>

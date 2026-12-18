@@ -1,12 +1,6 @@
-:root {
-  --color-primary: #004b87;
-  --color-accent: #fecc02;
-  --color-text: #1a1a1a;
-  --color-muted: #666;
-  --color-border: #d0d7de;
-  --color-error: #b3261e;
-  --radius: 6px;
-}
+@use 'styles/tokens';
+
+/* Shared styles for the whole app. Colours, type and spacing come from styles/tokens.css. */
 
 *,
 *::before,
@@ -14,68 +8,290 @@
   box-sizing: border-box;
 }
 
+html {
+  /* The bar at the bottom on phones, without the phone's own edge. */
+  --nav-height: 73px;
+  /* Page edges, outside the notch when a phone is held sideways. */
+  --edge-left: max(var(--space-7), env(safe-area-inset-left));
+  --edge-right: max(var(--space-7), env(safe-area-inset-right));
+
+  /* Lists and the league table are easier to follow when they are not too wide. */
+  --column-width: 40rem;
+
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Keyboard focus never stops behind the bar at the bottom. */
+@media (max-width: 47.99rem) {
+  html {
+    scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-2));
+  }
+}
+
 body {
   margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
   color: var(--color-text);
-  line-height: 1.5;
+  font-family: var(--font-family);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  background: var(--color-background);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-primary);
+  font-weight: var(--font-bold);
+  text-wrap: balance;
 }
 
 h1 {
-  font-size: 1.5rem;
-  margin: 0.5rem 0 1rem;
+  margin: var(--space-2) 0 var(--space-4);
+  font-size: var(--text-2xl);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: var(--text-lg);
+}
+
+a {
+  color: var(--color-primary);
 }
 
 .muted {
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
+.error {
+  color: var(--color-danger);
+}
+
+/* Points below zero. The minus sign says it, the colour only helps. */
+.negative {
+  color: var(--color-danger);
+}
+
+/* Buttons. One .btn without .btn-secondary per screen. */
 .btn {
-  display: inline-block;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-6);
+  color: var(--color-on-primary);
+  font: var(--font-bold) var(--text-md) / 1.2 var(--font-family);
+  text-align: center;
   text-decoration: none;
+  background: var(--color-primary);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-control);
   cursor: pointer;
 
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
+  &:hover {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
   }
 }
 
 .btn-secondary {
-  background: #fff;
   color: var(--color-primary);
+  background: var(--color-background);
+
+  &:hover {
+    background: var(--color-surface);
+    border-color: var(--color-primary);
+  }
 }
 
-.header .btn {
-  border-color: #fff;
+.btn:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border-color: var(--color-border-control);
+  cursor: not-allowed;
 }
 
 .link {
+  padding: 0;
+  color: var(--color-primary);
+  font: inherit;
+  text-decoration: underline;
   background: none;
   border: none;
-  padding: 0;
-  font: inherit;
-  color: var(--color-primary);
-  text-decoration: underline;
   cursor: pointer;
 }
 
-.error {
-  color: var(--color-error);
+/* Fields: the label's text above its control. */
+label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: var(--font-medium);
+}
+
+.check {
+  flex-direction: row;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  font-weight: var(--font-regular);
+}
+
+input:where(:not([type='checkbox'], [type='radio'], [type='file'])),
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  font: inherit;
+  background: var(--color-background);
+  border: 2px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+}
+
+select {
+  padding-right: 44px;
+  appearance: none;
+  /* An arrow in the primary colour. */
+  background: var(--color-background)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a3d8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center / 24px;
+}
+
+label .muted {
+  font-weight: var(--font-regular);
+}
+
+input[type='file'] {
+  max-width: 100%;
+  font: inherit;
+}
+
+::file-selector-button {
+  min-height: 44px;
+  margin-right: var(--space-3);
+  padding: 0 var(--space-4);
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--font-bold);
+  background: var(--color-background);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+legend {
+  padding: 0;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+input[aria-invalid='true'],
+input.ng-invalid.ng-touched {
+  border-color: var(--color-danger);
+}
+
+/* Grouped areas. Their controls are lower, since admin pages have many. */
+.card {
+  --control-height: 44px;
+
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+}
+
+.card .btn {
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+/* Links and folded parts in them are easy to hit. */
+.card :is(.link, a:not(.btn)) {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.card summary {
+  min-height: 44px;
+  padding: var(--space-3) 0;
+  cursor: pointer;
+}
+
+/* Line icons, drawn in a 24 x 24 box. */
+.icon {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Small marks next to a name. */
+.tag {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: var(--font-medium);
+  white-space: nowrap;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--space-1);
+}
+
+.tag-mine {
+  color: var(--color-primary);
+  font-weight: var(--font-bold);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.on-primary :focus-visible {
+  outline-color: var(--color-on-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

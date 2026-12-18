@@ -11,14 +11,17 @@ import {
   positionsIn,
   sortPlayers,
 } from '../../core/player-filter';
+import { totalPoints } from '../../core/points';
 import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
 import { PlayerTotals } from '../../models/scores';
-import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { StringKey, TranslatePipe, t } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
+import { PointsPipe } from '../../shared/points.pipe';
 
 @Component({
   selector: 'app-players',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, Message, PointsPipe],
   templateUrl: './players.html',
   styleUrl: './players.scss',
 })
@@ -37,6 +40,7 @@ export class Players {
   protected readonly sort = signal<PlayerSort>({ key: 'name', dir: 'asc' });
   protected readonly error = signal(false);
   protected readonly teamsError = signal(false);
+  protected readonly totalsError = signal(false);
 
   protected readonly pool = this.poolService.pool;
   protected readonly clubs = computed(() => this.pool()?.clubs ?? []);
@@ -75,9 +79,12 @@ export class Players {
   /** Season points by player; null = not loaded, or no round published. */
   protected readonly totals = signal<PlayerTotals | null>(null);
 
+  protected readonly totalPoints = totalPoints;
+
+  /** What the list can be sorted by: column headings, or a dropdown with the long names. */
   protected readonly columns = computed(() => {
-    const cols: { key: SortKey; label: StringKey }[] = [
-      { key: 'jersey', label: 'players.jersey' },
+    const cols: { key: SortKey; label: StringKey; long?: StringKey }[] = [
+      { key: 'jersey', label: 'players.jersey', long: 'players.jerseyLong' },
       { key: 'name', label: 'players.name' },
       { key: 'club', label: 'players.club' },
       { key: 'positions', label: 'players.position' },
@@ -85,12 +92,26 @@ export class Players {
     if (this.teams()) cols.push({ key: 'team', label: 'players.team' });
     if (this.totals()) {
       cols.push(
-        { key: 'batting', label: 'player.battingShort' },
-        { key: 'pitching', label: 'player.pitchingShort' },
-        { key: 'games', label: 'standings.gamesShort' },
+        { key: 'batting', label: 'player.batting' },
+        { key: 'pitching', label: 'player.pitching' },
+        { key: 'total', label: 'player.total' },
+        { key: 'games', label: 'standings.gamesShort', long: 'standings.games' },
       );
     }
     return cols;
+  });
+
+  protected readonly direction = computed((): StringKey =>
+    this.sort().dir === 'asc' ? 'players.asc' : 'players.desc',
+  );
+  /** Read out when the order changes. */
+  protected readonly sortStatus = computed(() => {
+    const col = this.columns().find((c) => c.key === this.sort().key);
+    if (!col) return '';
+    return t('players.sortedBy', {
+      column: t(col.long ?? col.label),
+      direction: t(this.direction()).toLowerCase(),
+    });
   });
 
   constructor() {
@@ -123,13 +144,15 @@ export class Players {
     }
   }
 
-  /** The list works without points, so a failure is only logged. */
-  private async loadTotals(): Promise<void> {
+  /** The list works without points, so a failure is shown above it. */
+  protected async loadTotals(): Promise<void> {
+    this.totalsError.set(false);
     try {
       const season = this.leagues.league()?.season ?? (await this.points.currentSeason());
       if (season !== null) this.totals.set(await this.points.loadTotals(season));
     } catch (err) {
       console.error('Could not load the points', err);
+      this.totalsError.set(true);
     }
   }
 
@@ -145,10 +168,13 @@ export class Players {
 
   /** Same column flips the direction; a new column starts ascending, points with the most. */
   protected sortBy(key: SortKey): void {
-    const s = this.sort();
-    const first = ['batting', 'pitching', 'games'].includes(key) ? 'desc' : 'asc';
-    const flipped = s.dir === 'asc' ? 'desc' : 'asc';
-    this.sort.set({ key, dir: s.key === key ? flipped : first });
+    if (this.sort().key === key) return this.flip();
+    const first = ['batting', 'pitching', 'total', 'games'].includes(key) ? 'desc' : 'asc';
+    this.sort.set({ key, dir: first });
+  }
+
+  protected flip(): void {
+    this.sort.update((s) => ({ ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }));
   }
 
   /** Spoken sort state for a column button. */

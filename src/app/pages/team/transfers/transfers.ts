@@ -16,14 +16,19 @@ import {
   countTransfers,
   currentRoster,
   rolesComplete,
+  sameRoster,
   setRole,
   swapPlayer,
   validateTransfers,
 } from '../../../core/roster';
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
+import { PlayerSum } from '../../../models/scores';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
+import { Message } from '../../../shared/message/message';
+import { PlayerLink } from '../../../shared/player-link/player-link';
 import { PickerOwner, PlayerPicker } from '../../../shared/player-picker/player-picker';
+import { RoleSwitch } from '../../../shared/role-switch/role-switch';
 
 /**
  * The owner's side of the transfer window, on My team. In the pre-window the team
@@ -32,9 +37,9 @@ import { PickerOwner, PlayerPicker } from '../../../shared/player-picker/player-
  */
 @Component({
   selector: 'app-team-transfers',
-  imports: [TranslatePipe, PlayerPicker],
+  imports: [TranslatePipe, Message, PlayerLink, PlayerPicker, RoleSwitch],
   templateUrl: './transfers.html',
-  styleUrl: './transfers.scss',
+  styleUrls: ['../../../shared/player-rows.scss', './transfers.scss'],
 })
 export class TeamTransfers {
   private readonly teamService = inject(FantasyTeamService);
@@ -42,8 +47,10 @@ export class TeamTransfers {
   private readonly transfers = inject(TransferService);
 
   readonly uid = input.required<string>();
+  /** What each player has given the team; undefined = no points yet. */
+  readonly totals = input<Record<string, PlayerSum>>();
+  protected readonly none: PlayerSum = { points: 0, games: 0 };
 
-  protected readonly roleOptions: FantasyRole[] = ['P', 'B'];
   protected readonly phase = this.teamService.transferPhase;
   protected readonly transferRound = this.teamService.transferRound;
   protected readonly reservations = this.transfers.reservations;
@@ -64,9 +71,6 @@ export class TeamTransfers {
   );
   protected readonly players = computed(
     () => new Map((this.poolService.pool()?.players ?? []).map((p) => [p.id, p])),
-  );
-  protected readonly clubNames = computed(
-    () => new Map((this.poolService.pool()?.clubs ?? []).map((c) => [c.id, c.shortName])),
   );
   protected readonly ready = computed(
     () =>
@@ -112,7 +116,7 @@ export class TeamTransfers {
   });
 
   /**
-   * Players the picker greys out: on any roster (unsaved changes included) or reserved by
+   * Players the picker leaves out: on any roster (unsaved changes included) or reserved by
    * another team. My own reservation stays pickable in the window.
    */
   protected readonly pickerOwners = computed(() => {
@@ -194,13 +198,16 @@ export class TeamTransfers {
     }
     if (slot === null) return;
     const out = this.roster()[slot].playerId;
-    this.draft.set(swapPlayer(this.roster(), out, playerId));
+    this.change(swapPlayer(this.roster(), out, playerId));
   }
 
   protected chooseRole(playerId: string, role: FantasyRole): void {
-    const current = this.roster().find((e) => e.playerId === playerId)?.role;
-    this.draft.set(setRole(this.roster(), playerId, current === role ? null : role));
+    this.change(setRole(this.roster(), playerId, role));
     this.message.set(null);
+  }
+
+  private change(roster: RosterEntry[]): void {
+    this.draft.set(sameRoster(roster, this.saved()) ? null : roster);
   }
 
   protected async skipTurn(): Promise<void> {
@@ -231,11 +238,6 @@ export class TeamTransfers {
 
   protected playerName(id: string | null | undefined): string {
     return (id && this.players().get(id)?.name) ?? id ?? '';
-  }
-
-  protected playerClub(id: string): string {
-    const clubId = this.players().get(id)?.clubId ?? '';
-    return this.clubNames().get(clubId) ?? clubId;
   }
 
   private async run(work: () => Promise<void>, done: StringKey): Promise<boolean> {

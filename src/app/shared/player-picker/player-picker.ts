@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { filterPlayers } from '../../core/player-filter';
 import { TranslatePipe } from '../../i18n/strings';
+import { Message } from '../message/message';
 
 /** Most matches shown; the search narrows it down. */
 const MAX_MATCHES = 30;
@@ -14,11 +15,11 @@ export interface PickerOwner {
 
 /**
  * Searchable list of active players for the admin's draft and transfer pages. Players in
- * `owners` are greyed out with their team's short name. Uses the cached player pool.
+ * `owners` are greyed out with their team's short name, or left out with `freeOnly`. Uses the cached player pool.
  */
 @Component({
   selector: 'app-player-picker',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Message],
   templateUrl: './player-picker.html',
   styleUrl: './player-picker.scss',
 })
@@ -28,6 +29,8 @@ export class PlayerPicker {
   /** Text above the search box, e.g. "Picking for HAW · 3". */
   readonly label = input.required<string>();
   readonly owners = input.required<Map<string, PickerOwner>>();
+  /** Leaves out the players in `owners`, instead of showing them greyed out. */
+  readonly freeOnly = input(false);
   readonly picked = output<string>();
 
   protected readonly search = signal('');
@@ -40,7 +43,9 @@ export class PlayerPicker {
       clubId: '',
       position: '',
       showInactive: false,
-    }).slice(0, MAX_MATCHES),
+    })
+      .filter((p) => !this.freeOnly() || !this.owners().has(p.id))
+      .slice(0, MAX_MATCHES),
   );
 
   protected pick(playerId: string): void {

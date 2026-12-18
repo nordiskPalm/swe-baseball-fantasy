@@ -45,6 +45,12 @@ export interface RoundScores {
   teams: Record<string, TeamRoundScore>;
 }
 
+/** What a player has given one team: only rounds on its roster, and only the chosen role. */
+export interface PlayerSum {
+  points: number;
+  games: number;
+}
+
 export interface StandingsRow {
   id: string;
   name: string;
@@ -57,6 +63,8 @@ export interface StandingsRow {
   rounds: Record<string, number>;
   /** Games played by round number; missing if last published before v0.7.0. */
   roundGames?: Record<string, number>;
+  /** By player id, also those who have left the team; missing if last published before v0.8.0. */
+  players?: Record<string, PlayerSum>;
 }
 
 /** `leagues/{id}/meta/standings`: the league table in 1 read. */

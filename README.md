@@ -1,4 +1,4 @@
-# Swedish Baseball Fantasy
+# fantasybaseboll.se
 
 A free-to-host fantasy baseball game for the Swedish baseball league, growing into a web app for many leagues, each with its own admin. See `docs/` for the data model and rules, and [docs/multi-league.md](docs/multi-league.md) for the target architecture.
 
@@ -74,17 +74,18 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Player page (`#/players/:id`) with points history, games played and the stats of each game; season points in the player list
 - [x] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards))
 
-### ⬜ Milestone 8: Design and user experience
-- [ ] Visual identity: colours, type, logo and team badges, light and dark themes; a small design system (tokens and shared components)
-- [ ] Mobile-first navigation: league switcher, My team at the centre, clear admin entry points
-- [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes
-- [ ] Onboarding: a first-visit guide and empty states that explain the next step
-- [ ] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
-- [ ] Swedish/English toggle
+### 🚧 Milestone 8: Design and user experience (v0.8.0)
+- [x] Visual identity: name, logo, colours, type and team badges; a small design system (`src/styles/tokens.css`, shared styles in `src/styles.scss`)
+- [x] Mobile-first navigation: bar at the bottom on phones, league switcher, clear admin entry points
+- [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes (after the release, with [docs/testchecklista.md](docs/testchecklista.md))
+- [x] Onboarding: a first-visit guide and empty states that explain the next step
+- [x] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
+- [x] Swedish (default) and English, with a switch
 - [ ] Done when: a new user can join a league and set up a team on a phone without help
 
 ### ⬜ Milestone 9: Soft launch (v1.0.0)
 - [ ] Pilot season with players from one club, in the `default` league (see [docs/rules.md](docs/rules.md#pilot-season))
+- [ ] Move to the address fantasybaseboll.se (domain, Firebase authorized domains, base href)
 - [ ] Invite friends or a club's supporters
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [ ] Rules/FAQ page
@@ -98,7 +99,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-10).
 - [ ] Done when: a league drafts live from several browsers and rosters land in `rosterV1`
 
 ### Later (v2)
-Trades between teams, waivers, automated stats import, head-to-head matchups, notifications.
+Trades between teams, waivers, automated stats import, head-to-head matchups, several seasons per league, notifications, dark theme.
 
 ## Releases
 
@@ -132,7 +133,21 @@ To start a local development server, run:
 ng serve
 ```
 
+This uses the **live** Firebase data. To try things out safely, use test mode (below).
+
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+
+## Test mode
+
+`npm run start:test` runs the app on `http://localhost:4201/` against Firebase emulators on your computer (needs Java 21+). Nothing reaches the live data, and everything starts over when you stop it with Ctrl+C. The tab title starts with "TEST".
+
+| Log in as | What you can try |
+|---|---|
+| `new@example.com` | A new user without a league. Join with the code `TESTA2`. |
+| `owner@example.com` | A team owner in two leagues: "Svenska ligan" (three rounds played, transfer window open) and "Nästa säsong" (drafted, roles not chosen). |
+| `admin@example.com` | Admin of both leagues and platform admin, with a team in each. |
+
+The password is `test1234` for all three. The data is made in `tests/local/seed.ts`.
 
 ## Code scaffolding
 
@@ -183,6 +198,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v0.8.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.8.0) | Milestone 8: Design and user experience |
 | [v0.7.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.7.0) | Milestone 7: Standings |
 | [v0.6.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.6.0) | Milestone 6: Stats and scoring |
 | [v0.5.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.5.0) | Milestone 5: Platform admin console |

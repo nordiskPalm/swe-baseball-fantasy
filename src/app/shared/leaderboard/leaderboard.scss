@@ -1,8 +1,8 @@
 h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.25rem;
+  margin: 0 0 var(--space-2);
 }
 
-.more {
-  margin-top: 0.5rem;
+.btn {
+  width: 100%;
+  margin-top: var(--space-3);
 }

@@ -17,6 +17,8 @@ import {
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { Game, Round } from '../../../models/game';
 import { Scoring } from '../../../models/scoring';
+import { Message } from '../../../shared/message/message';
+import { PointsPipe } from '../../../shared/points.pipe';
 
 /**
  * Platform admin: the stats of one game, typed or imported from a CSV into the same table.
@@ -24,7 +26,7 @@ import { Scoring } from '../../../models/scoring';
  */
 @Component({
   selector: 'app-platform-stats',
-  imports: [TranslatePipe, DatePipe, NgTemplateOutlet],
+  imports: [TranslatePipe, Message, PointsPipe, DatePipe, NgTemplateOutlet],
   templateUrl: './platform-stats.html',
   styleUrls: ['../../../shared/admin-card.scss', './platform-stats.scss'],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },

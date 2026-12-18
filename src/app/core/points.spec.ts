@@ -11,6 +11,7 @@ import {
   statPoints,
   teamRoundScore,
   tidy,
+  totalPoints,
 } from './points';
 import { checkStatRows } from './stats-import';
 
@@ -156,6 +157,28 @@ describe('standingsRows', () => {
     expect(rows[0].rounds).toEqual({ 1: 9, 2: 3 });
     expect(rows[0].roundGames).toEqual({ 1: 2, 2: 2 });
   });
+
+  it('sums what each player gave the team, also after a transfer', () => {
+    const entry = (playerId: string, points: number, games = 1) => ({
+      ...{ playerId, role: 'B' as const, points, games },
+    });
+    const played = (number: number, roster: ReturnType<typeof entry>[]): RoundScores => ({
+      ...{ season: 2027, number },
+      teams: { 1: { ...score(0), roster } },
+    });
+    const [row] = standingsRows(
+      [team('1', 'Alfa')],
+      [
+        played(1, [entry('stays', 0.1), entry('leaves', 7)]),
+        played(2, [entry('stays', 0.2, 2), entry('arrives', -3)]),
+      ],
+    );
+    expect(row.players).toEqual({
+      stays: { points: 0.3, games: 3 },
+      leaves: { points: 7, games: 1 },
+      arrives: { points: -3, games: 1 },
+    });
+  });
 });
 
 describe('seasonTotals', () => {
@@ -176,6 +199,13 @@ describe('seasonTotals', () => {
       },
     });
     expect(seasonTotals(2027, [])).toEqual({ season: 2027, rounds: [], players: {} });
+  });
+});
+
+describe('totalPoints', () => {
+  it('adds hitting and pitching, with decimals and minus points', () => {
+    expect(totalPoints({ batting: 0.1, pitching: 0.2 })).toBe(0.3);
+    expect(totalPoints({ batting: 4, pitching: -6.5 })).toBe(-2.5);
   });
 });
 

@@ -1,29 +1,31 @@
 <h1>{{ 'teams.title' | t }}</h1>
 
 @if (error()) {
-  <p class="error" role="alert">{{ 'teams.error' | t }}</p>
-  <button type="button" class="btn" (click)="load()">{{ 'players.retry' | t }}</button>
+  <app-message kind="error" text="teams.error" [canRetry]="true" (retry)="load()" />
 } @else if (!teams()) {
-  <p class="muted" aria-live="polite">{{ 'teams.loading' | t }}</p>
+  <app-message kind="loading" text="teams.loading" />
 } @else if (teams()!.length === 0) {
-  <p class="muted">{{ 'teams.empty' | t }}</p>
+  <app-message kind="empty" text="teams.empty" />
 } @else {
   <p class="muted">{{ teams()!.length }} {{ 'teams.count' | t }}</p>
-  <ul class="list">
+  <ul>
     @for (team of teams(); track team.id) {
-      <li>
-        <a class="row" [routerLink]="leagues.link('teams', team.id)">
-          <span class="badge" aria-hidden="true">{{ team.shortName }}</span>
+      @let mine = team.id === auth.user()?.uid;
+      <li [class.mine]="mine">
+        <a [routerLink]="leagues.link('teams', team.id)">
+          <app-team-badge [code]="team.shortName" />
           <span class="info">
-            <strong>{{ team.name }}</strong>
-            @if (team.id === auth.user()?.uid) {
-              <span class="tag">{{ 'teams.yours' | t }}</span>
-            }
+            <span class="title">
+              <strong>{{ team.name }}</strong>
+              @if (mine) {
+                &ngsp;<span class="tag tag-mine">{{ 'teams.yours' | t }}</span>
+              }
+            </span>
             @if (team.slogan) {
-              <span class="slogan">“{{ team.slogan }}”</span>
+              &ngsp;<q>{{ team.slogan }}</q>
             }
+            &ngsp;<span class="muted">{{ status(team) | t }}</span>
           </span>
-          <span class="status muted">{{ status(team) | t }}</span>
         </a>
       </li>
     }

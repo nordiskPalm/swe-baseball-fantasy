@@ -1,14 +1,15 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, authErrorKey } from '../../core/auth.service';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, Message],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
+  styleUrls: ['../../shared/narrow-form.scss', './login.scss'],
 })
 export class Login {
   private readonly auth = inject(AuthService);
@@ -17,7 +18,13 @@ export class Login {
   /** Bound from the ?returnUrl= query param by withComponentInputBinding(). */
   readonly returnUrl = input<string>();
 
-  protected readonly signUp = signal(false);
+  /** `?signup=1` opens the page ready to create an account. */
+  readonly signup = input<string>();
+
+  /** Came from a shared link to a league: most likely without an account. */
+  protected readonly toJoin = computed(() => !!this.returnUrl()?.startsWith('/join'));
+
+  protected readonly signUp = linkedSignal(() => !!this.signup() || this.toJoin());
   protected readonly busy = signal(false);
   protected readonly error = signal<StringKey | null>(null);
   protected readonly info = signal<StringKey | null>(null);
@@ -40,6 +47,7 @@ export class Login {
 
   protected toggleMode(): void {
     this.signUp.update((v) => !v);
+    this.form.markAsUntouched(); // Else the fields stay red, without the text that says why.
     this.error.set(null);
     this.info.set(null);
   }

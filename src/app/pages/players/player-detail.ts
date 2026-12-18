@@ -1,17 +1,17 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService } from '../../core/fantasy-team.service';
 import { LeagueService } from '../../core/league.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
-import { PlayerGame, playerGames, seasonTotals } from '../../core/points';
+import { seasonTotals } from '../../core/points';
 import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
-import { statSummary } from '../../core/stats-import';
-import { TranslatePipe } from '../../i18n/strings';
+import { TranslatePipe, t } from '../../i18n/strings';
 import { RoundPoints } from '../../models/scores';
-import { StatLine } from '../../models/stats';
+import { Message } from '../../shared/message/message';
+import { PlayerField } from './player-field';
+import { PlayerRounds } from './player-rounds/player-rounds';
 
 /**
  * One player: season points and each round, with the stats of its games when opened.
@@ -19,7 +19,7 @@ import { StatLine } from '../../models/stats';
  */
 @Component({
   selector: 'app-player-detail',
-  imports: [TranslatePipe, RouterLink, DatePipe],
+  imports: [TranslatePipe, RouterLink, Message, PlayerField, PlayerRounds],
   templateUrl: './player-detail.html',
   styleUrl: './player-detail.scss',
 })
@@ -33,8 +33,8 @@ export class PlayerDetail {
   /** Route param, bound by `withComponentInputBinding()`. */
   readonly id = input.required<string>();
 
-  protected readonly parts = ['batting', 'pitching'] as const;
   protected readonly error = signal(false);
+  protected readonly teamsError = signal(false);
   protected readonly season = signal<number | null>(null);
   /** The season's published rounds; null = loading. */
   private readonly allRounds = signal<RoundPoints[] | null>(null);
@@ -43,9 +43,20 @@ export class PlayerDetail {
   protected readonly player = computed(() =>
     this.poolService.pool()?.players.find((p) => p.id === this.id()),
   );
-  private readonly clubs = computed(
-    () => new Map((this.poolService.pool()?.clubs ?? []).map((c) => [c.id, c.name])),
-  );
+  /** "Eagles · #7 · P / OF" under the name. */
+  protected readonly about = computed(() => {
+    const p = this.player();
+    if (!p) return '';
+    const club = this.poolService.pool()?.clubs.find((c) => c.id === p.clubId);
+    return [
+      club?.name ?? p.clubId,
+      p.jersey !== null && `#${p.jersey}`,
+      p.positions.join(' / '),
+      !p.active && t('players.inactive'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  });
   protected readonly total = computed(
     () => seasonTotals(this.season() ?? 0, this.allRounds() ?? []).players[this.id()],
   );
@@ -63,24 +74,24 @@ export class PlayerDetail {
     return teams ? (currentOwners(teams).get(this.id()) ?? null) : undefined;
   });
 
-  /** The opened rounds: undefined = loading, null = failed. */
-  protected readonly games = signal<Record<number, PlayerGame[] | null | undefined>>({});
-  protected readonly cap = signal<number | null>(null);
-
   constructor() {
     void this.load();
     effect(() => {
-      this.id();
-      untracked(() => this.games.set({}));
-    });
-    effect(() => {
       if (this.auth.isLoggedIn() && this.leagues.id() && !this.teamService.allTeams()) {
-        // The page works without the fantasy team.
-        untracked(() => this.teamService.loadAll()).catch((err) =>
-          console.error('Could not load the fantasy teams', err),
-        );
+        untracked(() => void this.loadTeams());
       }
     });
+  }
+
+  /** The page works without the fantasy team. */
+  protected async loadTeams(): Promise<void> {
+    this.teamsError.set(false);
+    try {
+      await this.teamService.loadAll();
+    } catch (err) {
+      console.error('Could not load the fantasy teams', err);
+      this.teamsError.set(true);
+    }
   }
 
   protected async load(): Promise<void> {
@@ -97,34 +108,5 @@ export class PlayerDetail {
       console.error('Could not load the player', err);
       this.error.set(true);
     }
-  }
-
-  /** Reads the stats of a round's games when it is opened. */
-  protected async open(round: number, isOpen: boolean): Promise<void> {
-    if (!isOpen || this.games()[round]) return;
-    const id = this.id();
-    const set = (games: PlayerGame[] | null | undefined) => {
-      if (id === this.id()) this.games.update((g) => ({ ...g, [round]: games }));
-    };
-    set(undefined);
-    try {
-      const [games, scoring] = await Promise.all([
-        this.points.loadRoundGames(this.season()!, round),
-        this.points.loadScoring(),
-      ]);
-      this.cap.set(scoring?.gamesCapPerRound ?? null);
-      set(playerGames(id, games, scoring));
-    } catch (err) {
-      console.error('Could not load the games', err);
-      set(null);
-    }
-  }
-
-  protected clubName(id: string): string {
-    return this.clubs().get(id) ?? id;
-  }
-
-  protected summary(line: StatLine, part: 'batting' | 'pitching'): string {
-    return statSummary(line, part);
   }
 }

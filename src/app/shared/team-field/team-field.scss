@@ -1,0 +1,78 @@
+/* Blue from edge to edge: the border image paints the sides without making the page wider. */
+:host {
+  display: block;
+  margin-top: calc(-1 * var(--page-top));
+  padding: var(--space-6) 0 var(--space-7);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-image: linear-gradient(var(--color-primary), var(--color-primary)) fill 0 / 0 / 0 100vmax;
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-12);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.id {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  max-width: 100%;
+}
+
+.names {
+  min-width: 0;
+}
+
+h1 {
+  margin: 0;
+  color: inherit;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  justify-content: space-between;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+}
+
+dd {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+small {
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+  letter-spacing: 0;
+}
+
+/* Wider screens: the numbers beside the name, when there is room. */
+@media (min-width: 48rem) {
+  dl {
+    flex: none;
+    gap: var(--space-2) var(--space-12);
+  }
+}

@@ -22,7 +22,7 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 ## Multi-league
 - Real-world data is **global** and written by the platform admin: clubs, players, `meta/playerPool`, seasons, scoring, rounds, games, stats, player points.
 - Everything about a fantasy league (settings, teams, team codes, ownership, draft, scores, standings) belongs **per league**, under `leagues/{leagueId}/...`. New league collections go there from the start.
-- Don't add new global singletons for league state. League services use the open league (`LeagueService`) or take a `leagueId`; keep pure logic free of Firestore paths (like `src/app/core/roster.ts`).
+- Don't add new global singletons for league state. League services use the open league (`LeagueService`) or take a `leagueId`, and cache its data in a `linkedSignal` on `LeagueService.session`, so nothing is left from the previous league; keep pure logic free of Firestore paths (like `src/app/core/roster.ts`).
 - Central actions and shared-data imports (player pool, seasons, stats, publishing) belong in the platform admin console `#/platform` (Milestone 5); league actions stay on the league's admin page.
 - The free quota is shared by all leagues: league pages read summary docs (1 read), not one doc per team or player.
 - Rules enforce what users can do in a league (members, league admins, platform admins); don't rely on page checks when users act concurrently (e.g. the live draft).
@@ -49,5 +49,7 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 ## Conventions
 - Standalone components, lazy-loaded routes, typed Firestore models in `src/app/models/`.
 - Route guards for `/platform` (platform admin) and `/l/:leagueId/...` (members; its `admin` page for league admins). Admin rights come from an `admins/{uid}` collection checked in security rules (it stays the platform-admin collection; leagues add per-league `adminUids` in Milestone 4).
-- All UI strings go in `src/app/i18n/strings.ts` and are used with the `t` pipe (Swedish/English toggle planned in Milestone 8).
+- All UI strings go in `src/app/i18n/`, in both `sv.ts` (default) and `en.ts` with the same key, and are used with the `t` pipe or `t()`. Long dates use the `longDate` pipe. "Free agent", "Hitting" and "Pitching" are the same in both languages (never "batting"; the data model still says `batting` and role `B`, shown as H).
+- Colours, type sizes, spacing and corners come from `src/styles/tokens.css`. Shared styles (buttons, fields, cards, tags) are in `src/styles.scss`; component styles only add layout. The app is called fantasybaseboll.se, with a light theme only.
+- Try changes logged in with `npm run start:test` (made-up data in local emulators, see README). `npm start` uses the live data.
 - Security rules live in `firestore.rules`, deployed manually with `npm run deploy:rules`.

@@ -1,0 +1,125 @@
+/* Points per round, for a team and for a player: rounds that open, in columns. */
+:host {
+  display: block;
+  max-width: var(--column-width);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+
+  &:empty {
+    display: none;
+  }
+}
+
+h2 {
+  margin: 0;
+}
+
+.muted {
+  margin: var(--space-3) 0 0;
+}
+
+/* One grid for the heading, the rounds and the players, so that the numbers line up. */
+.line {
+  display: grid;
+  /* What it is, the points, the games and the arrow. */
+  grid-template-columns: minmax(0, 1fr) var(--points-columns, 3.25rem) 1.75rem 24px;
+  column-gap: var(--space-2);
+  align-items: center;
+}
+
+.cols {
+  padding: var(--space-2) 0;
+  color: var(--color-text-muted);
+  font-weight: var(--font-medium);
+}
+
+.what {
+  grid-column: 1;
+}
+
+.points {
+  grid-column: 2;
+  font-weight: var(--font-bold);
+  text-align: right;
+}
+
+.games {
+  grid-column: -3;
+  text-align: right;
+  text-decoration: none;
+}
+
+.cols .points {
+  font-weight: inherit;
+}
+
+details {
+  border-top: 1px solid var(--color-border);
+}
+
+/* Reaches outside the text column when it is open, like the rows of the tables. */
+summary {
+  margin: 0 calc(-1 * var(--space-3));
+  padding: var(--space-4) var(--space-3);
+  font-size: var(--text-md);
+  list-style: none;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  .what {
+    color: var(--color-primary);
+    font-weight: var(--font-bold);
+  }
+
+  .games {
+    font-size: var(--text-sm);
+  }
+
+  .icon {
+    grid-column: -2;
+    color: var(--color-primary);
+  }
+}
+
+details[open] {
+  > summary {
+    background: var(--color-surface);
+  }
+
+  > summary .icon {
+    rotate: 180deg;
+  }
+
+  > app-message {
+    padding: var(--space-4) 0;
+  }
+}
+
+ul {
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  list-style: none;
+}
+
+li {
+  padding: var(--space-2) 0;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .points {
+    font-size: var(--text-md);
+  }
+}
+
+/* Large text on a small phone: the numbers get a line of their own. */
+@container (max-width: 14rem) {
+  .what {
+    grid-column: 1 / -1;
+  }
+}

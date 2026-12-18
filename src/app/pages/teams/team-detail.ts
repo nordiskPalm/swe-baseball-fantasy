@@ -5,15 +5,17 @@ import { FantasyTeamService } from '../../core/fantasy-team.service';
 import { LeagueService } from '../../core/league.service';
 import { TeamWithId } from '../../core/roster';
 import { TranslatePipe } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
 import { RosterList } from '../../shared/roster-list/roster-list';
+import { TeamField } from '../../shared/team-field/team-field';
 import { TeamPoints } from '../../shared/team-points/team-points';
 
 /** One team, read-only. From the cached team list, or 1 read. */
 @Component({
   selector: 'app-team-detail',
-  imports: [TranslatePipe, RouterLink, RosterList, TeamPoints],
+  imports: [TranslatePipe, RouterLink, Message, RosterList, TeamField, TeamPoints],
   templateUrl: './team-detail.html',
-  styleUrl: './team-detail.scss',
+  styleUrls: ['../../shared/player-rows.scss', './team-detail.scss'],
 })
 export class TeamDetail {
   private readonly teamService = inject(FantasyTeamService);

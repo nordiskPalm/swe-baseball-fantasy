@@ -1,0 +1,62 @@
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--color-border-control);
+}
+
+label {
+  position: relative;
+  flex: 1 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  border: 2px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+label.on {
+  color: var(--color-primary);
+  font-weight: var(--font-bold);
+  background: var(--color-background);
+  border-color: var(--color-primary);
+}
+
+label:has(:focus-visible) {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The radio button itself covers its half of the switch, unseen. */
+input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+fieldset:disabled label {
+  cursor: not-allowed;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}

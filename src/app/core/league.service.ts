@@ -11,6 +11,22 @@ import { AuthService } from './auth.service';
 import { FirestoreLoader } from './firebase';
 import { parseRosterLock, parseTransferPhase, parseTransferRound } from './season';
 
+/** A league that is being opened. */
+interface Opening {
+  id: string;
+  done: Promise<League | null>;
+}
+
+const LAST_LEAGUE_KEY = 'league';
+
+function readLastId(): string | null {
+  try {
+    return localStorage.getItem(LAST_LEAGUE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /** A league in "my leagues": enough to list and link it. */
 export interface LeagueRef {
   id: string;
@@ -29,6 +45,11 @@ export class LeagueService {
   /** The open league; null = none (outside `l/:leagueId`). */
   readonly league = signal<League | null>(null);
   readonly id = computed(() => this.league()?.id ?? null);
+  /**
+   * Changes each time a league is opened or closed. Caches of one league's data use it as
+   * the source of a `linkedSignal`, so a page never sees the previous league's data.
+   */
+  readonly session = signal(0);
   /** From `seasons/{league.season}.openingDay`; null = not set. */
   readonly openingDay = signal<number | null>(null);
   /** The user's leagues (from `users/{uid}`); null = not loaded. */
@@ -36,6 +57,19 @@ export class LeagueService {
   /** Loading "my leagues" failed. */
   readonly myLeaguesError = signal(false);
   private loadingMine?: Promise<LeagueRef[]>;
+  private opening?: Opening;
+  /** The league opened last on this device, maybe by another user. */
+  private readonly lastId = signal(readLastId());
+  /**
+   * The league the menu leads to: the open one, else the one opened last, else the first
+   * of the user's. Null = the user has no league, or they are not loaded yet.
+   */
+  readonly currentId = computed(() => {
+    const open = this.id();
+    if (open) return open;
+    const mine = this.myLeagues();
+    return (mine?.find((l) => l.id === this.lastId()) ?? mine?.[0])?.id ?? null;
+  });
   /** League admin of the open league, or the platform admin. */
   readonly isAdmin = computed(() => {
     const uid = this.auth.user()?.uid;
@@ -44,11 +78,16 @@ export class LeagueService {
   });
 
   constructor() {
-    // Another user (or logged out): their leagues are different.
+    // Another user (or logged out): their leagues are different. Not when the first user
+    // becomes known: a league may already be opening for them.
+    let last: string | undefined;
     effect(() => {
-      this.auth.user()?.uid;
+      const uid = this.auth.user()?.uid;
+      const changed = last !== undefined && last !== uid;
+      last = uid;
+      if (!changed) return;
       untracked(() => {
-        this.league.set(null);
+        this.close();
         this.myLeagues.set(null);
         this.myLeaguesError.set(false);
         this.loadingMine = undefined;
@@ -62,18 +101,41 @@ export class LeagueService {
   }
 
   /** Opens a league: 1 read for the league and 1 for its season. Null = no access. */
-  async open(id: string): Promise<League | null> {
-    if (this.league()?.id === id) return this.league();
-    const league = await this.read(id);
-    this.league.set(league);
-    this.openingDay.set(null);
-    if (league) await this.readSeason(league.season);
-    return league;
+  open(id: string): Promise<League | null> {
+    if (this.opening?.id === id) return this.opening.done;
+    const current = this.league();
+    if (current?.id === id) {
+      this.opening = undefined; // Don't let another league that is still loading take over.
+      return Promise.resolve(current);
+    }
+    const opening: Opening = { id, done: this.load(id, () => this.opening === opening) };
+    this.opening = opening;
+    const clear = () => {
+      if (this.opening === opening) this.opening = undefined;
+    };
+    opening.done.then(clear, clear);
+    return opening.done;
+  }
+
+  /**
+   * Opens the user's current league if none is open, e.g. after a refresh on a page outside
+   * the league, so the menu and the player list know it.
+   */
+  async restore(uid: string): Promise<void> {
+    if (this.id() || this.opening) return;
+    try {
+      await this.ensureMyLeagues(uid);
+      const id = this.currentId();
+      if (id && !this.id() && !this.opening) await this.open(id);
+    } catch (err) {
+      console.error('Could not open the last league', err);
+    }
   }
 
   /** Leaves the open league (e.g. on pages outside `l/:leagueId`). Caches stay per id. */
   close(): void {
-    this.league.set(null);
+    this.opening = undefined; // It may have read the league before a change.
+    this.setLeague(null);
   }
 
   /** Reloads the open league (after someone else may have changed it). */
@@ -84,15 +146,18 @@ export class LeagueService {
   }
 
   /** Loads "my leagues" once per user (the header and the start page share it). */
-  ensureMyLeagues(uid: string): void {
-    if (this.myLeagues() || this.loadingMine) return;
-    this.myLeaguesError.set(false);
-    this.loadingMine = this.loadMyLeagues(uid);
-    this.loadingMine.catch((err) => {
-      console.error('Could not load the leagues', err);
-      this.myLeaguesError.set(true);
-      this.loadingMine = undefined;
-    });
+  async ensureMyLeagues(uid: string): Promise<void> {
+    if (this.myLeagues()) return;
+    if (!this.loadingMine) {
+      this.myLeaguesError.set(false);
+      this.loadingMine = this.loadMyLeagues(uid);
+      this.loadingMine.catch((err) => {
+        console.error('Could not load the leagues', err);
+        this.myLeaguesError.set(true);
+        this.loadingMine = undefined;
+      });
+    }
+    await this.loadingMine.catch(() => undefined);
   }
 
   /** "My leagues": 1 read for `users/{uid}`, then 1 per league for its name. */
@@ -227,6 +292,32 @@ export class LeagueService {
     return Math.max(new Date().getFullYear(), ...years);
   }
 
+  /** `wanted` turns false if another league was opened while this one was loading. */
+  private async load(id: string, wanted: () => boolean): Promise<League | null> {
+    const league = await this.read(id);
+    const openingDay = league ? await this.readOpeningDay(league.season) : null;
+    if (wanted()) {
+      this.setLeague(league);
+      this.openingDay.set(openingDay);
+      if (league) this.remember(id);
+    }
+    return league;
+  }
+
+  private setLeague(league: League | null): void {
+    this.league.set(league);
+    this.session.update((n) => n + 1);
+  }
+
+  private remember(id: string): void {
+    this.lastId.set(id);
+    try {
+      localStorage.setItem(LAST_LEAGUE_KEY, id);
+    } catch {
+      // Storage can be blocked: the league is then only remembered until a reload.
+    }
+  }
+
   private async read(id: string): Promise<League | null> {
     const { db, sdk } = await this.firestore.load();
     try {
@@ -238,11 +329,11 @@ export class LeagueService {
     }
   }
 
-  private async readSeason(season: number): Promise<void> {
+  private async readOpeningDay(season: number): Promise<number | null> {
     const { db, sdk } = await this.firestore.load();
     const snap = await sdk.getDoc(sdk.doc(db, 'seasons', String(season)));
     const day = snap.get('openingDay') as Timestamp | undefined;
-    this.openingDay.set(day ? day.toMillis() : null);
+    return day ? day.toMillis() : null;
   }
 }
 

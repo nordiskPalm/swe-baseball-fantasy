@@ -1,0 +1,34 @@
+<ng-content />
+<div class="inner">
+  <div class="id">
+    <app-team-badge [code]="team().shortName" [large]="true" />
+    <div class="names">
+      <h1>
+        {{ team().name }} <span class="visually-hidden">({{ team().shortName }})</span>
+      </h1>
+      @if (team().slogan) {
+        <p>
+          <q>{{ team().slogan }}</q>
+        </p>
+      }
+    </div>
+  </div>
+  @if (score(); as s) {
+    <dl>
+      <div>
+        <dt>{{ 'standings.points' | t }}</dt>
+        <dd>{{ s.points | points }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'teamPoints.rank' | t }}</dt>
+        <dd>
+          {{ s.rank }} <small>{{ 'teamPoints.of' | t }} {{ teamCount() }}</small>
+        </dd>
+      </div>
+      <div>
+        <dt>{{ 'standings.games' | t }}</dt>
+        <dd>{{ s.games }}</dd>
+      </div>
+    </dl>
+  }
+</div>

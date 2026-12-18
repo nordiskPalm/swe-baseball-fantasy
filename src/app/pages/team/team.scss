@@ -1,44 +1,36 @@
-.team-card {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
+p {
+  margin: var(--space-4) 0 0;
+}
 
-  h1 {
+app-message + .btn {
+  margin-top: var(--space-4);
+}
+
+.edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-top: var(--space-6);
+
+  p {
+    flex: 1 1 12rem;
     margin: 0;
   }
 }
 
-.badge {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  border: 3px solid var(--color-accent);
+app-checklist {
+  margin-top: var(--space-6);
 }
 
-.slogan {
-  margin: 0.25rem 0 0;
-  font-style: italic;
-  color: var(--color-muted);
+app-team-transfers {
+  margin: var(--space-7) 0 var(--space-12);
 }
 
-h2 {
-  font-size: 1.25rem;
-  margin: 1.5rem 0 0.5rem;
+app-roster {
+  margin-top: var(--space-7);
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+app-team-points {
+  margin-top: var(--space-12);
 }

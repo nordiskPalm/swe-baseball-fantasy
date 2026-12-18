@@ -1,50 +1,57 @@
 @if (error()) {
-  <p class="error" role="alert">
-    {{ 'teamPoints.error' | t }}
-    <button type="button" class="link" (click)="load()">{{ 'players.retry' | t }}</button>
-  </p>
+  <app-message kind="error" text="teamPoints.error" [canRetry]="true" (retry)="load()" />
 } @else if (row(); as r) {
   <h2>{{ 'teamPoints.title' | t }}</h2>
-  <p class="total">
-    <strong>{{ r.points }}</strong> {{ 'teamPoints.points' | t }} · {{ r.games }}
-    <abbr [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr> ·
-    {{ 'teamPoints.rank' | t }} {{ r.rank }} {{ 'teamPoints.of' | t }} {{ teamCount() }}
-  </p>
+  <div class="line cols" aria-hidden="true">
+    <span class="points">{{ 'standings.points' | t }}</span>
+    <abbr class="games" [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr>
+  </div>
   @for (n of rounds(); track n) {
     <details #round (toggle)="open(n, round.open)">
-      <summary>
-        <span class="round">{{ 'standings.round' | t }} {{ n }}</span
-        >&ngsp; <span class="points">{{ r.rounds[n] }}</span>&ngsp;
-        <span class="games">
-          {{ r.roundGames?.[n] ?? '–' }}
-          <abbr [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr>
-        </span>
+      <summary class="line">
+        <span class="what">{{ 'standings.round' | t }} {{ n }}</span
+        >&ngsp;
+        <span class="points" [class.negative]="r.rounds[n] < 0"
+          >{{ r.rounds[n] | points }}
+          <span class="visually-hidden">{{ 'teamPoints.points' | t }}</span></span
+        >&ngsp;
+        <span class="games"
+          >{{ r.roundGames?.[n] ?? '–' }}
+          <span class="visually-hidden">{{ 'teamPoints.games' | t }}</span></span
+        >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </summary>
       @let score = scores()[n];
       @if (score) {
         <ul>
           @for (e of score.roster; track e.playerId) {
-            <li>
-              <span class="role" [title]="role(e.role) | t">{{ e.role ?? '–' }}</span>&ngsp;
-              <span class="round"
-                ><a class="link" [routerLink]="['/players', e.playerId]">{{
-                  name(e.playerId)
-                }}</a></span
-              >&ngsp; <span class="points">{{ e.points }}</span>&ngsp;
-              <span class="games">
-                {{ e.games }}
-                <abbr [title]="'standings.games' | t">{{ 'standings.gamesShort' | t }}</abbr>
-              </span>
+            <li class="line">
+              <app-player-link class="what" [playerId]="e.playerId" [sub]="role(e.role) | t" />
+              &ngsp;
+              <span class="points" [class.negative]="e.points < 0"
+                >{{ e.points | points }}
+                <span class="visually-hidden">{{ 'teamPoints.points' | t }}</span></span
+              >&ngsp;
+              <span class="games"
+                >{{ e.games }}
+                <span class="visually-hidden">{{ 'teamPoints.games' | t }}</span></span
+              >
             </li>
           } @empty {
-            <li class="muted">{{ 'teamPoints.noRoster' | t }}</li>
+            <li><app-message kind="empty" text="teamPoints.noRoster" /></li>
           }
         </ul>
       } @else if (score === null) {
-        <p class="error">{{ 'teamPoints.roundError' | t }}</p>
+        <app-message
+          kind="error"
+          text="teamPoints.roundError"
+          [canRetry]="true"
+          (retry)="open(n, true)"
+        />
       } @else {
-        <p class="muted" aria-live="polite">{{ 'teamPoints.loading' | t }}</p>
+        <app-message kind="loading" text="teamPoints.loading" />
       }
     </details>
   }
+  <p class="muted">{{ 'teamPoints.help' | t }}</p>
 }

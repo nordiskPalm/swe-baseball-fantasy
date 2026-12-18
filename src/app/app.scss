@@ -1,98 +1,238 @@
 .header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header.pending {
+  visibility: hidden;
+}
+
+.bar {
   display: flex;
-  flex-wrap: wrap;
+  gap: var(--space-3);
   align-items: center;
-  gap: 0.5rem 1rem;
-  padding: 0.75rem 1rem;
-  background: var(--color-primary);
-  color: #fff;
+  max-width: 1280px;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 var(--edge-right) 0 var(--edge-left);
 }
 
 .brand {
-  font-weight: 700;
-  color: inherit;
-  text-decoration: none;
-  margin-right: auto;
-}
-
-.nav {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
-  gap: 0.25rem 1rem;
-  order: 3;
-  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
 
-  a {
-    color: rgb(255 255 255 / 0.8);
-    text-decoration: none;
-    padding: 0.25rem 0;
-    border-bottom: 2px solid transparent;
+  img {
+    display: block;
+    height: 36px;
+  }
 
-    &.active {
-      color: #fff;
-      border-bottom-color: var(--color-accent);
+  .logo {
+    display: none;
+  }
+
+  &.full {
+    .logo {
+      display: block;
+    }
+
+    .symbol {
+      display: none;
     }
   }
 }
 
-.account {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.user {
-  max-width: 12rem;
+.league {
+  min-width: 0;
+  max-width: 14rem;
+  min-height: 44px;
   overflow: hidden;
+  color: var(--color-primary);
+  font-weight: var(--font-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
+  background-color: var(--color-surface);
+  border-color: var(--color-surface);
+  border-radius: var(--radius-control);
+}
+
+a.league {
+  align-content: center;
+  padding: 0 var(--space-3);
+  text-decoration: none;
+}
+
+.account {
+  flex: none;
+  margin-left: auto;
+}
+
+app-account-menu {
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.login {
+  --control-height: 44px;
+
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+/* Phones: a bar at the bottom, with icons. */
+.nav {
+  position: fixed;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  min-height: var(--nav-height);
+  padding: var(--space-2) max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
+  background: var(--color-background);
+  border-top: 1px solid var(--color-border);
+
+  a {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    max-width: 10rem;
+    min-height: 56px;
+    color: var(--color-text-muted);
+    font-weight: var(--font-medium);
+    /* Grows with the phone's text size, as far as all four fit. */
+    font-size: min(var(--text-sm), 5.2vw);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &.active {
+      color: var(--color-primary);
+      font-weight: var(--font-bold);
+    }
+  }
+
+  .pill {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 32px;
+    border-radius: 16px;
+  }
+
+  .active .pill {
+    background: var(--color-accent);
+  }
+}
+
+/* --page-top lets a page's blue field start at the header. */
+.content {
+  --page-top: var(--space-6);
+
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--page-top) var(--edge-right) var(--space-12) var(--edge-left);
+}
+
+.with-nav {
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-12));
+}
+
+.content:has(> .notice) {
+  padding-top: var(--space-6);
+
+  --page-top: 0px;
 }
 
 .notice {
-  margin: 0 0 1rem;
-  padding: 0.5rem 0.75rem;
-  border-left: 4px solid var(--color-accent);
-  background: rgb(254 204 2 / 0.15);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-left: 4px solid var(--color-primary);
 }
 
-.content {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-@media (min-width: 40rem) {
-  .brand {
-    margin-right: 0;
+/* Wider screens: the same links in the top bar, without icons. */
+@media (min-width: 48rem) {
+  .bar {
+    min-height: 76px;
   }
 
   .nav {
-    order: 0;
-    width: auto;
+    position: static;
+    gap: var(--space-1);
+    justify-content: flex-start;
+    min-height: 0;
     margin-right: auto;
+    padding: 0;
+    border: 0;
+
+    a {
+      flex: none;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 var(--space-3);
+      border-radius: var(--radius-control);
+
+      &:hover {
+        color: var(--color-primary);
+        background: var(--color-surface);
+      }
+
+      &.active {
+        background: var(--color-accent);
+      }
+    }
+
+    .pill {
+      display: none;
+    }
+  }
+
+  .account {
+    margin-left: 0;
+  }
+
+  .with-nav {
+    padding-bottom: var(--space-12);
   }
 }
 
-span.league {
-  font-weight: 700;
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--color-border);
+@media (min-width: 64rem) {
+  .bar {
+    gap: var(--space-6);
+  }
+
+  .brand {
+    .logo {
+      display: block;
+    }
+
+    .symbol {
+      display: none;
+    }
+  }
+
+  .nav a {
+    padding: 0 var(--space-4);
+  }
 }
 
-select.league {
-  font: inherit;
-  font-weight: 700;
-  padding: 0.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: transparent;
-  color: inherit;
-  max-width: 12rem;
+/* Only shown when it has the focus: the first Tab on a page. */
+.skip {
+  position: fixed;
+  z-index: 2;
+  top: var(--space-2);
+  left: var(--space-2);
 
-  // The open list has its own light background in some browsers.
-  option {
-    background: #fff;
-    color: var(--color-text);
+  &:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
   }
+}
+
+/* Gets the focus when a page opens, but is nothing to press. */
+main:focus {
+  outline: none;
 }

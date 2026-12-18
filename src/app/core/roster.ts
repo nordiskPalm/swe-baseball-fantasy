@@ -67,6 +67,12 @@ export function setRole(
   return roster.map((e) => (e.playerId === playerId ? { ...e, role } : e));
 }
 
+/** The same players with the same roles, in the same order. */
+export function sameRoster(a: RosterEntry[] | null, b: RosterEntry[] | null): boolean {
+  const key = (r: RosterEntry[] | null) => (r ?? []).map((e) => `${e.playerId}:${e.role}`).join();
+  return key(a) === key(b);
+}
+
 /** Unsaved roster slots per team id. */
 export type Drafts = Record<string, Slots>;
 

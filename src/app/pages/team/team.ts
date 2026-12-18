@@ -1,19 +1,32 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService, TeamSaveError } from '../../core/fantasy-team.service';
 import { LeagueService } from '../../core/league.service';
 import { TeamInfo } from '../../models/fantasy-team';
-import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { LongDatePipe, StringKey, TranslatePipe } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
+import { TeamField } from '../../shared/team-field/team-field';
 import { TeamForm } from '../../shared/team-form/team-form';
 import { TeamPoints } from '../../shared/team-points/team-points';
+import { Checklist } from './checklist/checklist';
 import { Roster } from './roster/roster';
 import { TeamTransfers } from './transfers/transfers';
 
 @Component({
   selector: 'app-team',
-  imports: [RouterLink, TranslatePipe, DatePipe, Roster, TeamTransfers, TeamForm, TeamPoints],
+  imports: [
+    Message,
+    RouterLink,
+    TranslatePipe,
+    LongDatePipe,
+    Checklist,
+    Roster,
+    TeamTransfers,
+    TeamField,
+    TeamForm,
+    TeamPoints,
+  ],
   templateUrl: './team.html',
   styleUrl: './team.scss',
 })

@@ -12,11 +12,31 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { LeagueService } from './core/league.service';
-import { TranslatePipe } from './i18n/strings';
+import { PageTitle } from './core/page-title';
+import { StringKey, TranslatePipe } from './i18n/strings';
+import { AccountMenu } from './shared/account-menu/account-menu';
+import { LanguageSwitch } from './shared/language-switch/language-switch';
+
+interface NavItem {
+  link: string[];
+  label: StringKey;
+  /** Path data of a line icon in a 24 x 24 box. */
+  icon: string;
+}
+
+const ICONS = {
+  home: 'M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5',
+  standings: 'M3 20.5V13h6v7.5M9 20.5V4h6v16.5M15 20.5V9.5h6v11M2 20.5h20',
+  team: 'M8.5 3.5 3 6.5l1.800 5L7.5 10.5V20.5h9V10.5l2.700 1L21 6.5l-5.5-3a3.5 3.5 0 0 1-7 0Z',
+  teams:
+    'M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M2.5 20c0-4 2.900-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.800a3.5 3.5 0 0 1 0 6.400M18 14.200c2.200.9 3.5 3 3.5 5.800',
+  players:
+    'M6.5 8.5a5.5 5.5 0 0 1 11 0M5.5 8.5H21M7.5 8.5v1.5a4.5 4.5 0 0 0 9 0V8.5M4 21c0-3.600 3.400-5.5 8-5.5s8 1.900 8 5.5',
+};
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, AccountMenu, LanguageSwitch],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -24,44 +44,94 @@ export class App {
   protected readonly auth = inject(AuthService);
   protected readonly leagues = inject(LeagueService);
   private readonly router = inject(Router);
+  protected readonly title = inject(PageTitle);
 
-  private readonly onLeaguePage = toSignal(
+  private readonly url = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map((e) => e.urlAfterRedirects.startsWith('/l/')),
+      map((e) => e.urlAfterRedirects),
     ),
-    { initialValue: false },
+    { initialValue: '' },
   );
-  /** An open league the user isn't in (the platform admin can open any league). */
-  protected readonly visiting = computed(() => {
-    const id = this.leagues.id();
+  /** The logged-out start screen has the logo and buttons of its own, and no header. */
+  protected readonly startScreen = computed(() => this.url() === '/' && this.auth.user() === null);
+  /** The login page needs no link to itself, which would also lose its `returnUrl`. */
+  protected readonly onLogin = computed(() => this.url().startsWith('/login'));
+  /** On the start page until the user is known: keeps the header's place without showing it. */
+  protected readonly headerPending = computed(
+    () => ['', '/'].includes(this.url()) && this.auth.user() === undefined,
+  );
+
+  /** The user's leagues, plus an open one they aren't in (the platform admin can open any). */
+  protected readonly choices = computed(() => {
     const mine = this.leagues.myLeagues();
-    return !!id && !!mine && !mine.some((l) => l.id === id);
+    const open = this.leagues.league();
+    if (!mine) return [];
+    return open && !mine.some((l) => l.id === open.id) ? [open, ...mine] : mine;
   });
-  /**
-   * The league selected in the switcher; '' shows "My leagues". A league stays open on
-   * other pages, but is only selected on its own, so it can be picked again from there.
-   */
-  protected readonly currentId = computed(() =>
-    this.onLeaguePage() && !this.visiting() ? (this.leagues.id() ?? '') : '',
+  /** In one league only, and no other open: "My league" instead of a switcher. */
+  protected readonly onlyMine = computed(
+    () => this.choices().length === 1 && this.leagues.myLeagues()?.length === 1,
   );
+
+  /** The main menu; empty until it is known if the user has a league. */
+  protected readonly nav = computed((): NavItem[] => {
+    const user = this.auth.user();
+    const id = user ? this.leagues.currentId() : null;
+    const players: NavItem = { link: ['/players'], label: 'nav.players', icon: ICONS.players };
+    if (id) {
+      return [
+        { link: ['/l', id, 'standings'], label: 'nav.standings', icon: ICONS.standings },
+        { link: ['/l', id, 'team'], label: 'nav.team', icon: ICONS.team },
+        { link: ['/l', id, 'teams'], label: 'nav.teams', icon: ICONS.teams },
+        players,
+      ];
+    }
+    const known =
+      user === null || (user && (this.leagues.myLeagues() || this.leagues.myLeaguesError()));
+    return known ? [{ link: ['/'], label: 'nav.home', icon: ICONS.home }, players] : [];
+  });
 
   private readonly switcher = viewChild<ElementRef<HTMLSelectElement>>('switcher');
 
+  private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
+
   constructor() {
-    // Set on the select once its options are rendered: browsers skip a disabled option
-    // ("My leagues") when the selected one is only deselected.
-    afterRenderEffect(() => {
-      this.leagues.myLeagues();
-      const id = this.currentId();
-      const select = this.switcher()?.nativeElement;
-      if (select) select.value = id;
+    // A new page gets the focus, so screen readers say its title and Tab starts in it.
+    let before = '';
+    effect(() => {
+      const path = this.url().split('?')[0];
+      const moved = before && path !== before;
+      // Stay in the platform's menu, and in the league switcher (arrow keys pick there).
+      const inMenu = before.startsWith('/platform') && path.startsWith('/platform');
+      before = path;
+      if (!moved || inMenu || document.activeElement === this.switcher()?.nativeElement) return;
+      this.focusPage();
     });
-    // "My leagues" for the switcher and the start page: once per user.
+    // Set on the select once its options are rendered.
+    afterRenderEffect(() => {
+      this.choices();
+      const id = this.leagues.currentId();
+      const select = this.switcher()?.nativeElement;
+      if (select && id) select.value = id;
+    });
+    // "My leagues" for the header and the start page: once per user.
     effect(() => {
       const uid = this.auth.user()?.uid;
-      if (uid) this.leagues.ensureMyLeagues(uid);
+      if (uid) void this.leagues.ensureMyLeagues(uid);
     });
+    // Outside a league, keep the current one open: the account menu shows if you are its admin.
+    effect(() => {
+      const uid = this.auth.user()?.uid;
+      const url = this.url();
+      if (uid && url && !url.startsWith('/l/') && !this.leagues.id()) {
+        void this.leagues.restore(uid);
+      }
+    });
+  }
+
+  protected focusPage(): void {
+    this.page().nativeElement.focus({ preventScroll: true });
   }
 
   /** Opens the picked league, on the same page if a league page is open, else its standings. */
@@ -70,11 +140,6 @@ export class App {
     const keep = page && ['teams', 'team', 'admin'].includes(page) ? page : 'standings';
     await this.router.navigate(['/l', select.value, keep]);
     // If the league could not be opened, show the one that still is.
-    select.value = this.currentId();
-  }
-
-  protected async logout(): Promise<void> {
-    await this.auth.signOut();
-    await this.router.navigateByUrl('/');
+    select.value = this.leagues.currentId() ?? '';
   }
 }

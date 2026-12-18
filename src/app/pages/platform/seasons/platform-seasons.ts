@@ -3,6 +3,7 @@ import { PlatformService } from '../../../core/platform.service';
 import { fromDateTimeLocal, parseSeasonYear, toDateTimeLocal } from '../../../core/season';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { SeasonInfo } from '../../../models/season';
+import { Message } from '../../../shared/message/message';
 
 /** A season with the text in its opening day field. */
 interface Row extends SeasonInfo {
@@ -12,7 +13,7 @@ interface Row extends SeasonInfo {
 /** Platform admin: the seasons and their opening days, shared by all leagues. */
 @Component({
   selector: 'app-platform-seasons',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Message],
   templateUrl: './platform-seasons.html',
   styleUrl: '../../../shared/admin-card.scss',
 })

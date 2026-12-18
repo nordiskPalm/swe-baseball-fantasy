@@ -1,6 +1,7 @@
 import { RosterEntry } from '../models/fantasy-team';
 import {
   PlayerRoundPoints,
+  PlayerSum,
   PlayerTotals,
   RoundPoints,
   RoundScores,
@@ -54,6 +55,11 @@ export function playerRoundPoints(
     }
   }
   return players;
+}
+
+/** Hitting and pitching together. A fantasy team only gets the points for one of them. */
+export function totalPoints(points: RolePoints): number {
+  return tidy(points.batting + points.pitching);
 }
 
 /** Every player's points in a season, summed from all its rounds. */
@@ -156,8 +162,9 @@ export function standingsRows(
 ): StandingsRow[] {
   const rows = teams.map(({ id, name, shortName }) => {
     const roundGames: Record<string, number> = {};
+    const players: Record<string, PlayerSum> = {};
     const row: StandingsRow = {
-      ...{ id, name, shortName, rank: 0, points: 0, games: 0, rounds: {}, roundGames },
+      ...{ id, name, shortName, rank: 0, points: 0, games: 0, rounds: {}, roundGames, players },
     };
     for (const round of rounds) {
       const score = round.teams[id];
@@ -166,6 +173,11 @@ export function standingsRows(
       row.games += score.games;
       row.rounds[round.number] = score.points;
       roundGames[round.number] = score.games;
+      for (const entry of score.roster) {
+        const sum = (players[entry.playerId] ??= { points: 0, games: 0 });
+        sum.points = tidy(sum.points + entry.points);
+        sum.games += entry.games;
+      }
     }
     return row;
   });

@@ -101,10 +101,15 @@ describe('auth flow', () => {
     await harness.navigateByUrl('/join');
 
     const app = TestBed.createComponent(App);
-    await (app.componentInstance as unknown as { logout(): Promise<void> }).logout();
+    app.autoDetectChanges();
+    await app.whenStable();
+    const header = (app.nativeElement as HTMLElement).querySelector('header')!;
+    [...header.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Log out')!
+      .click();
+    await vi.waitFor(() => expect(auth.user()).toBeNull());
     await harness.fixture.whenStable();
 
-    expect(auth.user()).toBeNull();
     expect(auth.isLoggedIn()).toBe(false);
     expect(TestBed.inject(Router).url).toBe('/');
   });

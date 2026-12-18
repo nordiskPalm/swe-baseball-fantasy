@@ -1,0 +1,38 @@
+<button
+  #button
+  type="button"
+  class="toggle"
+  aria-controls="account-menu"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="'nav.account' | t"
+  (click)="open.set(!open())"
+>
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" />
+    <circle cx="12" cy="9.5" r="3.3" />
+    <path d="M5.8 19c1-2.7 3.4-4.2 6.2-4.2s5.2 1.5 6.2 4.2" />
+  </svg>
+</button>
+
+<div id="account-menu" class="menu" [hidden]="!open()">
+  <p class="name">{{ auth.displayName() }}</p>
+  <ul>
+    <li>
+      <a routerLink="/" (click)="close()">{{ 'nav.myLeagues' | t }}</a>
+    </li>
+    @if (leagues.isAdmin()) {
+      <li>
+        <a [routerLink]="leagues.link('admin')" (click)="close()">{{ 'nav.leagueAdmin' | t }}</a>
+      </li>
+    }
+    @if (auth.isAdmin()) {
+      <li>
+        <a routerLink="/platform" (click)="close()">{{ 'nav.platform' | t }}</a>
+      </li>
+    }
+    <li><app-language-switch /></li>
+    <li>
+      <button type="button" class="logout" (click)="logout()">{{ 'nav.logout' | t }}</button>
+    </li>
+  </ul>
+</div>

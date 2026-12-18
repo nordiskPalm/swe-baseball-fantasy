@@ -22,7 +22,7 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 ## Multi-league
 - Real-world data is **global** and written by the platform admin: clubs, players, `meta/playerPool`, seasons, scoring, rounds, games, stats, player points.
 - Everything about a fantasy league (settings, teams, team codes, ownership, draft, scores, standings) belongs **per league**, under `leagues/{leagueId}/...`. New league collections go there from the start.
-- Don't add new global singletons for league state. League services use the open league (`LeagueService`) or take a `leagueId`; keep pure logic free of Firestore paths (like `src/app/core/roster.ts`).
+- Don't add new global singletons for league state. League services use the open league (`LeagueService`) or take a `leagueId`, and cache its data in a `linkedSignal` on `LeagueService.session`, so nothing is left from the previous league; keep pure logic free of Firestore paths (like `src/app/core/roster.ts`).
 - Central actions and shared-data imports (player pool, seasons, stats, publishing) belong in the platform admin console `#/platform` (Milestone 5); league actions stay on the league's admin page.
 - The free quota is shared by all leagues: league pages read summary docs (1 read), not one doc per team or player.
 - Rules enforce what users can do in a league (members, league admins, platform admins); don't rely on page checks when users act concurrently (e.g. the live draft).

@@ -421,7 +421,9 @@ export const sv = {
   'platform.scoring.saveError': 'Det gick inte att spara poängsystemet. Försök igen.',
 
   'nav.players': 'Spelare',
-  'nav.league': 'Liga',
+  'nav.main': 'Huvudmeny',
+  'nav.account': 'Konto',
+  'nav.switchLeague': 'Byt liga',
   'nav.myLeague': 'Min liga',
   'nav.myLeagues': 'Mina ligor',
   'nav.leagueAdmin': 'Ligaadmin',

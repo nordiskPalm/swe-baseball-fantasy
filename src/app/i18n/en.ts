@@ -412,7 +412,9 @@ export const en: Record<StringKey, string> = {
   'platform.scoring.saveError': 'Could not save the scoring. Try again.',
 
   'nav.players': 'Players',
-  'nav.league': 'League',
+  'nav.main': 'Main menu',
+  'nav.account': 'Account',
+  'nav.switchLeague': 'Switch league',
   'nav.myLeague': 'My league',
   'nav.myLeagues': 'My leagues',
   'nav.leagueAdmin': 'League admin',

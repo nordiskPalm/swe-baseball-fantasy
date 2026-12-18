@@ -40,6 +40,18 @@ export const leagueGuard: CanActivateFn = async (route) => {
   }
 };
 
+/**
+ * For pages outside a league that show more with one open: opens the user's current league
+ * first. Never blocks the page.
+ */
+export const currentLeagueGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const leagues = inject(LeagueService);
+  const user = await auth.whenReady();
+  if (user) await leagues.restore(user.uid);
+  return true;
+};
+
 /** Requires an admin of the open league (or the platform admin). Rules protect the writes. */
 export const leagueAdminGuard: CanActivateFn = () => {
   const leagues = inject(LeagueService);

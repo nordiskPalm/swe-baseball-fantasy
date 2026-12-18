@@ -1,0 +1,82 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-primary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--color-surface);
+  }
+
+  .icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: 15rem;
+  padding: var(--space-2);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+}
+
+.name {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The same look for links and buttons. The language switch is a component of its own. */
+a,
+.logout,
+app-language-switch {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--font-medium);
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: var(--space-2);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface);
+  }
+}
+
+app-language-switch {
+  padding: 0;
+}

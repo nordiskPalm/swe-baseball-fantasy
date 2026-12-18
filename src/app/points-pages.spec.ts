@@ -270,7 +270,6 @@ describe('pages with points', () => {
         'Eagles – fik 2027-04-25 Hitting: AB 3 · H 2 · HR 1 · R 1 · RBI 1 7',
       ]);
       expect(reads).not.toContain('gameStats/g4');
-      expect(text(page())).not.toContain('Fantasy team'); // No league open.
     });
 
     it('mark games over the games cap', async () => {
@@ -280,9 +279,8 @@ describe('pages with points', () => {
       expect(text(page())).toContain('at most 1.');
     });
 
-    it('show their fantasy team when a league is open', async () => {
-      await open('/l/l1/standings', withGames());
-      await harness.navigateByUrl('/players/a');
+    it('show their fantasy team, also after a refresh', async () => {
+      await open('/players/a', withGames());
       await vi.waitFor(() => expect(text(page())).toContain('Fantasy team: Alfa'));
       await harness.navigateByUrl('/players/m');
       await vi.waitFor(() => expect(text(page())).toContain('Fantasy team: Free agent'));

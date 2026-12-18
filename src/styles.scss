@@ -205,6 +205,19 @@ input.ng-invalid.ng-touched {
   font-size: var(--text-sm);
 }
 
+/* Line icons, drawn in a 24 x 24 box. */
+.icon {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Small marks next to a name. */
 .tag {
   display: inline-block;

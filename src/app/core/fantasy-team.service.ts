@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal } from '@angular/core';
 import type { Timestamp } from 'firebase/firestore';
 import { FantasyTeam, RosterEntry, TeamInfo } from '../models/fantasy-team';
 import { LeagueSettings } from '../models/league';
@@ -31,12 +31,18 @@ export class FantasyTeamService {
   private readonly firestore = inject(FirestoreLoader);
   private readonly leagues = inject(LeagueService);
   private loadedFor?: string;
-  private loadingAll?: Promise<TeamWithId[]>;
+  private loadingAll?: { session: number; done: Promise<TeamWithId[]> };
 
   /** The user's team in the open league; undefined = not loaded, null = none. */
-  readonly myTeam = signal<FantasyTeam | null | undefined>(undefined);
+  readonly myTeam = linkedSignal<number, FantasyTeam | null | undefined>({
+    source: this.leagues.session,
+    computation: () => undefined,
+  });
   /** Every team of the open league, from the last `loadAll()`; null = not loaded yet. */
-  readonly allTeams = signal<TeamWithId[] | null>(null);
+  readonly allTeams = linkedSignal<number, TeamWithId[] | null>({
+    source: this.leagues.session,
+    computation: () => null,
+  });
 
   /** From `seasons/{league.season}`; null = not set. */
   readonly openingDay = this.leagues.openingDay;
@@ -61,24 +67,11 @@ export class FantasyTeamService {
     () => !this.archived() && rostersOpen(this.rosterLock(), this.openingDay()),
   );
 
-  constructor() {
-    // Another league: its teams are different.
-    effect(() => {
-      this.leagues.id();
-      untracked(() => {
-        this.loadedFor = undefined;
-        this.loadingAll = undefined;
-        this.myTeam.set(undefined);
-        this.allTeams.set(null);
-      });
-    });
-  }
-
   /** Loads the user's team in the open league (1 read), once per user and league. */
   async loadMine(uid: string, force = false): Promise<void> {
     const leagueId = this.leagueId();
     const key = `${leagueId}/${uid}`;
-    if (!force && this.loadedFor === key) return;
+    if (!force && this.loadedFor === key && this.myTeam() !== undefined) return;
     this.loadedFor = undefined;
     this.myTeam.set(undefined);
     const { db, sdk } = await this.firestore.load();
@@ -173,8 +166,15 @@ export class FantasyTeamService {
    * ownership against this list. The draft board and transfer page share one load.
    */
   loadAll(): Promise<TeamWithId[]> {
-    this.loadingAll ??= this.readAll().finally(() => (this.loadingAll = undefined));
-    return this.loadingAll;
+    const session = this.leagues.session();
+    if (this.loadingAll?.session === session) return this.loadingAll.done;
+    const loading = { session, done: this.readAll() };
+    this.loadingAll = loading;
+    const clear = () => {
+      if (this.loadingAll === loading) this.loadingAll = undefined;
+    };
+    loading.done.then(clear, clear);
+    return loading.done;
   }
 
   private async readAll(): Promise<TeamWithId[]> {

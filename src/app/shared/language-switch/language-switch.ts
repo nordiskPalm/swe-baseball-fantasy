@@ -13,6 +13,14 @@ import { language, setLanguage } from '../../i18n/strings';
     button {
       min-height: 44px;
     }
+
+    /* In the account menu: a full row, like the links around it. */
+    :host-context(.menu) button {
+      width: 100%;
+      padding: 0 var(--space-3);
+      text-align: left;
+      text-decoration: none;
+    }
   `,
 })
 export class LanguageSwitch {

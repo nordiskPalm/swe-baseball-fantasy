@@ -35,17 +35,28 @@ function fakeFirestore(docs: Record<string, Record<string, unknown>>) {
 
 const league = (name: string) => ({ name, season: 2027, adminUids: ['x'], settings: {} });
 
-// Regression: the switcher was gone after a refresh on a page outside a league.
-describe('my leagues in the header', () => {
+describe('header', () => {
   let fixture: ComponentFixture<App>;
-  const nav = () => (fixture.nativeElement as HTMLElement).querySelector('nav')!;
-  const select = () => nav().querySelector('select');
+  const header = () => (fixture.nativeElement as HTMLElement).querySelector('header')!;
+  const nav = () =>
+    [...header().querySelectorAll<HTMLAnchorElement>('nav a')].map((a) => [
+      a.textContent?.trim(),
+      a.getAttribute('href'),
+    ]);
+  const current = () => header().querySelector('nav [aria-current=page]')?.textContent?.trim();
+  const select = () => header().querySelector('select');
   const shown = () => select()?.selectedOptions[0]?.textContent?.trim();
   const url = () => TestBed.inject(Router).url;
   const go = (path: string) => TestBed.inject(Router).navigateByUrl(path);
+  const pick = (id: string) => {
+    select()!.value = id;
+    select()!.dispatchEvent(new Event('change'));
+  };
+
+  beforeEach(() => localStorage.removeItem('league'));
 
   /** Starts the app directly on a page, like a refresh. */
-  async function start(path: string, leagueIds: string[]) {
+  async function start(path: string, leagueIds: string[], platformAdmin = true) {
     TestBed.configureTestingModule({
       providers: [
         ...appConfig.providers,
@@ -56,10 +67,10 @@ describe('my leagues in the header', () => {
         {
           provide: FirestoreLoader,
           useValue: fakeFirestore({
-            'admins/u1': {},
+            ...(platformAdmin ? { 'admins/u1': {} } : {}),
             'users/u1': { leagueIds },
             'leagues/a': league('League A'),
-            'leagues/b': league('League B'),
+            'leagues/b': { ...league('League B'), adminUids: ['u1'] },
             'leagues/c': league('League C'),
           }),
         },
@@ -70,32 +81,55 @@ describe('my leagues in the header', () => {
     await go(path);
   }
 
+  // Regression: the switcher was gone after a refresh on a page outside a league.
   it('shows the switcher on the platform page, and opens the picked league', async () => {
     await start('/platform', ['a', 'b']);
-    await vi.waitFor(() => expect(shown()).toBe('My leagues'));
-
-    select()!.value = 'b';
-    select()!.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(shown()).toBe('League A'));
+    pick('b');
     await vi.waitFor(() => expect(url()).toBe('/l/b/standings'));
     await vi.waitFor(() => expect(shown()).toBe('League B'));
   });
 
-  it('shows the open league on its pages only, so it can be picked again', async () => {
+  it('keeps the page when switching on a league page', async () => {
     await start('/l/a/teams', ['a', 'b']);
     await vi.waitFor(() => expect(shown()).toBe('League A'));
-    await go('/platform');
-    await vi.waitFor(() => expect(shown()).toBe('My leagues'));
+    pick('b');
+    await vi.waitFor(() => expect(url()).toBe('/l/b/teams'));
+  });
 
-    select()!.value = 'a';
-    select()!.dispatchEvent(new Event('change'));
-    await vi.waitFor(() => expect(url()).toBe('/l/a/standings'));
+  it('links to the open league on every page', async () => {
+    await start('/l/b/teams', ['a', 'b']);
+    const links = [
+      ['Standings', '/l/b/standings'],
+      ['My team', '/l/b/team'],
+      ['Teams', '/l/b/teams'],
+      ['Players', '/players'],
+    ].map(([label, href]) => [label, expect.stringContaining(href)]);
+    await vi.waitFor(() => expect(nav()).toEqual(links));
+    expect(current()).toBe('Teams');
+    await go('/players');
+    await vi.waitFor(() => expect(current()).toBe('Players'));
+    expect(nav()).toEqual(links);
+    expect(shown()).toBe('League B');
+  });
+
+  it('remembers the league opened last, also after a refresh', async () => {
+    localStorage.setItem('league', 'b');
+    await start('/players', ['a', 'b']);
+    await vi.waitFor(() => expect(shown()).toBe('League B'));
+    expect(nav()[0][1]).toContain('/l/b/standings');
+  });
+
+  it('does not use a remembered league the user is not in', async () => {
+    localStorage.setItem('league', 'c');
+    await start('/players', ['a', 'b']);
     await vi.waitFor(() => expect(shown()).toBe('League A'));
   });
 
   it('links to "My league" when there is only one', async () => {
     await start('/platform', ['a']);
-    await vi.waitFor(() => expect(nav().textContent).toContain('My league'));
-    const link = nav().querySelector<HTMLAnchorElement>('a.league')!;
+    await vi.waitFor(() => expect(header().querySelector('a.league')).toBeTruthy());
+    const link = header().querySelector<HTMLAnchorElement>('a.league')!;
     expect(link.textContent?.trim()).toBe('My league');
     expect(link.getAttribute('href')).toContain('/l/a/standings');
     expect(link.title).toBe('League A');
@@ -103,18 +137,47 @@ describe('my leagues in the header', () => {
   });
 
   it('names a league the platform admin visits without being in it', async () => {
-    await start('/l/c/teams', ['a', 'b']);
-    await vi.waitFor(() =>
-      expect(nav().querySelector('span.league')?.textContent).toBe('League C'),
-    );
-    expect(shown()).toBe('My leagues');
+    await start('/l/c/teams', ['a']);
+    await vi.waitFor(() => expect(shown()).toBe('League C'));
+    expect([...select()!.options].map((o) => o.text)).toEqual(['League C', 'League A']);
   });
 
-  it('shows nothing without leagues', async () => {
-    await start('/platform', []);
-    await vi.waitFor(() => expect(nav().textContent).toContain('Platform'));
-    await fixture.whenStable();
-    expect(nav().textContent).not.toContain('My league');
-    expect(select()).toBeNull();
+  it('shows Home and Players without leagues', async () => {
+    await start('/players', []);
+    await vi.waitFor(() => expect(nav().map(([label]) => label)).toEqual(['Home', 'Players']));
+    expect(header().querySelector('.league')).toBeNull();
+  });
+
+  describe('account menu', () => {
+    const toggle = () => header().querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+    const menu = () => header().querySelector<HTMLElement>('#account-menu')!;
+    const items = () => [...menu().querySelectorAll('li')].map((li) => li.textContent?.trim());
+
+    it('has the admin pages for admins only', async () => {
+      await start('/l/a/teams', ['a', 'b'], false);
+      await vi.waitFor(() => expect(shown()).toBe('League A'));
+      expect(items()).toEqual(['My leagues', 'Svenska', 'Log out']);
+      pick('b');
+      await vi.waitFor(() =>
+        expect(items()).toEqual(['My leagues', 'League admin', 'Svenska', 'Log out']),
+      );
+    });
+
+    it('opens with the button, and closes with Escape or a press outside', async () => {
+      await start('/players', ['a']);
+      await vi.waitFor(() => expect(items()).toContain('Platform'));
+      expect(menu().hidden).toBe(true);
+
+      toggle().click();
+      await vi.waitFor(() => expect(menu().hidden).toBe(false));
+      expect(toggle().getAttribute('aria-expanded')).toBe('true');
+      menu().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await vi.waitFor(() => expect(menu().hidden).toBe(true));
+
+      toggle().click();
+      await vi.waitFor(() => expect(menu().hidden).toBe(false));
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await vi.waitFor(() => expect(menu().hidden).toBe(true));
+    });
   });
 });

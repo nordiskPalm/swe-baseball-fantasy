@@ -1,14 +1,22 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, leagueAdminGuard, leagueGuard } from './core/guards';
+import {
+  adminGuard,
+  authGuard,
+  currentLeagueGuard,
+  leagueAdminGuard,
+  leagueGuard,
+} from './core/guards';
 
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
   {
     path: 'players',
+    canActivate: [currentLeagueGuard],
     loadComponent: () => import('./pages/players/players').then((m) => m.Players),
   },
   {
     path: 'players/:id',
+    canActivate: [currentLeagueGuard],
     loadComponent: () => import('./pages/players/player-detail').then((m) => m.PlayerDetail),
   },
   { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },

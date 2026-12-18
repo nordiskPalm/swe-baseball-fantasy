@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, inject, linkedSignal } from '@angular/core';
 import type { Unsubscribe } from 'firebase/firestore';
 import { RosterEntry } from '../models/fantasy-team';
 import { Reservations } from '../models/season';
@@ -27,20 +27,15 @@ export class TransferService {
   private readonly leagues = inject(LeagueService);
 
   /** `config/reservations`, kept live while watched; null = not started. */
-  readonly reservations = signal<Reservations | null>(null);
+  readonly reservations = linkedSignal<number, Reservations | null>({
+    source: this.leagues.session,
+    computation: () => null,
+  });
   /** Player id → owner or reservation, from the last `loadOwnership()`. */
-  readonly ownership = signal<Map<string, Ownership> | null>(null);
-
-  constructor() {
-    // Another league: its ownership and turn order are different.
-    effect(() => {
-      this.leagues.id();
-      untracked(() => {
-        this.reservations.set(null);
-        this.ownership.set(null);
-      });
-    });
-  }
+  readonly ownership = linkedSignal<number, Map<string, Ownership> | null>({
+    source: this.leagues.session,
+    computation: () => null,
+  });
 
   /** Live turn updates (1 read per change). Returns the unsubscribe function. */
   async watchReservations(onError: (err: unknown) => void): Promise<Unsubscribe> {

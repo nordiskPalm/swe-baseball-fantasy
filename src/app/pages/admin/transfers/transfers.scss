@@ -34,13 +34,13 @@ button:not(.btn) {
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-control);
-    opacity: 0.6;
+    color: var(--color-text-muted);
   }
 
   li.current {
     border-color: currentColor;
     box-shadow: 0 0 0 1px currentColor;
-    opacity: 1;
+    color: var(--color-text);
   }
 }
 
@@ -73,7 +73,7 @@ button:not(.btn) {
 .position {
   min-width: 1.25rem;
   font-size: var(--text-sm);
-  opacity: 0.6;
+  color: var(--color-text-muted);
 }
 
 .team-name {

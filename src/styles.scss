@@ -128,6 +128,7 @@ input:where(:not([type='checkbox'], [type='radio'], [type='file'])),
 select,
 textarea {
   min-width: 0;
+  max-width: 100%;
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
   color: var(--color-text);
@@ -146,8 +147,34 @@ select {
     no-repeat right 12px center / 24px;
 }
 
+label .muted {
+  font-weight: var(--font-regular);
+}
+
+input[type='file'] {
+  max-width: 100%;
+  font: inherit;
+}
+
+::file-selector-button {
+  min-height: 44px;
+  margin-right: var(--space-3);
+  padding: 0 var(--space-4);
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--font-bold);
+  background: var(--color-background);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
 legend {
   padding: 0;
+}
+
+code {
+  overflow-wrap: anywhere;
 }
 
 input[type='checkbox'],

@@ -34,7 +34,11 @@ export class App {
   );
   private readonly onLeaguePage = computed(() => this.url().startsWith('/l/'));
   /** The logged-out start screen has the logo and buttons of its own, and no header. */
-  protected readonly startScreen = computed(() => this.url() === '/' && !this.auth.isLoggedIn());
+  protected readonly startScreen = computed(() => this.url() === '/' && this.auth.user() === null);
+  /** On the start page until the user is known: keeps the header's place without showing it. */
+  protected readonly headerPending = computed(
+    () => ['', '/'].includes(this.url()) && this.auth.user() === undefined,
+  );
   /** An open league the user isn't in (the platform admin can open any league). */
   protected readonly visiting = computed(() => {
     const id = this.leagues.id();

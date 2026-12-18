@@ -32,7 +32,12 @@
 
 .match:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  color: var(--color-text-muted);
+}
+
+/* The list scrolls, which would cut off a ring outside the row. */
+.match:focus-visible {
+  outline-offset: -3px;
 }
 
 /* Subtle marker of the team that already has the player. */

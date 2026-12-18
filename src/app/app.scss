@@ -7,7 +7,14 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.header.pending {
+  visibility: hidden;
+}
+
 .brand {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   margin-right: auto;
 
   img {

@@ -1,5 +1,5 @@
 @if (!startScreen()) {
-  <header class="header">
+  <header class="header" [class.pending]="headerPending()">
     <a class="brand" routerLink="/"
       ><img src="logo/logo.svg" [alt]="'app.name' | t" height="36"
     /></a>

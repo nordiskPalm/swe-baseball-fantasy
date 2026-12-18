@@ -28,7 +28,7 @@ textarea {
   padding-left: var(--space-6);
 }
 
-details ul {
+details ul:not([class]) {
   margin: var(--space-1) 0 0;
   padding-left: var(--space-6);
 }
@@ -40,7 +40,23 @@ form.row {
   gap: var(--space-2);
 }
 
-/* Next to the field, below its label. */
-form.row > label + .btn {
-  margin-top: calc(1.4em + var(--space-1));
+form.row > label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Wide enough for the button to be next to the field: line them up. */
+@media (min-width: 40rem) {
+  form.row > label + .btn {
+    margin-top: calc(1.4em + var(--space-1));
+  }
+
+  /* Help text above the field. */
+  form.row:has(> label > .muted + input) {
+    align-items: flex-end;
+
+    > .btn {
+      align-self: auto;
+    }
+  }
 }

@@ -66,11 +66,11 @@ button:not(.btn) {
 .status {
   width: 100%;
   font-size: var(--text-sm);
-  opacity: 0.7;
+  color: var(--color-text-muted);
 }
 
 .status.error {
-  opacity: 1;
+  color: var(--color-danger);
 }
 
 .slots {
@@ -111,7 +111,7 @@ button:not(.btn) {
 .number {
   min-width: 1rem;
   font-size: var(--text-sm);
-  opacity: 0.5;
+  color: var(--color-text-muted);
 }
 
 .roles {
@@ -147,12 +147,12 @@ button:not(.btn) {
   padding: 0 var(--space-2);
   background: none;
   border: 0;
-  opacity: 0.5;
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
 .remove:hover {
-  opacity: 1;
+  color: var(--color-danger);
 }
 
 .undo {

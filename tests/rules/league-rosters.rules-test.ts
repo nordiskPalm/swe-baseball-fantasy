@@ -54,6 +54,9 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
+    for (const uid of ['user1', 'user2']) {
+      await setDoc(doc(db, `access/${uid}`), { code: 'APPCODE2', name: uid });
+    }
     await setDoc(doc(db, 'leagues/l1'), {
       name: 'Friends',
       season: SEASON,

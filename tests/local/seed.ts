@@ -195,6 +195,14 @@ it('fills the emulators with test data', async () => {
   const current = { id: 'current', name: 'Svenska ligan', season: THIS_YEAR, joinCode: 'SVENSK' };
   const next = { id: 'next', name: 'Nästa säsong', season: NEXT_YEAR, joinCode: 'TESTA2' };
   await write({
+    'accessCodes/TESTKOD2': {
+      ...{ label: 'Testläge', maxUses: 20, uses: 2, active: true, createdAt: Timestamp.now() },
+    },
+    'accessCodes/TESTKOD3': {
+      ...{ label: 'Avstängd', maxUses: 5, uses: 0, active: false, createdAt: Timestamp.now() },
+    },
+    'access/owner': { code: 'TESTKOD2', name: 'Olle Lagägare', createdAt: Timestamp.now() },
+    'access/admin': { code: 'TESTKOD2', name: 'Asta Admin', createdAt: Timestamp.now() },
     ...leagueDocs(current, TEAMS, true),
     ...leagueDocs(next, TEAMS.slice(0, 2), false),
     'users/owner': { leagueIds: ['current', 'next'] },
@@ -242,7 +250,7 @@ it('fills the emulators with test data', async () => {
       'Test mode is ready: http://localhost:4201',
       `Log in with one of these, password ${PASSWORD}:`,
       ...USERS.map((u) => `  ${u.email}`),
-      'Join code to try as a new user: TESTA2',
+      'To try as a new user: app code TESTKOD2 (TESTKOD3 is turned off), then join code TESTA2',
       '',
     ].join('\n'),
   );

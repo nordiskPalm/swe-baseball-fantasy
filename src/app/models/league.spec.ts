@@ -10,7 +10,8 @@ describe('league helpers', () => {
   it('makes 6-character codes without look-alike characters', () => {
     const code = randomJoinCode();
     expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
-    expect(randomJoinCode(() => 0)).toBe('AAAAAA');
+    expect(randomJoinCode(undefined, () => 0)).toBe('AAAAAA');
+    expect(randomJoinCode(8)).toHaveLength(8);
     expect(normalizeJoinCode(code)).toBe(code);
   });
 

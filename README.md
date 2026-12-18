@@ -74,16 +74,16 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Player page (`#/players/:id`) with points history, games played and the stats of each game; season points in the player list
 - [x] Hitting and pitching leaderboards: top 5 (expandable to 10) by points, for the season or one round, with each player's fantasy team (design in [docs/data-model.md](docs/data-model.md#leaderboards))
 
-### 🚧 Milestone 8: Design and user experience (v0.8.0)
+### ✅ Milestone 8: Design and user experience (v0.8.0)
 - [x] Visual identity: name, logo, colours, type and team badges; a small design system (`src/styles/tokens.css`, shared styles in `src/styles.scss`)
 - [x] Mobile-first navigation: bar at the bottom on phones, league switcher, clear admin entry points
-- [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes (after the release, with [docs/testchecklista.md](docs/testchecklista.md))
+- [x] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes (checklist: [docs/testchecklista.md](docs/testchecklista.md))
 - [x] Onboarding: a first-visit guide and empty states that explain the next step
 - [x] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
 - [x] Swedish (default) and English, with a switch
-- [ ] Done when: a new user can join a league and set up a team on a phone without help
+- [x] Done when: a new user can join a league and set up a team on a phone without help
 
-### ⬜ Milestone 9: Access code and a clean start (v0.9.0)
+### 🚧 Milestone 9: Access code and a clean start (v0.9.0)
 Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Released after the user review in Milestone 8.
 - [ ] Only people with an app code can join or create a league, enforced by the security rules. Players and points stay open to everyone
 - [ ] Platform page for access: create a code with a limit, turn it off, copy a link (also with a league in it), see and remove who has access
@@ -162,7 +162,7 @@ Once the server is running, open your browser and navigate to `http://localhost:
 
 | Log in as | What you can try |
 |---|---|
-| `new@example.com` | A new user without a league. Join with the code `TESTA2`. |
+| `new@example.com` | A new user without access or a league. The app code is `TESTKOD2` (`TESTKOD3` is turned off), and the league's join code is `TESTA2`. |
 | `owner@example.com` | A team owner in two leagues: "Svenska ligan" (three rounds played, transfer window open) and "Nästa säsong" (drafted, roles not chosen). |
 | `admin@example.com` | Admin of both leagues and platform admin, with a team in each. |
 

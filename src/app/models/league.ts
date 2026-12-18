@@ -43,9 +43,12 @@ export const DEFAULT_SETTINGS: LeagueSettings = {
 export const JOIN_CODE_LENGTH = 6;
 const JOIN_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export function randomJoinCode(random: () => number = Math.random): string {
+export function randomJoinCode(
+  length = JOIN_CODE_LENGTH,
+  random: () => number = Math.random,
+): string {
   return Array.from(
-    { length: JOIN_CODE_LENGTH },
+    { length },
     () => JOIN_CODE_CHARS[Math.floor(random() * JOIN_CODE_CHARS.length)],
   ).join('');
 }

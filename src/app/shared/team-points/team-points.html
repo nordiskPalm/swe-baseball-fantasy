@@ -41,11 +41,15 @@
             <li><app-message kind="empty" text="teamPoints.noRoster" /></li>
           }
         </ul>
-      } @else {
+      } @else if (score === null) {
         <app-message
-          [kind]="score === null ? 'error' : 'loading'"
-          [text]="score === null ? 'teamPoints.roundError' : 'teamPoints.loading'"
+          kind="error"
+          text="teamPoints.roundError"
+          [canRetry]="true"
+          (retry)="open(n, true)"
         />
+      } @else {
+        <app-message kind="loading" text="teamPoints.loading" />
       }
     </details>
   }

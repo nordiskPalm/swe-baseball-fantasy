@@ -87,7 +87,6 @@ export const sv = {
   'player.noPoints': 'Inga poäng den här säsongen än.',
   'player.help':
     'Ett fantasylag får spelarens poäng för hitting eller pitching, beroende på vilken roll laget har valt. Öppna en omgång för att se statistiken från varje match.',
-  'player.roundError': 'Det gick inte att hämta omgången.',
   'player.notCounted': 'räknas inte',
   'player.cap': 'Bara en spelares första matcher i en omgång räknas, högst',
 
@@ -100,7 +99,7 @@ export const sv = {
   'teamPoints.noRoster': 'Inga spelare draftade än.',
   'teamPoints.loading': 'Hämtar omgången…',
   'teamPoints.error': 'Det gick inte att hämta poängen.',
-  'teamPoints.roundError': 'Det gick inte att hämta omgången. Stäng den och öppna den igen.',
+  'teamPoints.roundError': 'Det gick inte att hämta omgången.',
 
   'teams.title': 'Lag',
   'teams.loading': 'Hämtar lagen…',
@@ -440,7 +439,7 @@ export const sv = {
   'join.submit': 'Gå med i ligan',
   'join.alreadyMember': 'Du har redan ett lag i den här ligan.',
   'join.toLeague': 'Till ligan',
-  'join.error.format': 'En kod har 6 till 10 bokstäver och siffror.',
+  'join.error.format': 'Kontrollera koden. Den har minst 6 tecken, bara bokstäver och siffror.',
   'join.error.notFound': 'Ingen liga har den koden. Kontrollera den med ligans admin.',
   'join.error.failed':
     'Det gick inte att gå med. Ligan kan vara full eller arkiverad, eller ha fått en ny kod.',

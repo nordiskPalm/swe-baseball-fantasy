@@ -235,6 +235,22 @@ describe('pages with points', () => {
       expect(page().querySelector('app-team-field dl')).toBeNull();
     });
 
+    it('can load a round again after an error', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const failing = new Set(['leagues/l1/roundScores/2027-1']);
+      await open('/l/l1/team', published(), failing);
+      await vi.waitFor(() => expect(details()).toHaveLength(2));
+      const round = details()[1] as HTMLDetailsElement;
+      round.open = true;
+      round.dispatchEvent(new Event('toggle'));
+      await vi.waitFor(() =>
+        expect(text(round.querySelector('[role=alert]'))).toBe('Could not load the round.'),
+      );
+      failing.clear();
+      round.querySelector<HTMLButtonElement>('app-message button')!.click();
+      await vi.waitFor(() => expect(round.querySelectorAll('li')).toHaveLength(6));
+    });
+
     it('have a real minus sign and a colour below zero', async () => {
       const docs = published();
       const [beta, alfa] = docs['leagues/l1/meta/standings'].teams;

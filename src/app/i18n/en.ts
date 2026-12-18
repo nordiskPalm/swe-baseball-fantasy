@@ -82,7 +82,6 @@ export const en: Record<StringKey, string> = {
   'player.noPoints': 'No points yet this season.',
   'player.help':
     "A fantasy team gets the player's hitting or pitching points, depending on the role it chose. Open a round to see the stats of each game.",
-  'player.roundError': 'Could not load the round.',
   'player.notCounted': 'does not count',
   'player.cap': "Only a player's first games in a round count, at most",
 
@@ -95,7 +94,7 @@ export const en: Record<StringKey, string> = {
   'teamPoints.noRoster': 'No players drafted yet.',
   'teamPoints.loading': 'Loading the round…',
   'teamPoints.error': 'Could not load the points.',
-  'teamPoints.roundError': 'Could not load the round. Close it and open it again.',
+  'teamPoints.roundError': 'Could not load the round.',
 
   'teams.title': 'Teams',
   'teams.loading': 'Loading teams…',
@@ -431,7 +430,7 @@ export const en: Record<StringKey, string> = {
   'join.submit': 'Join league',
   'join.alreadyMember': 'You already have a team in this league.',
   'join.toLeague': 'Go to the league',
-  'join.error.format': 'A join code is 6 to 10 letters and digits.',
+  'join.error.format': 'Check the code. It has at least 6 characters, only letters and digits.',
   'join.error.notFound': 'No league has that code. Check it with the league admin.',
   'join.error.failed':
     'Could not join. The league may be full or archived, or its code was changed.',

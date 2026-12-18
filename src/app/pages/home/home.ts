@@ -1,39 +1,75 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { LeagueService } from '../../core/league.service';
+import { normalizeJoinCode } from '../../models/league';
 import { TranslatePipe } from '../../i18n/strings';
+import { Message } from '../../shared/message/message';
 import { LanguageSwitch } from '../../shared/language-switch/language-switch';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, TranslatePipe, LanguageSwitch],
+  imports: [RouterLink, TranslatePipe, LanguageSwitch, Message],
   template: `
     @if (auth.isLoggedIn()) {
       <h1>{{ 'home.title' | t }}</h1>
-      <p>{{ 'home.intro' | t }}</p>
-      <h2>{{ 'home.myLeagues' | t }}</h2>
       @if (leagues.myLeaguesError()) {
-        <p class="error" role="alert">{{ 'home.leaguesError' | t }}</p>
+        <app-message kind="error" text="home.leaguesError" [canRetry]="true" (retry)="retry()" />
       } @else if (leagues.myLeagues(); as list) {
         @if (list.length) {
+          <p>{{ 'home.intro' | t }}</p>
+          <h2>{{ 'home.myLeagues' | t }}</h2>
           <ul class="leagues">
             @for (l of list; track l.id) {
               <li>
-                <a class="link" [routerLink]="['/l', l.id, 'standings']">{{ l.name }}</a>
+                <a [routerLink]="['/l', l.id, 'standings']">{{ l.name }}</a>
               </li>
             }
           </ul>
+          <div class="actions">
+            <a class="btn" routerLink="/join">{{ 'home.join' | t }}</a>
+            <a class="btn btn-secondary" routerLink="/create">{{ 'home.create' | t }}</a>
+          </div>
         } @else {
-          <p class="muted">{{ 'home.noLeagues' | t }}</p>
+          <!-- The first visit: two ways to start. -->
+          <p class="lead">{{ 'home.lead' | t }}</p>
+          <div class="first">
+            <section class="choice" aria-labelledby="join">
+              <h2 id="join">{{ 'home.join' | t }}</h2>
+              <p class="muted">{{ 'join.intro' | t }}</p>
+              <form (submit)="join($event, code)" novalidate>
+                <label>
+                  {{ 'join.code' | t }}
+                  <input
+                    #code
+                    type="text"
+                    class="code-input"
+                    maxlength="10"
+                    autocapitalize="characters"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [attr.aria-describedby]="codeError() ? 'code-error code-help' : 'code-help'"
+                    [attr.aria-invalid]="codeError() || null"
+                    (input)="codeError.set(false)"
+                  />
+                  <span id="code-help" class="muted">{{ 'join.codeHint' | t }}</span>
+                </label>
+                @if (codeError()) {
+                  <app-message id="code-error" kind="error" text="join.error.format" />
+                }
+                <button type="submit" class="btn">{{ 'join.find' | t }}</button>
+              </form>
+            </section>
+            <section class="choice" aria-labelledby="create">
+              <h2 id="create">{{ 'home.create' | t }}</h2>
+              <p class="muted">{{ 'home.createHelp' | t }}</p>
+              <a class="btn btn-secondary" routerLink="/create">{{ 'home.create' | t }}</a>
+            </section>
+          </div>
         }
       } @else {
-        <p class="muted" aria-live="polite">{{ 'home.loadingLeagues' | t }}</p>
+        <app-message kind="loading" text="home.loadingLeagues" />
       }
-      <div class="actions">
-        <a class="btn" routerLink="/join">{{ 'home.join' | t }}</a>
-        <a class="btn btn-secondary" routerLink="/create">{{ 'home.create' | t }}</a>
-      </div>
     } @else if (auth.user() === null) {
       <div class="start">
         <div class="intro">
@@ -132,12 +168,85 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
     }
 
     .leagues {
-      padding-left: var(--space-6);
-      margin-bottom: var(--space-4);
+      max-width: var(--column-width);
+      margin: 0 0 var(--space-6);
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--color-border);
+
+      a {
+        display: flex;
+        align-items: center;
+        min-height: 56px;
+        font-weight: var(--font-bold);
+        text-decoration: none;
+        overflow-wrap: anywhere;
+        border-bottom: 1px solid var(--color-border);
+
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+
+    .lead {
+      margin: 0 0 var(--space-6);
+      color: var(--color-text-muted);
+      font-size: var(--text-lg);
+      text-wrap: balance;
+    }
+
+    .first {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: var(--space-4);
+      max-width: 52rem;
+    }
+
+    .choice {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      padding: var(--space-4);
+      background: var(--color-surface);
+      border-radius: var(--radius-control);
+
+      h2,
+      p {
+        margin: 0;
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+      }
+    }
+
+    .code-input {
+      font-weight: var(--font-bold);
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
     }
   `,
 })
 export class Home {
   protected readonly auth = inject(AuthService);
   protected readonly leagues = inject(LeagueService);
+  private readonly router = inject(Router);
+
+  protected readonly codeError = signal(false);
+
+  /** The join page finds the league and creates the team. */
+  protected join(event: Event, input: HTMLInputElement): void {
+    event.preventDefault();
+    const code = normalizeJoinCode(input.value);
+    this.codeError.set(!code);
+    if (code) void this.router.navigate(['/join', code]);
+    else input.focus();
+  }
+
+  protected retry(): void {
+    void this.leagues.ensureMyLeagues(this.auth.user()!.uid);
+  }
 }

@@ -11,14 +11,15 @@
       autocapitalize="characters"
       autocomplete="off"
       spellcheck="false"
-      aria-describedby="code-help"
+      [attr.aria-describedby]="!found() && error() ? 'code-error code-help' : 'code-help'"
+      [attr.aria-invalid]="(!found() && !!error()) || null"
       [value]="codeText()"
       (input)="setCode($any($event.target).value)"
     />
     <span id="code-help" class="muted">{{ 'join.codeHint' | t }}</span>
   </label>
   @if (!found() && error(); as e) {
-    <app-message kind="error" [text]="e" />
+    <app-message id="code-error" kind="error" [text]="e" />
   }
   <!-- The main button, until the league is found and the team form has it. -->
   <button

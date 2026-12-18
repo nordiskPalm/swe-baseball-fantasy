@@ -103,6 +103,8 @@ app-account-menu {
     min-height: 56px;
     color: var(--color-text-muted);
     font-weight: var(--font-medium);
+    /* Grows with the phone's text size, as far as all four fit. */
+    font-size: min(var(--text-sm), 5.2vw);
     text-decoration: none;
     white-space: nowrap;
 
@@ -215,4 +217,22 @@ app-account-menu {
   .nav a {
     padding: 0 var(--space-4);
   }
+}
+
+/* Only shown when it has the focus: the first Tab on a page. */
+.skip {
+  position: fixed;
+  z-index: 2;
+  top: var(--space-2);
+  left: var(--space-2);
+
+  &:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+}
+
+/* Gets the focus when a page opens, but is nothing to press. */
+main:focus {
+  outline: none;
 }

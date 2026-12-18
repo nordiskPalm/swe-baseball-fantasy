@@ -9,6 +9,7 @@ import { Message } from '../../shared/message/message';
 import { TeamField } from '../../shared/team-field/team-field';
 import { TeamForm } from '../../shared/team-form/team-form';
 import { TeamPoints } from '../../shared/team-points/team-points';
+import { Checklist } from './checklist/checklist';
 import { Roster } from './roster/roster';
 import { TeamTransfers } from './transfers/transfers';
 
@@ -19,6 +20,7 @@ import { TeamTransfers } from './transfers/transfers';
     RouterLink,
     TranslatePipe,
     LongDatePipe,
+    Checklist,
     Roster,
     TeamTransfers,
     TeamField,

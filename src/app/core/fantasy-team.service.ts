@@ -72,8 +72,9 @@ export class FantasyTeamService {
     const leagueId = this.leagueId();
     const key = `${leagueId}/${uid}`;
     if (!force && this.loadedFor === key && this.myTeam() !== undefined) return;
+    // The same team stays on the page while it is read again, so Back finds its place.
+    if (this.loadedFor !== key) this.myTeam.set(undefined);
     this.loadedFor = undefined;
-    this.myTeam.set(undefined);
     const { db, sdk } = await this.firestore.load();
     const team = await sdk.getDoc(sdk.doc(db, 'leagues', leagueId, 'teams', uid));
     if (leagueId !== this.leagues.id()) return; // Another league opened meanwhile.

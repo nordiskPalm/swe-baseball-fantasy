@@ -12,6 +12,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { LeagueService } from './core/league.service';
+import { PageTitle } from './core/page-title';
 import { StringKey, TranslatePipe } from './i18n/strings';
 import { AccountMenu } from './shared/account-menu/account-menu';
 import { LanguageSwitch } from './shared/language-switch/language-switch';
@@ -43,6 +44,7 @@ export class App {
   protected readonly auth = inject(AuthService);
   protected readonly leagues = inject(LeagueService);
   private readonly router = inject(Router);
+  protected readonly title = inject(PageTitle);
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -53,6 +55,8 @@ export class App {
   );
   /** The logged-out start screen has the logo and buttons of its own, and no header. */
   protected readonly startScreen = computed(() => this.url() === '/' && this.auth.user() === null);
+  /** The login page needs no link to itself, which would also lose its `returnUrl`. */
+  protected readonly onLogin = computed(() => this.url().startsWith('/login'));
   /** On the start page until the user is known: keeps the header's place without showing it. */
   protected readonly headerPending = computed(
     () => ['', '/'].includes(this.url()) && this.auth.user() === undefined,
@@ -90,7 +94,20 @@ export class App {
 
   private readonly switcher = viewChild<ElementRef<HTMLSelectElement>>('switcher');
 
+  private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
+
   constructor() {
+    // A new page gets the focus, so screen readers say its title and Tab starts in it.
+    let before = '';
+    effect(() => {
+      const path = this.url().split('?')[0];
+      const moved = before && path !== before;
+      // Stay in the platform's menu, and in the league switcher (arrow keys pick there).
+      const inMenu = before.startsWith('/platform') && path.startsWith('/platform');
+      before = path;
+      if (!moved || inMenu || document.activeElement === this.switcher()?.nativeElement) return;
+      this.focusPage();
+    });
     // Set on the select once its options are rendered.
     afterRenderEffect(() => {
       this.choices();
@@ -111,6 +128,10 @@ export class App {
         void this.leagues.restore(uid);
       }
     });
+  }
+
+  protected focusPage(): void {
+    this.page().nativeElement.focus({ preventScroll: true });
   }
 
   /** Opens the picked league, on the same page if a league page is open, else its standings. */

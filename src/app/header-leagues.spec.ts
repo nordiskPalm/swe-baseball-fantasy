@@ -53,7 +53,10 @@ describe('header', () => {
     select()!.dispatchEvent(new Event('change'));
   };
 
-  beforeEach(() => localStorage.removeItem('league'));
+  beforeEach(() => {
+    localStorage.removeItem('league');
+    document.title = 'app';
+  });
 
   /** Starts the app directly on a page, like a refresh. */
   async function start(path: string, leagueIds: string[], platformAdmin = true) {
@@ -148,6 +151,66 @@ describe('header', () => {
     expect(header().querySelector('.league')).toBeNull();
   });
 
+  it('names each page in the title, and moves the focus to a new page', async () => {
+    await start('/players', ['a', 'b']);
+    await vi.waitFor(() => expect(document.title).toBe('Players · app'));
+    await vi.waitFor(() => expect(shown()).toBe('League A'));
+    expect(document.activeElement).toBe(document.body);
+    await go('/l/a/teams');
+    await vi.waitFor(() => expect(document.title).toBe('Teams · app'));
+    const main = fixture.nativeElement.querySelector('main') as HTMLElement;
+    await vi.waitFor(() => expect(document.activeElement).toBe(main));
+    expect(main.getAttribute('aria-label')).toBe('Teams');
+
+    // Arrow keys pick in the switcher, so it keeps the focus.
+    select()!.focus();
+    pick('b');
+    await vi.waitFor(() => expect(url()).toBe('/l/b/teams'));
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(select());
+  });
+
+  describe('start page', () => {
+    const page = () => (fixture.nativeElement as HTMLElement).querySelector('main')!;
+    const submit = async (code: string) => {
+      const input = page().querySelector<HTMLInputElement>('.code-input')!;
+      input.value = code;
+      input.dispatchEvent(new Event('input'));
+      page()
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { cancelable: true }));
+      await fixture.whenStable();
+    };
+
+    it('lets a new user join with a code or create a league', async () => {
+      await start('/players', []);
+      await go('/');
+      await vi.waitFor(() =>
+        expect([...page().querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+          'Join a league',
+          'Create a league',
+        ]),
+      );
+      expect(page().querySelector('.choice a')?.getAttribute('href')).toContain('/create');
+
+      await submit('abc');
+      expect(page().querySelector('[role=alert]')?.textContent).toContain('Check the code');
+      expect(url()).toBe('/');
+
+      expect(page().querySelector('.code-input')?.getAttribute('aria-invalid')).toBe('true');
+
+      await submit(' abc-234 ');
+      await vi.waitFor(() => expect(url()).toBe('/join/ABC234'));
+    });
+
+    it('lists the leagues of a user who has some', async () => {
+      await start('/players', ['a', 'b']);
+      await go('/');
+      await vi.waitFor(() => expect(page().querySelectorAll('.leagues a')).toHaveLength(2));
+      expect(page().querySelector('form')).toBeNull();
+    });
+  });
+
   describe('account menu', () => {
     const toggle = () => header().querySelector<HTMLButtonElement>('button[aria-expanded]')!;
     const menu = () => header().querySelector<HTMLElement>('#account-menu')!;
@@ -178,7 +241,8 @@ describe('header', () => {
       await vi.waitFor(() => expect(menu().hidden).toBe(false));
       menu().querySelector('a')!.click();
       await vi.waitFor(() => expect(menu().hidden).toBe(true));
-      expect(document.activeElement).toBe(toggle());
+      // The page it opened gets the focus.
+      await vi.waitFor(() => expect(document.activeElement?.tagName).toBe('MAIN'));
 
       toggle().click();
       await vi.waitFor(() => expect(menu().hidden).toBe(false));

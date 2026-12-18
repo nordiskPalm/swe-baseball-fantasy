@@ -78,8 +78,8 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Visual identity: name, logo, colours, type and team badges; a small design system (`src/styles/tokens.css`, shared styles in `src/styles.scss`)
 - [x] Mobile-first navigation: bar at the bottom on phones, league switcher, clear admin entry points
 - [ ] User review of the key flows (sign up, create a team, join a league, set roles, transfer window, follow the standings), with fixes
-- [ ] Onboarding: a first-visit guide and empty states that explain the next step
-- [ ] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
+- [x] Onboarding: a first-visit guide and empty states that explain the next step
+- [x] Loading, empty and error states; accessibility (WCAG AA: contrast, keyboard, screen reader)
 - [x] Swedish (default) and English, with a switch
 - [ ] Done when: a new user can join a league and set up a team on a phone without help
 

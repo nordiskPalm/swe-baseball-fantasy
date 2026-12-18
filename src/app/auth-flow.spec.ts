@@ -86,6 +86,19 @@ describe('auth flow', () => {
     expect(TestBed.inject(Router).url).toBe('/join');
   });
 
+  // Regression: the header's "Log in" dropped the return url, and with it the league's code.
+  it('keeps the invite for a new user from a shared link', async () => {
+    setup();
+    const fixture = TestBed.createComponent(App);
+    fixture.autoDetectChanges();
+    await TestBed.inject(Router).navigateByUrl('/join/ABC234');
+    const app = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => expect(app.querySelector('h1')?.textContent).toBe('Create an account'));
+    expect(TestBed.inject(Router).url).toContain('returnUrl=%2Fjoin%2FABC234');
+    expect(app.querySelector('main')?.textContent).toContain('to join the league');
+    expect(app.querySelector('header a[href*=login]')).toBeNull();
+  });
+
   // Regression: with no user there is no await in apply(), so the "is this still the
   // latest state" check ran before the state was registered and the user was never cleared.
   it('resolves to logged out on a first visit without a session', async () => {

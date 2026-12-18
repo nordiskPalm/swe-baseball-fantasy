@@ -19,6 +19,10 @@ app-message + .btn {
   }
 }
 
+app-checklist {
+  margin-top: var(--space-6);
+}
+
 app-team-transfers {
   margin: var(--space-7) 0 var(--space-12);
 }

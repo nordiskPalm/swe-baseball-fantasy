@@ -50,9 +50,9 @@ export function randomJoinCode(random: () => number = Math.random): string {
   ).join('');
 }
 
-/** Typed codes: trims and uppercases; '' if it can't be a code. */
+/** Typed codes: uppercases, and drops spaces and hyphens; '' if it can't be a code. */
 export function normalizeJoinCode(input: string): string {
-  const code = input.trim().toUpperCase();
+  const code = input.replace(/[\s-]/g, '').toUpperCase();
   return /^[A-Z0-9]{6,10}$/.test(code) ? code : '';
 }
 

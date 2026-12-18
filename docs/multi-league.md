@@ -9,7 +9,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - **Each league decides its own game settings:** roster lock, transfers, the team cap (`maxTeams`) and later the draft type.
 - **Leagues are private to their members:** users with a team in the league, its admins and the platform admin.
 - **`admins/{uid}` stays the platform-admin collection** (no separate `platformAdmins`).
-- The pilot season runs as a league with the id `default` ("Pilot league"), migrated from the single-league data in v0.4.0. It goes away in the [clean start](#clean-start), and the pilot gets a new league.
+- The first league had the id `default` ("Pilot league"), migrated from the single-league data in v0.4.0. It was deleted in the [clean start](#clean-start), and the pilot season gets a new league.
 
 **Status:** done in Milestone 4 (v0.4.0, legacy paths removed after it). The rules for the paths below are in `firestore.rules`, tested in `tests/rules/league.rules-test.ts` (creating, joining, visibility, admins) and `tests/rules/league-rosters.rules-test.ts` (teams, rosters and transfers in a league). The app: league routes `#/l/:leagueId/...` (`standings` since v0.7.0, `team`, `teams`, `teams/:id`, `admin`), "my leagues" on the start page with a switcher in the header, the league opened last remembered on the device (so the menu and the player list know it on pages outside a league), joining at `#/join` (or a shared `#/join/CODE` link), creating at `#/create` (the season is the latest in `seasons`, never before this year), and league settings for its admin (name, max teams, a new join code).
 
@@ -78,7 +78,7 @@ Built for v0.9.0 (`access.service.ts`, `#/access`, `#/platform/access`). Only pe
 - **Limits:** Firebase can't stop someone from creating an account without a backend. An account without access can't do anything. A shared code can be passed on, so it has a limit and can be turned off.
 
 ### Clean start
-Everything in the live project before this is test data. It is wiped once, when v0.9.0 is released and its rules are deployed, so nobody has to be given access afterwards.
+**Done on 2026-12-18**, just before v0.9.0, with its rules already deployed. Step 6 is what remains. Everything in the live project before this was test data, wiped once so nobody has to be given access afterwards.
 - **Deleted:** every Firestore collection (leagues, teams, codes, users, clubs, players, seasons, scoring, rounds, games, stats and points) and every user in Authentication.
 - **Kept:** the platform admin's Google account and its `admins/{uid}` doc.
 - **Steps:**

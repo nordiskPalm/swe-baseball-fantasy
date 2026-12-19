@@ -92,7 +92,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 
 ### ⬜ Milestone 10: Soft launch (v1.0.0)
 - [ ] Move to the address fantasybaseboll.se (domain, Firebase authorized domains, base href)
-- [ ] Pilot season with players from one club, in a new league (see [docs/rules.md](docs/rules.md#pilot-season))
+- [ ] Pilot season with players from all 5 Elitserien teams, in a new league (see [docs/rules.md](docs/rules.md#pilot-season))
 - [ ] Invite friends or a club's supporters, with the app code
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [ ] Rules/FAQ page

@@ -27,7 +27,22 @@ export interface PlayerSort {
   dir: 'asc' | 'desc';
 }
 
-const POSITION_ORDER = ['P', 'C', '1B', '2B', '3B', 'SS', 'IF', 'LF', 'CF', 'RF', 'OF', 'DH', 'UT'];
+const POSITION_ORDER = [
+  'P',
+  'C',
+  '1B',
+  '2B',
+  '3B',
+  'SS',
+  'IF',
+  'LF',
+  'CF',
+  'RF',
+  'OF',
+  'DH',
+  'UT',
+  'UTL',
+];
 
 /** Case- and accent-insensitive, so "ohman" finds "Öhman". */
 function fold(text: string): string {

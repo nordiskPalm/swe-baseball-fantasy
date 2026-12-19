@@ -8,6 +8,7 @@ const p = (name: string, clubId: string, positions: string[], active = true): Pl
   positions,
   jersey: null,
   active,
+  ...{ firstName: 'A', lastName: 'B', bats: 'R', throws: 'R', sourceUrl: '' },
 });
 const players = [
   p('Dana Öhman', 'exe', ['2B']),

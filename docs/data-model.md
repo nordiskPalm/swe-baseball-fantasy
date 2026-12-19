@@ -10,8 +10,8 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 - `seasons/{year}` **(global)**, set on `#/platform/seasons`: `openingDay` (Timestamp; team details lock from then, unset = open). A league plays the season in `leagues/{id}.season`.
 - `leagues/{id}.settings` **(per league)**, set on the league admin page: `rosterLock` (`auto` = draft picks and roles lock at `openingDay`, the default; `locked`; `open` = never locked), `transferPhase` (`closed` = the default, `reservations` = the pre-window, or `open`), `transferRound` (int from 1 or null: `rosterV2` counts from this round), `maxTeams` (2–30). Roster size is fixed in the code: 6 players, 2 pitching (`P`) and 4 batting (`B`); no transfer limit.
 - `clubs/{clubId}` **(global)**: name, shortName.
-- `clubs/{clubId}` and `players/{playerId}` use stable IDs derived from the data (`clubId` = slug of the short name, `playerId` = `{clubId}-{slug of name}`), so re-importing updates instead of duplicating.
-- `players/{playerId}` **(global)**: name, clubId, `positions` (list such as `["P", "SS"]`, display and filters only), jersey (number or null), active. Players are never deleted, only set inactive.
+- `clubs/{clubId}` and `players/{playerId}` use the IDs of stats.baseboll-softboll.se (`team_id` and `player_id`, as strings), so re-importing updates instead of duplicating. Names are not unique: never match players by name. See [Importing players](#importing-players).
+- `players/{playerId}` **(global)**: name (first and last), firstName, lastName, clubId, `positions` (list such as `["P", "SS"]`, display and filters only), jersey (number or null), active, `bats` (`R`, `L` or `S`), `throws` (`R` or `L`), `sourceUrl` (the player's page on the stats site). Players are never deleted, only set inactive.
 - `meta/playerPool` **(global)**: denormalized copy of all clubs and players (`clubs`, `players`, `updatedAt`), rewritten by the admin import. The player list reads only this doc (1 read).
 - `rounds/{season}-{number}` **(global)**, set on `#/platform/games`: season, number, `startDate` and `endDate` (`YYYY-MM-DD`, informative only), `revision` (goes up by one when a game or its stats change the points), `publishedRevision` and `publishedAt` (null = never published). The round has changed since it was published when the two revisions differ.
 - `games/{gameId}` **(global)**, set on `#/platform/games`: season, roundId, `startsAt` (Timestamp), homeClubId, awayClubId, status (`scheduled`, or `played` once it has stats). Each game of a doubleheader is its own record. A postponed game is moved to the round when it is played.
@@ -28,6 +28,16 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 - Security rules check the roster shape: 6 entries, 6 distinct player ids, roles `P`/`B`/`null` with at most 2 `P` and 4 `B`. For the draft (entered by the league admin) unique ownership and active players are checked by the draft board; in the transfer window the rules enforce them through `ownership`.
 - `leagues/{id}/roundScores/{roundId}` **(per league)**: season, number and `teams`, by team id: `points`, `games`, `source` (`rosterV1` or `rosterV2`) and `roster`, the roster used with each player's points and games. One doc per round for the whole league.
 - `leagues/{id}/meta/standings` **(per league)**: `season`, `rounds` (published round numbers) and `teams` in table order: name, short name, rank (shared when points are equal), points, games, and points (`rounds`) and games (`roundGames`) per round, and `players`: the points and games each player has given the team (also those who have left it), in the role and rounds that counted. The league table, and the player totals on My team, in 1 read. Only Publish writes it; league admins can't.
+
+## Importing players
+The platform admin imports on `#/platform/players`, with a preview before anything is written (`src/app/core/player-import.ts`). The files are roster exports from stats.baseboll-softboll.se, as CSV (a byte order mark is fine, comma or semicolon separated). Examples: [sample-teams.csv](../public/sample-teams.csv) and [sample-players.csv](../public/sample-players.csv).
+
+- **Teams:** `team_id`, `team_code`, `name`, `elitserien` (only `true` is imported). Needed when a club is new or renamed. May be imported in the same run as the players.
+- **Players:** `player_id`, `first_name`, `last_name`, `team_id`, `team_code`, `jersey_number` (empty or 0 = unknown, stored as null), `positions` (slash-separated), `bats`, `throws`, `source_url`. Other columns are ignored.
+- **Birth years** are never stored or shown. The real files contain them, so keep the files in `data/`, which git ignores.
+- **Rows with errors** are skipped and listed with their line. The players on them keep what they had. If a row has no readable `player_id`, nobody is set inactive.
+- **Players missing from the file** become inactive. Always import the full list, not one club at a time.
+- Only `clubs`, `players` and `meta/playerPool` are written, never rosters or roles.
 
 ## Rounds
 - A round is a block of games, not a calendar week. The admin assigns each game to a round manually.

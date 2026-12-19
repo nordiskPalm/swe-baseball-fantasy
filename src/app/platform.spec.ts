@@ -155,12 +155,61 @@ describe('platform console', () => {
     expect(names).toEqual(['Al', 'Bo']);
   });
 
+  it('imports teams and players, reports it, and has nothing to do the second time', async () => {
+    await setup(true);
+    const site = 'https://stats.baseboll-softboll.se/en/teams/901/players';
+    const csv = [
+      'player_id,first_name,last_name,team_id,team_code,jersey_number,positions,bats,throws,source_url',
+      `101,Åsa,Welin-Berger,901,EXE,0,P/OF,R,R,${site}/101`,
+      `102,Bo,Ek,901,EXE,x,C,R,R,${site}/102`,
+    ].join('\n');
+    docs['players/103'] = { name: 'Old', clubId: '901', positions: [], active: true };
+    docs['leagues/l1/teams/u1'] = { rosterV1: [{ playerId: '101', role: 'P' }] };
+    await harness.navigateByUrl('/platform/players');
+    const button = (text: string) =>
+      [...page().querySelectorAll('button')].find((b) => b.textContent!.trim() === text);
+    const preview = async () => {
+      await vi.waitFor(() => expect(button('Preview')?.disabled).toBe(false));
+      button('Preview')!.click();
+    };
+
+    const area = page().querySelector('textarea')!;
+    area.value = csv;
+    area.dispatchEvent(new Event('input'));
+    await preview();
+    await vi.waitFor(() => expect(page().textContent).toContain('Add the teams file'));
+    expect(page().textContent).toContain('nothing can be imported');
+    expect(button('Apply import')).toBeUndefined();
+
+    const input = page().querySelector<HTMLInputElement>('input[type=file]')!;
+    const file = { text: async () => 'team_id,team_code,name,elitserien\n901,EXE,Eagles,true' };
+    Object.defineProperty(input, 'files', { value: [file] });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(page().textContent).not.toContain('Add the teams file'));
+    await preview();
+    await vi.waitFor(() => expect(button('Apply import')).toBeTruthy());
+    expect(docs['players/101']).toBeUndefined();
+    button('Apply import')!.click();
+    await vi.waitFor(() => expect(page().textContent).toContain('Import done'));
+    expect(page().textContent).toMatch(/1\s+New players/);
+    expect(page().textContent).toMatch(/1\s+Skipped rows/);
+    expect(page().textContent).toContain('Line 3: Jersey "x" is not a number.');
+    expect(docs['clubs/901']).toEqual({ name: 'Eagles', shortName: 'EXE' });
+    expect(docs['players/101']).toMatchObject({ name: 'Åsa Welin-Berger', jersey: null });
+    expect(docs['players/102']).toBeUndefined();
+    expect(docs['players/103']['active']).toBe(false);
+    expect(docs['leagues/l1/teams/u1']).toEqual({ rosterV1: [{ playerId: '101', role: 'P' }] });
+
+    await preview();
+    await vi.waitFor(() => expect(page().textContent).toContain('Nothing to import.'));
+  });
+
   it('imports a stats file into the table, and saves it once corrected', async () => {
     await setup(true);
     const player = (id: string, name: string) => ({ id, name, clubId: 'shk', active: true });
     docs['meta/playerPool'] = {
       clubs: [{ id: 'shk', name: 'Hawks', shortName: 'SHK' }],
-      players: [player('shk-al', 'Al'), player('shk-bo', 'Bo')],
+      players: [player('101', 'Al'), player('102', 'Bo')],
     };
     docs['config/scoring'] = { ...DEFAULT_SCORING, gamesCapPerRound: null };
     docs['seasons/2027'] = {};
@@ -177,19 +226,19 @@ describe('platform console', () => {
       el.dispatchEvent(new Event('input'));
     };
     const importCsv = async (rows: string) => {
-      type(page().querySelector('textarea')!, `clubShort,name,AB,H,IP\n${rows}`);
+      type(page().querySelector('textarea')!, `player_id,AB,H,IP\n${rows}`);
       await vi.waitFor(() => expect(button('Put in the table').disabled).toBe(false));
       button('Put in the table').click();
     };
     await vi.waitFor(() => expect(page().querySelector('textarea')).toBeTruthy());
 
-    await importCsv('SHK,Al,4,2,\nSHK,Nobody,1,0,');
+    await importCsv('101,4,2,\n999,1,0,');
     await vi.waitFor(() =>
-      expect(page().textContent).toContain('Line 3: Nobody (SHK) is not in the player list.'),
+      expect(page().textContent).toContain('Line 3: Player 999 is not in the player list.'),
     );
     expect(page().querySelector('tbody')).toBeNull();
 
-    await importCsv('SHK,Al,4,5,\nSHK,Bo,0,0,2.1');
+    await importCsv('101,4,5,\n102,0,0,2.1');
     await vi.waitFor(() => expect(page().textContent).toContain('Al: H is more than AB.'));
     expect(button('Save stats').disabled).toBe(true);
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
@@ -210,8 +259,8 @@ describe('platform console', () => {
     button('Save stats').click();
     await vi.waitFor(() => expect(docs['gameStats/g1']).toBeDefined());
     expect(docs['gameStats/g1']['lines']).toMatchObject({
-      'shk-al': { batting: { atBat: 4, single: 2 } },
-      'shk-bo': { pitching: { out: 7 } },
+      '101': { batting: { atBat: 4, single: 2 } },
+      '102': { pitching: { out: 7 } },
     });
     expect(docs['games/g1']['status']).toBe('played');
     expect(docs['rounds/2027-1']['revision']).toBe(1);

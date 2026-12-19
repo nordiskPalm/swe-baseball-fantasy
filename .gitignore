@@ -49,3 +49,6 @@ serviceAccount*.json
 .env
 # Firebase emulator logs
 *-debug.log
+
+# Player and team files from the stats site: they have birth years, and the repo is public
+/data/

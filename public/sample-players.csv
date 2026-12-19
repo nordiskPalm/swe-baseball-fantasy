@@ -1,16 +1,16 @@
-club,clubShort,name,jersey,positions
-Exempelby Eagles,EXE,Anna Andersson,12,P/SS
-Exempelby Eagles,EXE,Björn Berg,7,C
-Exempelby Eagles,EXE,Carl Ek,23,P/OF
-Exempelby Eagles,EXE,Dana Öhman,4,2B
-Exempelby Eagles,EXE,Erik Ståhl,,OF
-Fiktiva Falcons,FIK,Filip Fors,9,P/1B
-Fiktiva Falcons,FIK,Greta Grön,15,SS
-Fiktiva Falcons,FIK,Hugo Hägg,31,P
-Fiktiva Falcons,FIK,Ida Ivarsson,2,C/3B
-Fiktiva Falcons,FIK,Johan Järv,18,OF/P
-Påhittade Pirates,PAH,Karl Kvist,5,3B
-Påhittade Pirates,PAH,Lina Lund,11,P/OF
-Påhittade Pirates,PAH,Måns Mört,21,1B
-Påhittade Pirates,PAH,Nils Norén,33,P
-Påhittade Pirates,PAH,Olle Åkesson,8,SS/P
+player_id,first_name,last_name,team_id,team_code,team_name,jersey_number,positions,bats,throws,source_url
+9001,Anna,Andersson,901,EXE,Exempelby Eagles,12,P/SS,L,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/901/players/9001
+9002,Björn,Berg,901,EXE,Exempelby Eagles,7,C,S,L,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/901/players/9002
+9003,Carl,Ek,901,EXE,Exempelby Eagles,,P/OF,R,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/901/players/9003
+9004,Dana,Öhman,901,EXE,Exempelby Eagles,4,2B,L,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/901/players/9004
+9005,Erik,Ståhl,901,EXE,Exempelby Eagles,,UTL,S,L,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/901/players/9005
+9006,Filip,Fors,902,FIK,Fiktiva Falcons,9,P/1B,R,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/902/players/9006
+9007,Greta,Grön,902,FIK,Fiktiva Falcons,15,SS,L,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/902/players/9007
+9008,Hugo,Hägg,902,FIK,Fiktiva Falcons,31,P,S,L,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/902/players/9008
+9009,Ida,Ivarsson,902,FIK,Fiktiva Falcons,2,C/3B,R,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/902/players/9009
+9010,Johan,Järv,902,FIK,Fiktiva Falcons,,OF/P,L,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/902/players/9010
+9011,Karl,Kvist,903,PAH,Påhittade Pirates,5,3B,S,L,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/903/players/9011
+9012,Lina,Lund,903,PAH,Påhittade Pirates,11,P/OF,R,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/903/players/9012
+9013,Måns,Mört,903,PAH,Påhittade Pirates,21,1B,L,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/903/players/9013
+9014,Nils,Norén,903,PAH,Påhittade Pirates,,P,S,L,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/903/players/9014
+9015,Olle,Åkesson,903,PAH,Påhittade Pirates,8,SS/P,R,R,https://stats.baseboll-softboll.se/en/events/2026-elitserien-baseboll/teams/903/players/9015

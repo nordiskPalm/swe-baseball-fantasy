@@ -2,7 +2,6 @@ import { t } from '../i18n/strings';
 import { Player } from '../models/player';
 import { StatLine } from '../models/stats';
 import { csvLines, detectDelimiter, splitCsvLine } from './csv';
-import { slugify } from './slug';
 
 /**
  * Pure helpers for entering one game's stats. A CSV (docs/stats-csv.md) is read into the
@@ -10,7 +9,9 @@ import { slugify } from './slug';
  * No Firebase here, so it is easy to unit test.
  */
 
-const KEY_COLUMNS = ['clubShort', 'name'] as const;
+const KEY_COLUMNS = ['player_id'] as const;
+/** Allowed so people can read the file, but never used to find the player. */
+const INFO_COLUMNS = ['first_name', 'last_name', 'team_code'] as const;
 export const STAT_COLUMNS = [
   'AB',
   'H',
@@ -37,7 +38,11 @@ export const STAT_COLUMNS = [
 ] as const;
 export type StatColumn = (typeof STAT_COLUMNS)[number];
 
-export const STATS_CSV_COLUMNS: readonly string[] = [...KEY_COLUMNS, ...STAT_COLUMNS];
+export const STATS_CSV_COLUMNS: readonly string[] = [
+  ...KEY_COLUMNS,
+  ...INFO_COLUMNS,
+  ...STAT_COLUMNS,
+];
 
 /** One player's row as entered: the text per column, missing or '' = 0. */
 export interface StatRow {
@@ -123,7 +128,7 @@ export function readStatsCsv(text: string, players: Player[]): StatsFile {
     });
   }
 
-  const playerIds = new Set(players.map((p) => p.id));
+  const names = new Map(players.map((p) => [p.id, p.name]));
   const seen = new Map<string, number>();
   for (let i = headerIndex + 1; i < lines.length; i++) {
     const cells = splitCsvLine(lines[i], delimiter).map((c) => c.trim());
@@ -139,18 +144,17 @@ export function readStatsCsv(text: string, players: Player[]): StatsFile {
       continue;
     }
     const cell = (name: string) => cells[col(name)] ?? '';
-    const name = cell('name').replace(/\s+/g, ' ');
-    const clubShort = cell('clubShort');
-    if (!name || !clubShort) {
+    const playerId = cell('player_id');
+    if (!playerId) {
       result.errors.push({ line, message: t('import.stats.required') });
       continue;
     }
-    const playerId = `${slugify(clubShort)}-${slugify(name)}`;
+    const name = names.get(playerId);
     const firstLine = seen.get(playerId);
-    if (!playerIds.has(playerId)) {
+    if (name === undefined) {
       result.errors.push({
         line,
-        message: t('import.stats.unknownPlayer', { name, club: clubShort }),
+        message: t('import.stats.unknownPlayer', { id: playerId }),
       });
     } else if (firstLine !== undefined) {
       result.errors.push({ line, message: t('import.duplicateLine', { name, line: firstLine }) });

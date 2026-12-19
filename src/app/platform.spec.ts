@@ -182,7 +182,7 @@ describe('platform console', () => {
     expect(button('Apply import')).toBeUndefined();
 
     const input = page().querySelector<HTMLInputElement>('input[type=file]')!;
-    const file = { text: async () => 'team_id,team_code,name,elitserien\n901,EXE,Eagles,true' };
+    const file = { text: async () => 'team_id,team_code,name\n901,EXE,Eagles' };
     Object.defineProperty(input, 'files', { value: [file] });
     input.dispatchEvent(new Event('change'));
     await vi.waitFor(() => expect(page().textContent).not.toContain('Add the teams file'));

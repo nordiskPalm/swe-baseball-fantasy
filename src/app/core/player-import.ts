@@ -11,7 +11,7 @@ import { csvLines, detectDelimiter, splitCsvLine } from './csv';
  * row required, columns in any order, comma or semicolon separated. Other columns are ignored.
  */
 
-export const TEAM_COLUMNS = ['team_id', 'team_code', 'name', 'elitserien'] as const;
+export const TEAM_COLUMNS = ['team_id', 'team_code', 'name'] as const;
 export const PLAYER_COLUMNS = [
   'player_id',
   'first_name',
@@ -131,7 +131,6 @@ function readTeams(text: string, result: ParsedImport): void {
       if (first !== undefined) return t('import.duplicateLine', { name: id, line: first });
       seen.set(id, line);
       if (!shortName || !name) return t('import.required', { columns: 'team_code, name' });
-      if (get('elitserien').toLowerCase() !== 'true') return t('import.teams.notElitserien');
       return null;
     };
     const message = problem();

@@ -2,9 +2,9 @@ import { Club } from '../models/club';
 import { Player } from '../models/player';
 import { PLAYER_COLUMNS, diffImport, mergeImport, parseImport } from './player-import';
 
-const TEAMS = `team_id,team_code,name,elitserien
-901,EXE,Exempelby Eagles,true
-902,FIK,Fiktiva Falcons,true`;
+const TEAMS = `team_id,team_code,name
+901,EXE,Exempelby Eagles
+902,FIK,Fiktiva Falcons`;
 const clubs: Club[] = [
   { id: '901', name: 'Exempelby Eagles', shortName: 'EXE' },
   { id: '902', name: 'Fiktiva Falcons', shortName: 'FIK' },
@@ -63,9 +63,7 @@ describe('parseImport', () => {
   it('reports files that cannot be used', () => {
     const messages = (teams: string, players: string) =>
       parseImport(teams, players, clubs).errors.map((e) => `${e.file}: ${e.message}`);
-    expect(messages('team_id,name\n1,A', '')).toEqual([
-      'teams: Missing column(s): team_code, elitserien.',
-    ]);
+    expect(messages('team_id,name\n1,A', '')).toEqual(['teams: Missing column(s): team_code.']);
     expect(messages('', 'name\nAnna')[0]).toContain('players: Missing column(s): player_id');
     expect(messages('', file())).toEqual(['players: The file has no rows.']);
   });
@@ -98,9 +96,9 @@ describe('parseImport', () => {
     ]);
   });
 
-  it('skips teams that are not in Elitserien, and their players', () => {
-    const teams = `${TEAMS}\n903,VAL,Exhibition,false`;
-    const r = parseImport(teams, file(cells('101', { team_id: '903', team_code: 'VAL' })), []);
+  it('skips teams without a code or name, and their players', () => {
+    const teams = `${TEAMS}\n903,,Nameless`;
+    const r = parseImport(teams, file(cells('101', { team_id: '903', team_code: 'NAM' })), []);
     expect(r.clubs).toEqual(clubs);
     expect(r.players).toEqual([]);
     expect(r.errors.map((e) => [e.file, e.line])).toEqual([

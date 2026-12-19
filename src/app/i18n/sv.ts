@@ -691,7 +691,6 @@ export const sv = {
   'import.noRows': 'Filen har inga rader.',
   'import.badId': '{column} "{value}" är inte ett giltigt ID.',
   'import.required': '{columns} måste fyllas i.',
-  'import.teams.notElitserien': 'Inte ett lag i Elitserien.',
   'import.players.unknownTeam': 'Laget {id} är okänt. Lägg till lagfilen.',
   'import.players.jersey': 'Tröjnummer "{value}" är inte ett tal.',
   'import.players.teamCode': 'Laget {id} har koden {code}, inte "{value}".',

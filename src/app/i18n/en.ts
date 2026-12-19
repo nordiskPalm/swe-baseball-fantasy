@@ -676,7 +676,6 @@ export const en: Record<StringKey, string> = {
   'import.noRows': 'The file has no rows.',
   'import.badId': '{column} "{value}" is not a valid ID.',
   'import.required': '{columns} are required.',
-  'import.teams.notElitserien': 'Not a team in Elitserien.',
   'import.players.unknownTeam': 'Team {id} is unknown. Add the teams file.',
   'import.players.jersey': 'Jersey "{value}" is not a number.',
   'import.players.teamCode': 'Team {id} has the code {code}, not "{value}".',

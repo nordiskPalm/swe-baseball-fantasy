@@ -32,7 +32,7 @@ Raw stats are kept separate from calculated points so scoring can be fixed and r
 ## Importing players
 The platform admin imports on `#/platform/players`, with a preview before anything is written (`src/app/core/player-import.ts`). The files are roster exports from stats.baseboll-softboll.se, as CSV (a byte order mark is fine, comma or semicolon separated). Examples: [sample-teams.csv](../public/sample-teams.csv) and [sample-players.csv](../public/sample-players.csv).
 
-- **Teams:** `team_id`, `team_code`, `name`, `elitserien` (only `true` is imported). Needed when a club is new or renamed. May be imported in the same run as the players.
+- **Teams:** `team_id`, `team_code`, `name`. Other columns are ignored. Needed when a club is new or renamed. May be imported in the same run as the players.
 - **Players:** `player_id`, `first_name`, `last_name`, `team_id`, `team_code`, `jersey_number` (empty or 0 = unknown, stored as null), `positions` (slash-separated), `bats`, `throws`, `source_url`. Other columns are ignored.
 - **Birth years** are never stored or shown. The real files contain them, so keep the files in `data/`, which git ignores.
 - **Rows with errors** are skipped and listed with their line. The players on them keep what they had. If a row has no readable `player_id`, nobody is set inactive.

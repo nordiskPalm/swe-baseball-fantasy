@@ -22,24 +22,36 @@ service cloud.firestore {
     }
 
     function validPlayer(d) {
-      return d.keys().hasOnly(['name', 'clubId', 'positions', 'jersey', 'active'])
+      return d.keys().hasOnly(['name', 'firstName', 'lastName', 'clubId', 'positions', 'jersey',
+          'active', 'bats', 'throws', 'sourceUrl'])
         && d.name is string && d.name.size() > 0
+        && d.firstName is string && d.firstName.size() > 0
+        && d.lastName is string && d.lastName.size() > 0
+        && d.bats in ['R', 'L', 'S'] && d.throws in ['R', 'L']
+        && d.sourceUrl is string
         && d.clubId is string && d.clubId.size() > 0
         && d.positions is list
         && (d.jersey == null || d.jersey is int)
         && d.active is bool;
     }
 
+    // Clubs and players have the stats site's ids (team_id and player_id).
+    function siteId(id) {
+      return id.matches('^[1-9][0-9]*$');
+    }
+
     match /clubs/{clubId} {
       allow read: if true;
-      allow create, update: if isAdmin() && validClub(request.resource.data);
+      allow create, update: if isAdmin() && siteId(clubId)
+        && validClub(request.resource.data);
       allow delete: if false;
     }
 
     // Never deleted, only set inactive, because stats reference players.
     match /players/{playerId} {
       allow read: if true;
-      allow create, update: if isAdmin() && validPlayer(request.resource.data);
+      allow create, update: if isAdmin() && siteId(playerId)
+        && validPlayer(request.resource.data);
       allow delete: if false;
     }
 

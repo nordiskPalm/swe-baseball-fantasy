@@ -35,9 +35,9 @@ Per player per game. The platform admin sets the values on `#/platform/scoring`.
 | Hit batter | −1 |
 
 ## Pilot season
-The first season is a pilot with players from **one club only**, so the game schedule is predictable while the game is tested. It runs in a new league, created after the test data is wiped (Milestone 9).
-- The admin imports only that club's players.
-- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (e.g. 24 players → 4 teams). The admin caps sign-ups accordingly.
+The first season is a pilot with players from **all 5 teams in Elitserien**. It runs in a new league, created after the test data is wiped (Milestone 9).
+- The admin imports all the teams and their players (see [data-model.md](data-model.md#importing-players)).
+- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (149 players → 24 teams). The admin caps sign-ups accordingly.
 
 ## Rounds and uneven schedules
 - Admin assigns games to rounds manually. Season total is the main standing; round scores are a breakdown.

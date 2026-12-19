@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Player } from '../models/player';
-import { parsePlayerCsv } from './player-import';
+import { parseImport } from './player-import';
 import {
   STATS_CSV_COLUMNS,
   StatRow,
@@ -11,21 +11,24 @@ import {
   toStatRow,
 } from './stats-import';
 
+const ANNA = '101';
+const BJORN = '102';
+const GRETA = '201';
+
 const player = (id: string, name: string, active = true): Player => ({
   id,
   name,
-  clubId: id.split('-')[0],
+  clubId: id[0] === '1' ? '901' : '902',
   positions: [],
   jersey: null,
   active,
+  ...{ firstName: 'A', lastName: 'B', bats: 'R', throws: 'R', sourceUrl: '' },
 });
 const players = [
-  player('exe-anna-andersson', 'Anna Andersson'),
-  player('exe-bjorn-berg', 'Björn Berg'),
-  player('fik-greta-gron', 'Greta Grön', false),
+  player(ANNA, 'Anna Andersson'),
+  player(BJORN, 'Björn Berg'),
+  player(GRETA, 'Greta Grön', false),
 ];
-const ANNA = 'exe-anna-andersson';
-const BJORN = 'exe-bjorn-berg';
 
 /** Everything Anna can have in a game. */
 const full: StatRow['values'] = {
@@ -47,22 +50,22 @@ describe('innings', () => {
 
 describe('readStatsCsv', () => {
   const HEADER = STATS_CSV_COLUMNS.join(',');
-  const row = (name: string, stats: Record<string, string> = {}, club = 'EXE') =>
-    STATS_CSV_COLUMNS.map((c) => ({ clubShort: club, name, ...stats })[c] ?? '').join(',');
+  const row = (id: string, stats: Record<string, string> = {}) =>
+    STATS_CSV_COLUMNS.map((c) => ({ player_id: id, ...stats })[c] ?? '').join(',');
   const read = (...rows: string[]) => readStatsCsv([HEADER, ...rows].join('\n'), players);
 
   it('reads rows with their player', () => {
-    expect(read(row('Anna Andersson', full))).toEqual({
+    expect(read(row(ANNA, full))).toEqual({
       rows: [{ playerId: ANNA, values: full }],
       errors: [],
       warnings: [],
     });
-    expect(read('EXE,Björn Berg').rows[0].playerId).toBe(BJORN);
+    expect(read(BJORN).rows[0].playerId).toBe(BJORN);
   });
 
   it('reads a Swedish Excel export: semicolons, decimal commas and columns in any order', () => {
     const { rows, errors } = readStatsCsv(
-      '\uFEFFname;clubshort;ip;k;ab\r\nAnna Andersson;EXE;5,1;4\r\n;;;\r\n',
+      '\uFEFFip;Player_ID;k;ab\r\n5,1;101;4\r\n;;;\r\n',
       players,
     );
     expect(errors).toEqual([]);
@@ -71,30 +74,31 @@ describe('readStatsCsv', () => {
   });
 
   it('rejects a decimal comma in a comma separated file, as it shifts the values', () => {
-    expect(read(row('Anna Andersson', { IP: '5,1', K: '7' })).errors[0].message).toContain(
+    expect(read(row(ANNA, { IP: '5,1', K: '7' })).errors[0].message).toContain(
       'More values than columns',
     );
   });
 
   it('reports unknown and repeated players with their line', () => {
-    const { rows, errors } = read('EXE,Nobody', 'EXE,Anna Andersson', 'EXE,anna andersson');
+    const { rows, errors } = read('999', ANNA, `${ANNA},Someone,Else`, ',Anna,Andersson');
     expect(errors).toEqual([
-      { line: 2, message: 'Nobody (EXE) is not in the player list.' },
-      { line: 4, message: 'anna andersson is already on line 3.' },
+      { line: 2, message: 'Player 999 is not in the player list.' },
+      { line: 4, message: 'Anna Andersson is already on line 3.' },
+      { line: 5, message: 'player_id is required.' },
     ]);
     expect(rows).toHaveLength(1);
   });
 
   it('rejects wrong columns, and warns about missing stats', () => {
     const errors = (header: string) =>
-      readStatsCsv(`${header}\nEXE,Anna Andersson`, players).errors.map((e) => e.message);
-    expect(errors('club,name')).toEqual([
-      'Missing column(s): clubShort.',
-      'Unknown column(s): club.',
+      readStatsCsv(`${header}\n101`, players).errors.map((e) => e.message);
+    expect(errors('clubShort,first_name')).toEqual([
+      'Missing column(s): player_id.',
+      'Unknown column(s): clubshort.',
     ]);
-    expect(errors('clubShort,name,HRs')).toEqual(['Unknown column(s): hrs.']);
-    expect(errors('clubShort,name,H,H')).toEqual(['Repeated column(s): h.']);
-    const { warnings } = readStatsCsv('clubShort,name,AB,H\nEXE,Anna Andersson,3,1', players);
+    expect(errors('player_id,HRs')).toEqual(['Unknown column(s): hrs.']);
+    expect(errors('player_id,H,H')).toEqual(['Repeated column(s): h.']);
+    const { warnings } = readStatsCsv('player_id,AB,H\n101,3,1', players);
     expect(warnings[0].message).toContain('No column for 2B');
   });
 
@@ -105,10 +109,14 @@ describe('readStatsCsv', () => {
 
   it('accepts the sample file together with the sample players', () => {
     const sample = (name: string) => readFileSync(`public/${name}`, 'utf8');
-    const samplePlayers = parsePlayerCsv(sample('sample-players.csv')).players;
+    const samplePlayers = parseImport(
+      sample('sample-teams.csv'),
+      sample('sample-players.csv'),
+      [],
+    ).players;
     const { rows, errors, warnings } = readStatsCsv(sample('sample-stats.csv'), samplePlayers);
     expect([errors, warnings]).toEqual([[], []]);
-    const checked = checkStatRows(rows, samplePlayers, ['exe', 'fik']);
+    const checked = checkStatRows(rows, samplePlayers, ['901', '902']);
     expect([checked.errors, checked.warnings]).toEqual([[], []]);
     expect(checked.lines.length).toBeGreaterThan(3);
   });
@@ -119,7 +127,7 @@ describe('checkStatRows', () => {
     checkStatRows(
       rows.map(([playerId, values]) => ({ playerId, values })),
       players,
-      ['exe', 'lek'],
+      ['901', '903'],
     );
   const messages = (...rows: [string, StatRow['values']][]) =>
     check(...rows).errors.map((e) => e.message);
@@ -169,7 +177,7 @@ describe('checkStatRows', () => {
   });
 
   it('warns about inactive players and other clubs, but keeps them', () => {
-    const { lines, errors, warnings } = check(['fik-greta-gron', {}]);
+    const { lines, errors, warnings } = check([GRETA, {}]);
     expect(errors).toEqual([]);
     expect(lines).toHaveLength(1);
     expect(warnings.map((w) => w.message)).toEqual([

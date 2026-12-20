@@ -541,14 +541,16 @@ service cloud.firestore {
           && lActive(leagueId)
           && lBeforeOpeningDay(leagueId)
           && lOwnsCodeAfter(leagueId, request.resource.data.shortName, uid);
-        // The owner chooses roles for the drafted players, while rosters are open.
+        // The owner chooses roles for the drafted players, while rosters are open. Cheap
+        // checks first: a league admin changing their own team also needs the next rule,
+        // and a request may evaluate at most 1000 expressions.
         allow update: if signedIn() && request.auth.uid == uid
           && onlyRosterV1Changes()
-          && validRoster(resource.data.rosterV1)
-          && samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
-          && rolesComplete(request.resource.data.rosterV1)
           && resource.data.get('rosterV2', null) == null
-          && lRostersOpen(leagueId);
+          && lRostersOpen(leagueId)
+          && rolesComplete(request.resource.data.rosterV1)
+          && samePlayers(request.resource.data.rosterV1, resource.data.rosterV1)
+          && validRoster(request.resource.data.rosterV1);
         // The league admin enters the draft while rosters are open; when locked, only
         // roles an owner never set. Once transfers are saved the draft is final.
         allow update: if canRunLeague(leagueId)

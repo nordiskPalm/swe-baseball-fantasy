@@ -20,6 +20,9 @@
     <li>
       <a routerLink="/" (click)="close()">{{ 'nav.myLeagues' | t }}</a>
     </li>
+    <li>
+      <a routerLink="/rules" (click)="close()">{{ 'nav.rules' | t }}</a>
+    </li>
     @if (leagues.isAdmin()) {
       <li>
         <a [routerLink]="leagues.link('admin')" (click)="close()">{{ 'nav.leagueAdmin' | t }}</a>

@@ -2,7 +2,8 @@
  * Swedish texts, the default language. The keys here are the keys for every language: the
  * compiler complains if `en.ts` has others. `{name}` is filled in by `t(key, { name })`.
  *
- * Words that stay the same in both languages: Free agent, Hitting, Pitching.
+ * Words that stay the same in both languages: Free agent, Hitting, Pitching, and the names of
+ * stats, such as Hits allowed.
  */
 export const sv = {
   'app.name': 'fantasybaseboll.se',
@@ -29,6 +30,66 @@ export const sv = {
   'home.join': 'Gå med i en liga',
   'home.create': 'Skapa en liga',
   'home.createHelp': 'Starta en egen liga och bjud in andra.',
+
+  'nav.rules': 'Regler och frågor',
+  'rules.title': 'Regler och frågor',
+  'rules.how.title': 'Så går det till',
+  'rules.how':
+    'Du har ett lag med riktiga spelare från Elitserien i baseboll. När de gör något bra på planen får ditt lag poäng. Flest poäng när säsongen är slut vinner ligan.',
+  'rules.team.title': 'Ditt lag',
+  'rules.team.size': '6 spelare: **2 för Pitching och 4 för Hitting**.',
+  'rules.team.role':
+    'Du väljer själv vilken roll varje spelare har, och bara den rollen ger poäng. Spelarens vanliga position har ingen betydelse.',
+  'rules.team.one': 'En spelare kan bara vara med i ett lag per liga.',
+  'rules.draft.title': 'Draft',
+  'rules.draft.before':
+    'Före premiären väljer lagen spelare i tur och ordning. Det görs utanför appen, till exempel på en träff eller i en gruppchatt.',
+  'rules.draft.admin': 'Ligans admin lägger in spelarna. Sedan väljer du roller på Mitt lag.',
+  'rules.draft.lock': 'Rollerna låses på premiärdagen.',
+  'rules.rounds.title': 'Omgångar och tabell',
+  'rules.rounds.what': 'Matcherna är indelade i omgångar, ofta ungefär en vecka.',
+  'rules.rounds.when': 'Poängen kommer när omgången har publicerats.',
+  'rules.rounds.table': 'Tabellen visar lagens poäng för hela säsongen.',
+  'rules.transfers.title': 'Byten',
+  'rules.transfers.window': 'Mitt i säsongen öppnar ett bytesfönster. Det har två steg:',
+  'rules.transfers.reserve':
+    '**Reservationer:** lagen turas om att reservera 1 Free agent, och laget som ligger sist börjar.',
+  'rules.transfers.open':
+    '**Fria byten:** byt ut så många spelare du vill mot spelare som är Free agent. Först till kvarn gäller.',
+  'rules.transfers.from':
+    'De nya spelarna ger poäng från den omgång som ligans admin har bestämt. Tidigare poäng ändras inte.',
+  'rules.varies':
+    'Så här är det oftast. Ligans admin kan till exempel låsa trupperna tidigare eller ha dem öppna hela säsongen.',
+  'rules.points.title': 'Poäng',
+  'rules.points.event': 'Händelse',
+  'rules.points.preliminary': 'Poängen är preliminära och kan ändras före premiären.',
+  'rules.points.cap': 'Bara en spelares första {games} matcher i varje omgång räknas.',
+  'rules.points.loading': 'Hämtar poängen…',
+  'rules.points.error': 'Det gick inte att hämta poängen. Försök igen.',
+  'faq.title': 'Vanliga frågor',
+  'faq.code': 'Vilken kod ska jag använda?',
+  'faq.code.answer':
+    'Det finns två. **Koden till appen** får du av den som bjöd in dig, och du skriver den bara en gång. **Ligans kod** får du av ligans admin när du ska gå med i en liga.',
+  'faq.league': 'Kan jag starta en egen liga?',
+  'faq.league.answer':
+    'Ja, om du har en kod till appen. Välj Skapa en liga på startsidan. Du blir ligans admin och får en kod att dela med dem som ska spela. Gå med med ett eget lag om du också vill spela.',
+  'faq.noPoints': 'Varför har min spelare inga poäng?',
+  'faq.noPoints.answer':
+    'Det kan bero på att spelaren inte har spelat, att omgången inte är publicerad än eller att poängen kom i den andra rollen. En spelare som du har valt för Hitting ger till exempel inga poäng för Pitching.',
+  'faq.when': 'När kommer poängen?',
+  'faq.when.answer':
+    'När omgångens matcher är spelade och statistiken är inlagd. Det görs för hand, så det kan dröja lite. Poängen kan också ändras efteråt om något rättas.',
+  'faq.games': 'Vad betyder M?',
+  'faq.games.answer':
+    'Spelade matcher. Det visas bredvid poängen, så att du kan jämföra spelare som har spelat olika många matcher.',
+  'faq.both': 'Kan en spelare ge poäng för både Pitching och Hitting?',
+  'faq.both.answer':
+    'Inte i samma lag. Många spelare gör båda, men du väljer en roll. Rollen kan du ändra tills den låses, och igen när bytesfönstret är öppet.',
+  'faq.name': 'Kan jag byta namn på mitt lag?',
+  'faq.name.answer': 'Ja, på Mitt lag fram till premiären. Då låses namn, kortnamn och slogan.',
+  'faq.moved': 'Vad händer om en match flyttas?',
+  'faq.moved.answer': 'Den räknas i den omgång då den spelas.',
+  'faq.help': 'Hittar du inte svaret? Fråga ligans admin.',
 
   'login.title': 'Logga in',
   'login.signUpTitle': 'Skapa ett konto',
@@ -362,7 +423,7 @@ export const sv = {
   'platform.stats.fileErrors': 'Rätta det här i filen och importera den igen',
   'platform.stats.imported': 'Filen är inlagd i tabellen. Kontrollera den och spara sedan.',
   'platform.stats.legend':
-    'H är alla hits. SO är strikeouts som hitter, K som pitcher. HBP är träffad av ett kast som hitter, HB är träffade hitters som pitcher. IP 5.1 betyder 5⅓ innings.',
+    'H är alla hits. SO är strikeouts som hitter, K som pitcher. HBP är hit by pitch som hitter, HB är hit batters som pitcher. IP 5.1 betyder 5⅓ innings.',
   'platform.stats.player': 'Spelare',
   'platform.stats.battingPoints': 'Poäng för hitting',
   'platform.stats.pitchingPoints': 'Poäng för pitching',
@@ -452,11 +513,11 @@ export const sv = {
   'platform.scoring.pitching.out': 'Out (⅓ inning)',
   'platform.scoring.pitching.strikeout': 'Strikeout',
   'platform.scoring.pitching.earnedRun': 'Earned run',
-  'platform.scoring.pitching.loss': 'Förlust (L)',
-  'platform.scoring.pitching.hitAllowed': 'Tillåten hit',
-  'platform.scoring.pitching.walkIssued': 'Tillåten walk',
-  'platform.scoring.pitching.hitBatter': 'Träffad hitter',
-  'platform.scoring.pitching.win': 'Vinst (W)',
+  'platform.scoring.pitching.loss': 'Loss (L)',
+  'platform.scoring.pitching.hitAllowed': 'Hits allowed',
+  'platform.scoring.pitching.walkIssued': 'Walks allowed',
+  'platform.scoring.pitching.hitBatter': 'Hit batter',
+  'platform.scoring.pitching.win': 'Win (W)',
   'platform.scoring.pitching.save': 'Save (SV)',
   'platform.scoring.default': 'Förslag:',
   'platform.scoring.useDefaults': 'Fyll i förslagen',

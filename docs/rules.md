@@ -2,6 +2,8 @@
 
 Items marked TODO are open decisions.
 
+The players read a short version on `#/rules` (texts `rules.*` and `faq.*` in `src/app/i18n/`). Change it there too when a rule changes. Its point values come from `config/scoring`.
+
 The scoring table is **shared by all leagues**. Roster lock, roster size, transfers and the draft type become **per-league settings** with Milestone 4 (see [multi-league.md](multi-league.md)); the values below are the defaults.
 
 ## Scoring (points-based)

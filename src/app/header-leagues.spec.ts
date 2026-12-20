@@ -219,10 +219,16 @@ describe('header', () => {
     it('has the admin pages for admins only', async () => {
       await start('/l/a/teams', ['a', 'b'], false);
       await vi.waitFor(() => expect(shown()).toBe('League A'));
-      expect(items()).toEqual(['My leagues', 'Svenska', 'Log out']);
+      expect(items()).toEqual(['My leagues', 'Rules and questions', 'Svenska', 'Log out']);
       pick('b');
       await vi.waitFor(() =>
-        expect(items()).toEqual(['My leagues', 'League admin', 'Svenska', 'Log out']),
+        expect(items()).toEqual([
+          'My leagues',
+          'Rules and questions',
+          'League admin',
+          'Svenska',
+          'Log out',
+        ]),
       );
     });
 

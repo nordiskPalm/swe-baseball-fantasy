@@ -41,6 +41,9 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
               <app-access-form (done)="access.set('yes')" />
             </section>
           </div>
+          <p class="rules">
+            <a routerLink="/rules">{{ 'nav.rules' | t }}</a>
+          </p>
         } @else if (access() === 'blocked') {
           <app-message kind="error" text="access.blocked" />
         } @else if (access() === undefined) {
@@ -81,6 +84,9 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
               <a class="btn btn-secondary" routerLink="/create">{{ 'home.create' | t }}</a>
             </section>
           </div>
+          <p class="rules">
+            <a routerLink="/rules">{{ 'nav.rules' | t }}</a>
+          </p>
         }
       } @else {
         <app-message kind="loading" text="home.loadingLeagues" />
@@ -99,6 +105,7 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
           <a class="btn btn-secondary" routerLink="/login">{{ 'nav.login' | t }}</a>
           <div class="more">
             <a routerLink="/players">{{ 'home.players' | t }}</a>
+            <a routerLink="/rules">{{ 'nav.rules' | t }}</a>
             <app-language-switch />
           </div>
         </div>
@@ -236,6 +243,12 @@ import { LanguageSwitch } from '../../shared/language-switch/language-switch';
         flex-direction: column;
         gap: var(--space-3);
       }
+    }
+
+    .rules a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
     }
 
     .code-input {

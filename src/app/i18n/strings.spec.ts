@@ -57,9 +57,12 @@ describe('languages', () => {
     }
   });
 
-  it('keeps Free agent, Hitting and Pitching in both languages', () => {
+  it('keeps Free agent, Hitting, Pitching and the pitching stats in both languages', () => {
     for (const key of ['players.freeAgent', 'player.batting', 'player.pitching'] as const) {
       expect(sv[key]).toBe(en[key]);
+    }
+    for (const key of Object.keys(sv) as (keyof typeof sv)[]) {
+      if (key.startsWith('platform.scoring.pitching')) expect(sv[key]).toBe(en[key]);
     }
     expect(Object.values(sv).join(' ')).not.toMatch(/slagm[aä]n|ledig spelare|\bbatting\b/i);
     expect(Object.values(en).join(' ')).not.toMatch(/\bbatting\b/i);

@@ -95,7 +95,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 - [ ] Pilot season with players from all 5 Elitserien teams, in a new league (see [docs/rules.md](docs/rules.md#pilot-season))
 - [ ] Invite friends or a club's supporters, with the app code
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
-- [ ] Rules/FAQ page
+- [x] Rules and FAQ page (`#/rules`), open to everyone, with the point values in use
 - [ ] Release v1.0.0 with full release notes (major release: Highlights required)
 
 ### ⬜ Milestone 11: App feel (v1.1.0)

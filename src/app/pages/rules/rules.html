@@ -1,0 +1,101 @@
+<h1>{{ 'rules.title' | t }}</h1>
+<div class="jump">
+  <button type="button" class="link" (click)="jump(points)">{{ 'rules.points.title' | t }}</button>
+  <button type="button" class="link" (click)="jump(faq)">{{ 'faq.title' | t }}</button>
+</div>
+
+@for (s of sections; track s.title) {
+  <section class="text">
+    <h2>{{ s.title | t }}</h2>
+    @if (s.items.length === 1) {
+      <p>
+        <ng-container
+          [ngTemplateOutlet]="rich"
+          [ngTemplateOutletContext]="{ $implicit: s.items[0] }"
+        />
+      </p>
+    } @else {
+      <ul>
+        @for (item of s.items; track item) {
+          <li>
+            <ng-container
+              [ngTemplateOutlet]="rich"
+              [ngTemplateOutletContext]="{ $implicit: item }"
+            />
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
+<p class="note text">{{ 'rules.varies' | t }}</p>
+
+<section class="big">
+  <h2 #points tabindex="-1">{{ 'rules.points.title' | t }}</h2>
+  @if (error()) {
+    <app-message kind="error" text="rules.points.error" [canRetry]="true" (retry)="load()" />
+  } @else if (saved() === undefined) {
+    <app-message kind="loading" text="rules.points.loading" />
+  } @else {
+    @if (!saved()) {
+      <p class="muted">{{ 'rules.points.preliminary' | t }}</p>
+    }
+    @if (saved()?.gamesCapPerRound; as games) {
+      <p>{{ capText(games) }}</p>
+    }
+    <div class="tables">
+      @for (table of tables(saved()!); track table.title) {
+        <section>
+          <h3 [id]="table.title">{{ table.title | t }}</h3>
+          <table [attr.aria-labelledby]="table.title">
+            <thead>
+              <tr>
+                <th scope="col" class="who">{{ 'rules.points.event' | t }}</th>
+                <th scope="col">{{ 'standings.points' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of table.rows; track row.label) {
+                <tr>
+                  <td class="who">{{ row.label | t }}</td>
+                  <td class="points">{{ row.points | points }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    </div>
+  }
+</section>
+
+<section class="big text">
+  <h2 #faq tabindex="-1">{{ 'faq.title' | t }}</h2>
+  <div class="faq">
+    @for (q of questions; track q.question) {
+      <details>
+        <summary>
+          {{ q.question | t }}
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        <p>
+          <ng-container
+            [ngTemplateOutlet]="rich"
+            [ngTemplateOutletContext]="{ $implicit: q.answer }"
+          />
+        </p>
+      </details>
+    }
+  </div>
+  <p class="help">{{ 'faq.help' | t }}</p>
+</section>
+
+<ng-template #rich let-key>
+  @for (part of parts(key); track $index) {
+    @if ($odd) {
+      <strong>{{ part }}</strong>
+    } @else {
+      <span>{{ part }}</span>
+    }
+  }
+</ng-template>

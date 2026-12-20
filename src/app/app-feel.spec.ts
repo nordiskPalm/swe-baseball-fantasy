@@ -160,6 +160,14 @@ describe('app feel', () => {
     await vi.waitFor(() => expect(search().value).toBe('anna'));
   });
 
+  it('shows my team on the first visit only when its points are there too', async () => {
+    await start('/l/a/team');
+    const parts = () => el().querySelector<HTMLElement>('.parts');
+    await vi.waitFor(() => expect(parts()?.hidden).toBe(false));
+    expect(el().querySelector('app-team-field')?.textContent).toContain('34');
+    expect(el().textContent).not.toContain('Loading your team');
+  });
+
   // Regression: the points box read its team before it was given it, and the page stayed empty.
   it('shows my team at once on a second visit, with its points', async () => {
     const errors = vi.spyOn(console, 'error');

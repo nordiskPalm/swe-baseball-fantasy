@@ -37,6 +37,8 @@ export class TeamPoints implements OnInit {
   readonly teamId = input.required<string>();
 
   private readonly standings = signal<Standings | null>(null);
+  /** The table is read (or failed): the page can show the team with its points. */
+  readonly loaded = signal(false);
   /** The team's row in the league table; undefined = loading or no points yet. */
   readonly row = computed(() => this.standings()?.teams.find((r) => r.id === this.teamId()));
   readonly teamCount = computed(() => this.standings()?.teams.length ?? 0);
@@ -55,7 +57,10 @@ export class TeamPoints implements OnInit {
    * are set: the page reads `row`, which needs `teamId`.
    */
   ngOnInit(): void {
-    this.standings.update((s) => s ?? this.points.lastStandings(this.leagues.id()!) ?? null);
+    const last = this.points.lastStandings(this.leagues.id()!);
+    if (last === undefined) return;
+    this.standings.update((s) => s ?? last);
+    this.loaded.set(true);
   }
 
   constructor() {
@@ -77,6 +82,8 @@ export class TeamPoints implements OnInit {
     } catch (err) {
       console.error('Could not load the points', err);
       this.error.set(true);
+    } finally {
+      this.loaded.set(true);
     }
   }
 

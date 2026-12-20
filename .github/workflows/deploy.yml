@@ -34,7 +34,11 @@ jobs:
       - name: Stamp version
         if: ${{ inputs.version }}
         run: npm version "${{ inputs.version }}" --no-git-tag-version --allow-same-version
-      - run: npx ng build --base-href /swe-baseball-fantasy/
+      # Where on its address the app is. With an own domain, set the repository variable
+      # BASE_HREF to "/" (see docs/domain.md).
+      - run: npx ng build --base-href "$BASE_HREF"
+        env:
+          BASE_HREF: ${{ vars.BASE_HREF || '/swe-baseball-fantasy/' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/swe-baseball-fantasy/browser

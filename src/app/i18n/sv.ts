@@ -2,7 +2,8 @@
  * Swedish texts, the default language. The keys here are the keys for every language: the
  * compiler complains if `en.ts` has others. `{name}` is filled in by `t(key, { name })`.
  *
- * Words that stay the same in both languages: Free agent, Hitting, Pitching.
+ * Words that stay the same in both languages: Free agent, Hitting, Pitching, and the names of
+ * stats, such as Hits allowed.
  */
 export const sv = {
   'app.name': 'fantasybaseboll.se',
@@ -422,7 +423,7 @@ export const sv = {
   'platform.stats.fileErrors': 'Rätta det här i filen och importera den igen',
   'platform.stats.imported': 'Filen är inlagd i tabellen. Kontrollera den och spara sedan.',
   'platform.stats.legend':
-    'H är alla hits. SO är strikeouts som hitter, K som pitcher. HBP är träffad av ett kast som hitter, HB är träffade hitters som pitcher. IP 5.1 betyder 5⅓ innings.',
+    'H är alla hits. SO är strikeouts som hitter, K som pitcher. HBP är hit by pitch som hitter, HB är hit batters som pitcher. IP 5.1 betyder 5⅓ innings.',
   'platform.stats.player': 'Spelare',
   'platform.stats.battingPoints': 'Poäng för hitting',
   'platform.stats.pitchingPoints': 'Poäng för pitching',
@@ -512,11 +513,11 @@ export const sv = {
   'platform.scoring.pitching.out': 'Out (⅓ inning)',
   'platform.scoring.pitching.strikeout': 'Strikeout',
   'platform.scoring.pitching.earnedRun': 'Earned run',
-  'platform.scoring.pitching.loss': 'Förlust (L)',
-  'platform.scoring.pitching.hitAllowed': 'Tillåten hit',
-  'platform.scoring.pitching.walkIssued': 'Tillåten walk',
-  'platform.scoring.pitching.hitBatter': 'Träffad hitter',
-  'platform.scoring.pitching.win': 'Vinst (W)',
+  'platform.scoring.pitching.loss': 'Loss (L)',
+  'platform.scoring.pitching.hitAllowed': 'Hits allowed',
+  'platform.scoring.pitching.walkIssued': 'Walks allowed',
+  'platform.scoring.pitching.hitBatter': 'Hit batter',
+  'platform.scoring.pitching.win': 'Win (W)',
   'platform.scoring.pitching.save': 'Save (SV)',
   'platform.scoring.default': 'Förslag:',
   'platform.scoring.useDefaults': 'Fyll i förslagen',

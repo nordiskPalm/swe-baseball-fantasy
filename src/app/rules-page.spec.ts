@@ -63,7 +63,7 @@ describe('rules page, logged out', () => {
     expect(TestBed.inject(Router).url).toBe('/rules');
     await vi.waitFor(() => expect(rows()).toHaveLength(21));
     expect(rows()).toContainEqual(['Home run', '7']);
-    expect(rows()).toContainEqual(['Loss', '−2.5']);
+    expect(rows()).toContainEqual(['Loss (L)', '−2.5']);
     expect(page().textContent).toContain('first 3 games in each round');
     expect(page().textContent).not.toContain('preliminary');
     expect(reads).toEqual(['config/scoring']);

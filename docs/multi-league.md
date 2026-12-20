@@ -109,7 +109,7 @@ The Spark quota is shared by **all** leagues: 50k reads, 20k writes and 20k dele
 - Publishing a round runs in the platform admin's browser: global player points once, then `roundScores` for every team in every league, plus one `meta/standings` per league. About (teams + leagues) writes per round, in batches of 500.
 - Watch usage in the Firebase console; `#/platform/actions` shows what the admin's own browser has used.
 
-Measured by `npm run rehearse` in a league as big as the players allow (24 teams; the pilot has 20, 149 players, 12 rounds). Each page is the first one opened, so starting the app is included. "Rules" are the extra reads the security rules make to check that the reader is a member.
+Measured by `npm run rehearse` in a league as big as the players allow (24 teams, 149 players, 12 rounds; the pilot has 20 teams). Each page is the first one opened, so starting the app is included. "Rules" are the extra reads the security rules make to check that the reader is a member.
 
 | What | Reads | Rules | Writes |
 |---|---|---|---|

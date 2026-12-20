@@ -3,7 +3,7 @@ import { Club } from '../models/club';
 import { Player } from '../models/player';
 import { PlayerPool } from '../models/player-pool';
 import { FirestoreLoader } from './firebase';
-import { ParsedImport, diffImport, mergeImport } from './player-import';
+import { ImportData, diffImport, mergeImport } from './player-import';
 
 /** Firestore allows at most 500 writes per batch. */
 const BATCH_LIMIT = 500;
@@ -60,7 +60,7 @@ export class PlayerPoolService {
    */
   async applyImport(
     existing: { clubs: Club[]; players: Player[] },
-    parsed: Pick<ParsedImport, 'clubs' | 'players'>,
+    parsed: ImportData,
   ): Promise<PlayerPool> {
     const { db, sdk } = await this.firestore.load();
     const diff = diffImport(existing.clubs, existing.players, parsed);

@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, WritableSignal, inject, signal } from '@angular/core';
 import { PlayerPoolService } from '../../../core/player-pool.service';
-import { ImportDiff, ParsedImport, diffImport, parsePlayerCsv } from '../../../core/player-import';
+import { ImportDiff, ParsedImport, diffImport, parseImport } from '../../../core/player-import';
 import { Club } from '../../../models/club';
 import { Player } from '../../../models/player';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
@@ -9,9 +9,13 @@ interface Preview {
   parsed: ParsedImport;
   existing: { clubs: Club[]; players: Player[] };
   diff: ImportDiff;
+  /** Every chosen file has rows that can be used. */
+  usable: boolean;
+  /** Imported: the preview is now the report. */
+  applied: boolean;
 }
 
-/** Platform admin: imports the shared player pool from CSV (preview, then apply). */
+/** Platform admin: imports clubs and players from CSV (preview, apply, then a report). */
 @Component({
   selector: 'app-platform-players',
   imports: [TranslatePipe],
@@ -21,7 +25,8 @@ interface Preview {
 export class PlatformPlayers {
   private readonly pool = inject(PlayerPoolService);
 
-  protected readonly csv = signal('');
+  protected readonly teamsCsv = signal('');
+  protected readonly playersCsv = signal('');
   protected readonly preview = signal<Preview | null>(null);
   protected readonly busy = signal(false);
   protected readonly message = signal<{ key: StringKey; error: boolean } | null>(null);
@@ -33,37 +38,40 @@ export class PlatformPlayers {
     { key: 'admin.import.clubs', pick: (d) => d.clubsChanged },
   ];
 
-  protected async onFile(event: Event): Promise<void> {
+  protected async onFile(event: Event, csv: WritableSignal<string>): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-      this.setCsv(await file.text());
-    }
+    this.setCsv(csv, file ? await file.text() : '');
   }
 
-  protected setCsv(text: string): void {
-    this.csv.set(text);
+  protected setCsv(csv: WritableSignal<string>, text: string): void {
+    csv.set(text);
     this.preview.set(null);
     this.message.set(null);
   }
 
   protected async makePreview(): Promise<void> {
     await this.run(async () => {
-      const parsed = parsePlayerCsv(this.csv());
+      const [teams, players] = [this.teamsCsv(), this.playersCsv()];
       const existing = await this.pool.readCollections();
+      const parsed = parseImport(teams, players, existing.clubs);
       this.preview.set({
         parsed,
         existing,
         diff: diffImport(existing.clubs, existing.players, parsed),
+        usable:
+          (!teams.trim() || parsed.clubs.length > 0) &&
+          (!players.trim() || parsed.players.length > 0),
+        applied: false,
       });
     }, 'players.error');
   }
 
   protected async apply(): Promise<void> {
     const p = this.preview();
-    if (!p) return;
+    if (!p?.usable || p.applied) return;
     await this.run(async () => {
       await this.pool.applyImport(p.existing, p.parsed);
-      this.preview.set(null);
+      this.preview.set({ ...p, applied: true });
       this.message.set({ key: 'admin.import.done', error: false });
     }, 'admin.import.failed');
   }

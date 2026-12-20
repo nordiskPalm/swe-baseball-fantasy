@@ -2,24 +2,34 @@
   <h2>{{ 'admin.import.title' | t }}</h2>
   <p class="muted">{{ 'admin.import.help' | t }}</p>
   <p>
-    <a href="sample-players.csv" download>{{ 'admin.import.sample' | t }}</a>
+    <a href="sample-teams.csv" download>{{ 'admin.import.sampleTeams' | t }}</a> ·
+    <a href="sample-players.csv" download>{{ 'admin.import.samplePlayers' | t }}</a>
   </p>
 
   <label>
-    {{ 'admin.import.file' | t }}
-    <input type="file" accept=".csv,text/csv,text/plain" (change)="onFile($event)" />
+    {{ 'admin.import.teamsFile' | t }}
+    <input type="file" accept=".csv,text/csv,text/plain" (change)="onFile($event, teamsCsv)" />
   </label>
   <label>
-    {{ 'admin.import.paste' | t }}
+    {{ 'admin.import.playersFile' | t }}
+    <input type="file" accept=".csv,text/csv,text/plain" (change)="onFile($event, playersCsv)" />
+  </label>
+  <label>
+    {{ 'admin.import.pastePlayers' | t }}
     <textarea
       rows="6"
       spellcheck="false"
-      [value]="csv()"
-      (input)="setCsv($any($event.target).value)"
+      [value]="playersCsv()"
+      (input)="setCsv(playersCsv, $any($event.target).value)"
     ></textarea>
   </label>
 
-  <button type="button" class="btn" [disabled]="busy() || !csv().trim()" (click)="makePreview()">
+  <button
+    type="button"
+    class="btn"
+    [disabled]="busy() || !(teamsCsv() + playersCsv()).trim()"
+    (click)="makePreview()"
+  >
     {{ (busy() && !preview() ? 'admin.import.working' : 'admin.import.preview') | t }}
   </button>
 
@@ -32,7 +42,10 @@
       <h3 class="error">{{ 'admin.import.errors' | t }}</h3>
       <ul class="errors">
         @for (e of p.parsed.errors; track $index) {
-          <li>{{ 'admin.import.line' | t }} {{ e.line }}: {{ e.message }}</li>
+          <li>
+            {{ (e.file === 'teams' ? 'admin.import.teamsFile' : 'admin.import.playersFile') | t }},
+            {{ 'admin.import.line' | t }} {{ e.line }}: {{ e.message }}
+          </li>
         }
       </ul>
     }
@@ -50,11 +63,18 @@
             }
           </ul>
         </details>
+      } @else {
+        <p class="muted">0 {{ g.key | t }}</p>
       }
     }
     <p class="muted">{{ p.diff.unchanged.length }} {{ 'admin.import.unchanged' | t }}</p>
+    <p [class.muted]="!p.parsed.skipped">{{ p.parsed.skipped }} {{ 'admin.import.skipped' | t }}</p>
 
-    @if (hasChanges(p.diff)) {
+    @if (!p.usable) {
+      <p class="error">{{ 'admin.import.noValid' | t }}</p>
+    } @else if (p.applied) {
+      <!-- The message above says that it is done. -->
+    } @else if (hasChanges(p.diff)) {
       <button type="button" class="btn" [disabled]="busy()" (click)="apply()">
         {{ (busy() ? 'admin.import.working' : 'admin.import.apply') | t }}
       </button>

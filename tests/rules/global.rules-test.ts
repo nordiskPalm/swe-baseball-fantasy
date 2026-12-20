@@ -21,10 +21,15 @@ let env: RulesTestEnvironment;
 
 const player = {
   name: 'Anna Andersson',
-  clubId: 'shk',
+  clubId: '901',
   positions: ['P', 'SS'],
   jersey: 12,
   active: true,
+  firstName: 'Anna',
+  lastName: 'Andersson',
+  bats: 'S',
+  throws: 'R',
+  sourceUrl: 'https://stats.baseboll-softboll.se/en/teams/901/players/101',
 };
 const club = { name: 'Stockholm Hawks', shortName: 'SHK' };
 const pool = { updatedAt: 1, clubs: [], players: [] };
@@ -43,8 +48,8 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'admins/admin1'), {});
-    await setDoc(doc(db, 'players/shk-anna-andersson'), player);
-    await setDoc(doc(db, 'clubs/shk'), club);
+    await setDoc(doc(db, 'players/101'), player);
+    await setDoc(doc(db, 'clubs/901'), club);
     await setDoc(doc(db, 'meta/playerPool'), pool);
   });
 });
@@ -55,38 +60,42 @@ const admin = () => env.authenticatedContext('admin1').firestore() as unknown as
 
 describe('player pool', () => {
   it('anyone can read clubs, players and the pool doc', async () => {
-    await assertSucceeds(getDoc(doc(anon(), 'clubs/shk')));
-    await assertSucceeds(getDoc(doc(anon(), 'players/shk-anna-andersson')));
+    await assertSucceeds(getDoc(doc(anon(), 'clubs/901')));
+    await assertSucceeds(getDoc(doc(anon(), 'players/101')));
     await assertSucceeds(getDoc(doc(anon(), 'meta/playerPool')));
   });
 
   it('signed-in non-admins cannot write', async () => {
-    await assertFails(setDoc(doc(user(), 'clubs/new'), club));
-    await assertFails(setDoc(doc(user(), 'players/new'), player));
+    await assertFails(setDoc(doc(user(), 'clubs/902'), club));
+    await assertFails(setDoc(doc(user(), 'players/102'), player));
     await assertFails(setDoc(doc(user(), 'meta/playerPool'), pool));
-    await assertFails(setDoc(doc(anon(), 'players/new'), player));
+    await assertFails(setDoc(doc(anon(), 'players/102'), player));
   });
 
   it('admins can write valid clubs, players and the pool doc', async () => {
-    await assertSucceeds(setDoc(doc(admin(), 'clubs/new'), club));
-    await assertSucceeds(setDoc(doc(admin(), 'players/new'), player));
-    await assertSucceeds(setDoc(doc(admin(), 'players/nojersey'), { ...player, jersey: null }));
+    await assertSucceeds(setDoc(doc(admin(), 'clubs/902'), club));
+    await assertSucceeds(setDoc(doc(admin(), 'players/102'), player));
+    await assertSucceeds(setDoc(doc(admin(), 'players/103'), { ...player, jersey: null }));
     await assertSucceeds(setDoc(doc(admin(), 'meta/playerPool'), pool));
   });
 
   it('rejects malformed players and clubs, even from admins', async () => {
-    await assertFails(setDoc(doc(admin(), 'players/x'), { ...player, name: '' }));
-    await assertFails(setDoc(doc(admin(), 'players/x'), { ...player, jersey: '12' }));
-    await assertFails(setDoc(doc(admin(), 'players/x'), { ...player, positions: 'P' }));
-    await assertFails(setDoc(doc(admin(), 'players/x'), { ...player, extra: true }));
+    await assertFails(setDoc(doc(admin(), 'players/104'), { ...player, name: '' }));
+    await assertFails(setDoc(doc(admin(), 'players/104'), { ...player, jersey: '12' }));
+    await assertFails(setDoc(doc(admin(), 'players/104'), { ...player, positions: 'P' }));
+    await assertFails(setDoc(doc(admin(), 'players/104'), { ...player, extra: true }));
+    await assertFails(setDoc(doc(admin(), 'players/104'), { ...player, bats: 'X' }));
+    await assertFails(setDoc(doc(admin(), 'players/104'), { ...player, birthYear: 2000 }));
+    await assertFails(setDoc(doc(admin(), 'players/exe-anna'), player));
+    await assertFails(setDoc(doc(admin(), 'clubs/exe'), club));
     const { active: _active, ...noActive } = player;
-    await assertFails(setDoc(doc(admin(), 'players/x'), noActive));
-    await assertFails(setDoc(doc(admin(), 'clubs/x'), { name: 'No short name' }));
+    await assertFails(setDoc(doc(admin(), 'players/104'), noActive));
+    await assertFails(setDoc(doc(admin(), 'clubs/904'), { name: 'No short name' }));
   });
 
   it('players and clubs cannot be deleted, even by admins', async () => {
-    await assertFails(deleteDoc(doc(admin(), 'players/shk-anna-andersson')));
-    await assertFails(deleteDoc(doc(admin(), 'clubs/shk')));
+    await assertFails(deleteDoc(doc(admin(), 'players/101')));
+    await assertFails(deleteDoc(doc(admin(), 'clubs/901')));
   });
 });
 
@@ -125,7 +134,7 @@ describe('everything else', () => {
     for (const path of [
       'fantasyTeams/user1',
       'teamCodes/HAW',
-      'ownership/shk-anna-andersson',
+      'ownership/101',
       'config/season',
       'config/reservations',
     ]) {

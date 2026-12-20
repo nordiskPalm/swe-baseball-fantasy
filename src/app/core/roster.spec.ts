@@ -30,6 +30,7 @@ const player = (id: string, active = true): Player => ({
   positions: ['SS'],
   jersey: null,
   active,
+  ...{ firstName: 'A', lastName: 'B', bats: 'R', throws: 'R', sourceUrl: '' },
 });
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];

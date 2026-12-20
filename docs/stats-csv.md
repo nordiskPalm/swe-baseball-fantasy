@@ -11,8 +11,8 @@ For entering stats when no stats API is available. The platform admin chooses a 
 
 | Column | Meaning |
 |--------|---------|
-| `clubShort` | The club's short name, as in the player import (required) |
-| `name` | The player's name, as in the player import (required) |
+| `player_id` | The player's ID on stats.baseboll-softboll.se, as in the player import (required) |
+| `first_name`, `last_name`, `team_code` | Optional, only to make the file easier to read. Never used to find the player |
 | `AB` | At bats |
 | `H` | Hits, **including** doubles, triples and home runs |
 | `2B`, `3B`, `HR` | Doubles, triples, home runs |

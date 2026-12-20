@@ -8,7 +8,6 @@ import { LeagueService } from '../../src/app/core/league.service';
 import { PlatformService } from '../../src/app/core/platform.service';
 import { PlayerPoolService } from '../../src/app/core/player-pool.service';
 import { PublishService } from '../../src/app/core/publish.service';
-import { slugify } from '../../src/app/core/slug';
 import { StatRow, checkStatRows } from '../../src/app/core/stats-import';
 import { Club } from '../../src/app/models/club';
 import { RosterEntry } from '../../src/app/models/fantasy-team';
@@ -39,21 +38,24 @@ const CLUBS: Club[] = [
   ['Fiktiva Falcons', 'FIK'],
   ['Låtsas Lions', 'LÅT'],
   ['Påhittade Pandas', 'PÅH'],
-].map(([name, shortName]) => ({ id: slugify(shortName), name, shortName }));
+].map(([name, shortName], i) => ({ id: String(901 + i), name, shortName }));
 
 const FIRST = 'Anna Bo Carl Dana Erik Filip Greta Hugo Ida Johan Klara Liam Moa Nils Oskar'.split(
   ' ',
 );
 const LAST = ['Andersson', 'Björk', 'Ek', 'Öhman'];
-const POSITIONS = 'P P/1B P/OF P C 1B 2B/SS 3B SS/P OF OF/1B 2B OF C 2B'.split(' ');
+const POSITIONS = 'P P/1B P/OF P C 1B 2B/SS 3B SS/P OF OF/1B UTL OF C 2B'.split(' ');
 
 /** 15 players per club, 60 in all. The first four in each club are pitchers. */
 const PLAYERS: Player[] = CLUBS.flatMap((club, c) =>
   FIRST.map((first, i) => {
-    const name = `${first} ${LAST[(c + i) % LAST.length]}${i === 5 ? '-Långström' : ''}`;
+    const lastName = `${LAST[(c + i) % LAST.length]}${i === 5 ? '-Långström' : ''}`;
+    const id = String(9001 + c * FIRST.length + i);
     return {
-      ...{ id: `${club.id}-${slugify(name)}`, name, clubId: club.id, jersey: i * 3 + 1 },
+      ...{ id, name: `${first} ${lastName}`, firstName: first, lastName, clubId: club.id },
       ...{ positions: POSITIONS[i].split('/'), active: i !== 14 },
+      ...{ jersey: i % 4 === 3 ? null : i * 3 + 1, bats: 'R', throws: 'R' },
+      sourceUrl: `https://stats.baseboll-softboll.se/en/teams/${club.id}/players/${id}`,
     };
   }),
 );

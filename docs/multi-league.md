@@ -78,7 +78,7 @@ Built for v0.9.0 (`access.service.ts`, `#/access`, `#/platform/access`). Only pe
 - **Limits:** Firebase can't stop someone from creating an account without a backend. An account without access can't do anything. A shared code can be passed on, so it has a limit and can be turned off.
 
 ### Clean start
-**Done on 2026-12-18**, just before v0.9.0, with its rules already deployed. Step 6 is what remains. Everything in the live project before this was test data, wiped once so nobody has to be given access afterwards.
+**Done on 2026-12-18**, just before v0.9.0, with its rules already deployed. Of step 6, the clubs and players were imported on 2026-12-19; the season and the point values remain. Everything in the live project before this was test data, wiped once so nobody has to be given access afterwards.
 - **Deleted:** every Firestore collection (leagues, teams, codes, users, clubs, players, seasons, scoring, rounds, games, stats and points) and every user in Authentication.
 - **Kept:** the platform admin's Google account and its `admins/{uid}` doc.
 - **Steps:**

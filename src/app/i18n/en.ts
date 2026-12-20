@@ -26,6 +26,78 @@ export const en: Record<StringKey, string> = {
   'home.create': 'Create a league',
   'home.createHelp': 'Start your own league and invite others.',
 
+  'nav.rules': 'Rules and questions',
+  'rules.title': 'Rules and questions',
+  'rules.how.title': 'How it works',
+  'rules.how':
+    'You have a team of real players from Elitserien, the top Swedish baseball league. When they do something good on the field, your team gets points. The most points at the end of the season wins the league.',
+  'rules.team.title': 'Your team',
+  'rules.team.size': '6 players: **2 for Pitching and 4 for Hitting**.',
+  'rules.team.role':
+    "You choose each player's role, and only that role gives points. The player's usual position does not matter.",
+  'rules.team.one': 'A player can be on only one team in each league.',
+  'rules.draft.title': 'Draft',
+  'rules.draft.before':
+    'Before opening day, the teams take turns picking players. This is done outside the app, for example at a meetup or in a group chat.',
+  'rules.draft.admin':
+    "The league's admin enters the players. Then you choose their roles on My team.",
+  'rules.draft.lock': 'Roles lock on opening day.',
+  'rules.rounds.title': 'Rounds and standings',
+  'rules.rounds.what': 'Games are grouped into rounds, often about a week long.',
+  'rules.rounds.when': 'Points arrive when the round has been published.',
+  'rules.rounds.table': "The standings show each team's points for the whole season.",
+  'rules.transfers.title': 'Transfers',
+  'rules.transfers.window':
+    'A transfer window opens in the middle of the season. It has two steps:',
+  'rules.transfers.reserve':
+    '**Reservations:** the teams take turns reserving 1 Free agent, and the team in last place goes first.',
+  'rules.transfers.open':
+    '**Free transfers:** swap as many players as you like for players who are Free agents. First come, first served.',
+  'rules.transfers.from':
+    "The new players give points from the round the league's admin has chosen. Earlier points do not change.",
+  'rules.varies':
+    "This is how it usually works. The league's admin can, for example, lock rosters earlier or keep them open all season.",
+  'rules.points.title': 'Points',
+  'rules.points.event': 'Event',
+  'rules.points.preliminary': 'The point values are preliminary and may change before opening day.',
+  'rules.points.cap': "Only a player's first {games} games in each round count.",
+  'rules.points.loading': 'Loading the point values…',
+  'rules.points.error': 'Could not load the point values. Try again.',
+  'faq.title': 'Common questions',
+  'faq.code': 'Which code should I use?',
+  'faq.code.answer':
+    "There are two. You get **the app code** from the person who invited you, and you enter it only once. You get **the league's code** from the league's admin when you want to join a league.",
+  'faq.league': 'Can I start my own league?',
+  'faq.league.answer':
+    "Yes, if you have an app code. Choose Create a league on the start page. You become the league's admin and get a code to share with the people who will play. Join with a team of your own if you want to play too.",
+  'faq.noPoints': 'Why does my player have no points?',
+  'faq.noPoints.answer':
+    'The player may not have played, the round may not be published yet, or the points came in the other role. For example, a player you chose for Hitting gives no points for Pitching.',
+  'faq.when': 'When do the points arrive?',
+  'faq.when.answer':
+    "When the round's games have been played and the stats have been entered. This is done by hand, so it can take a while. Points can also change later if something is corrected.",
+  'faq.games': 'What does G mean?',
+  'faq.games.answer':
+    'Games played. It is shown next to the points, so you can compare players who have played a different number of games.',
+  'faq.both': 'Can a player give points for both Pitching and Hitting?',
+  'faq.both.answer':
+    'Not on the same team. Many players do both, but you choose one role. You can change the role until it locks, and again while the transfer window is open.',
+  'faq.name': 'Can I rename my team?',
+  'faq.name.answer':
+    'Yes, on My team until opening day. Then the name, short name and slogan are locked.',
+  'faq.moved': 'What happens if a game is moved?',
+  'faq.moved.answer': 'It counts in the round when it is played.',
+  'faq.help': "Can't find the answer? Ask your league's admin.",
+  'privacy.title': 'Your data',
+  'privacy.what':
+    '**What is saved?** Your name, your email address and your team. If you log in with Google, the link to your profile picture is saved too.',
+  'privacy.who':
+    "**Who can see it?** People in your league see your team's name, slogan, players and points. Only the person who runs fantasybaseboll.se sees your name and email address.",
+  'privacy.where':
+    '**Where is it?** With Google Firebase. The account you log in with is on servers in the USA, and the rest is in a database in Stockholm.',
+  'privacy.remove':
+    "**Want to be removed?** Tell your league's admin, and your data will be removed.",
+
   'login.title': 'Log in',
   'login.signUpTitle': 'Create an account',
   'login.toJoin': 'Log in or create an account to join.',
@@ -441,12 +513,12 @@ export const en: Record<StringKey, string> = {
   'platform.scoring.pitching.out': 'Out (⅓ inning)',
   'platform.scoring.pitching.strikeout': 'Strikeout',
   'platform.scoring.pitching.earnedRun': 'Earned run',
-  'platform.scoring.pitching.loss': 'Loss',
-  'platform.scoring.pitching.hitAllowed': 'Hit allowed',
-  'platform.scoring.pitching.walkIssued': 'Walk issued',
+  'platform.scoring.pitching.loss': 'Loss (L)',
+  'platform.scoring.pitching.hitAllowed': 'Hits allowed',
+  'platform.scoring.pitching.walkIssued': 'Walks allowed',
   'platform.scoring.pitching.hitBatter': 'Hit batter',
-  'platform.scoring.pitching.win': 'Win',
-  'platform.scoring.pitching.save': 'Save',
+  'platform.scoring.pitching.win': 'Win (W)',
+  'platform.scoring.pitching.save': 'Save (SV)',
   'platform.scoring.default': 'Default:',
   'platform.scoring.useDefaults': 'Fill in defaults',
   'platform.scoring.defaultsHelp':

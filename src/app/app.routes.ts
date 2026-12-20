@@ -23,6 +23,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/players/player-detail').then((m) => m.PlayerDetail),
   },
   {
+    path: 'rules',
+    title: 'rules.title',
+    loadComponent: () => import('./pages/rules/rules').then((m) => m.Rules),
+  },
+  {
     path: 'login',
     title: 'login.title',
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),

@@ -2,6 +2,8 @@
 
 Items marked TODO are open decisions.
 
+The players read a short version on `#/rules` (texts `rules.*` and `faq.*` in `src/app/i18n/`). Change it there too when a rule changes. Its point values come from `config/scoring`.
+
 The scoring table is **shared by all leagues**. Roster lock, roster size, transfers and the draft type become **per-league settings** with Milestone 4 (see [multi-league.md](multi-league.md)); the values below are the defaults.
 
 ## Scoring (points-based)
@@ -37,7 +39,7 @@ Per player per game. The platform admin sets the values on `#/platform/scoring`.
 ## Pilot season
 The first season is a pilot with players from **all 5 teams in Elitserien**. It runs in a new league, created after the test data is wiped (Milestone 9).
 - The admin imports all the teams and their players (see [data-model.md](data-model.md#importing-players)).
-- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (149 players → 24 teams). The admin caps sign-ups accordingly.
+- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (149 players → 24 teams). The admin caps sign-ups accordingly. **The pilot has at most 20 teams**, which leaves 29 free agents for the transfer window; 24 teams would leave 5.
 
 ## Rounds and uneven schedules
 - Admin assigns games to rounds manually. Season total is the main standing; round scores are a breakdown.

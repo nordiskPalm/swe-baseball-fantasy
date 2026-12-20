@@ -316,6 +316,40 @@ describe('draft rosters and roles', () => {
   });
 });
 
+describe('a league admin with their own team', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const roster = (players: string[], roles?: string) =>
+    players.map((playerId, i) => ({ playerId, role: roles ? roles[i] : null }));
+  const save = (rosterV1: unknown) =>
+    updateDoc(doc(admin(), 'leagues/l1/teams/boss'), { rosterV1 });
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'access/boss'), { code: 'APPCODE2', name: 'boss' });
+    });
+    await setSeason({ openingDay: Timestamp.fromMillis(Date.now() + 86_400_000) });
+    await createTeam(admin(), 'boss', newTeam('boss'));
+  });
+
+  // The owner's rules come first and must leave enough of the 1000 expressions a request
+  // may use for the admin's rules.
+  it('changes their own team in the draft after it was saved', async () => {
+    await assertSucceeds(save(roster(ids)));
+    await assertSucceeds(save(roster(['g', ...ids.slice(1)])));
+    await assertSucceeds(save(roster(['g', ...ids.slice(1)], 'PPBBBB')));
+    await assertSucceeds(save(roster(ids, 'PPBBBB')));
+    await assertSucceeds(save(roster([...ids].reverse())));
+  });
+
+  it('fills in their own missing roles after opening day, but nothing else', async () => {
+    await assertSucceeds(save(roster(ids)));
+    await setSeason({ openingDay: Timestamp.fromMillis(Date.now() - 86_400_000) });
+    await assertFails(save(roster(['g', ...ids.slice(1)], 'PPBBBB')));
+    await assertSucceeds(save(roster(ids, 'PPBBBB')));
+    await assertFails(save(roster(ids, 'BPPBBB')));
+  });
+});
+
 describe('roster lock setting', () => {
   const u1 = () => env.authenticatedContext('user1').firestore();
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'];

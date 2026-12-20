@@ -107,7 +107,32 @@ Feasible on the Spark plan, with no backend.
 The Spark quota is shared by **all** leagues: 50k reads, 20k writes and 20k deletes per day.
 - League pages must read summary docs (`meta/standings`, `meta/playerPool`), not one doc per team or player.
 - Publishing a round runs in the platform admin's browser: global player points once, then `roundScores` for every team in every league, plus one `meta/standings` per league. About (teams + leagues) writes per round, in batches of 500.
-- That leaves room for roughly a few hundred active teams and a few thousand page views a day. Watch usage in the Firebase console; `#/platform/actions` shows what the admin's own browser has used. If growth needs more, the next step is a summary doc per round for all leagues, or the Blaze plan (a decision for later, not now).
+- Watch usage in the Firebase console; `#/platform/actions` shows what the admin's own browser has used.
+
+Measured by `npm run rehearse` in a league as big as the players allow (24 teams, 149 players, 12 rounds; the pilot has 20 teams). Each page is the first one opened, so starting the app is included. "Rules" are the extra reads the security rules make to check that the reader is a member.
+
+| What | Reads | Rules | Writes |
+|---|---|---|---|
+| League table | 32 | 4 | |
+| My team | 8 | 4 | |
+| Teams | 29 | 3 | |
+| Players | 31 | 3 | |
+| A player | 42 | 3 | |
+| A long visit, every page | 60 | 8 | |
+| **My team in the transfer window** | **181** | 7 | |
+| Publishing a round | 58 | 2 | 28 |
+| Publishing the whole season again | 566 | 24 | 295 |
+| Starting the reservations | 1 | 1 | 146 |
+
+Reads by the rules when something is saved are not counted. They are few, since people save much less than they read.
+
+**The limit, roughly.** A busy day is counted as 3 visits to the table and one long visit per person:
+- **An ordinary day:** about 175 reads per person, so the free quota is enough for **about 280 active people a day**. 24 people use 8 %.
+- **The transfer window:** with My team opened 3 times more, about 740 reads per person, enough for **about 65 people a day**. 24 people use about 36 %.
+
+So reads are the limit, and the transfer window comes first. Leagues of this size should not have their windows on the same days. Two ways to lower it, if more leagues join:
+- My team in the window reads both every team and every `ownership` doc (148 of the 181). The teams already say who owns and has reserved whom, so the page could do without `ownership`.
+- A summary doc per league with the teams' names and rosters would replace 24 reads by 1 on most pages.
 
 ## Migration (done)
 In v0.4.0 the platform admin copied the single-league data (`fantasyTeams`, `teamCodes`, `ownership`, `config/season`, `config/reservations`) into `leagues/default` from the browser, with a one-off "Move to leagues" action. After it was verified, the app code for it and the rules for the old paths were removed, so those paths are now denied. Any old docs left in Firestore are unused and can be deleted in the Firebase console.

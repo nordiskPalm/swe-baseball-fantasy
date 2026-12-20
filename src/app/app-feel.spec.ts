@@ -184,4 +184,17 @@ describe('app feel', () => {
     expect(reads.length - before).toBeLessThan(3);
     expect(errors).not.toHaveBeenCalled();
   });
+
+  it('says when the connection is lost, and stops when it is back', async () => {
+    await start('/l/a/standings');
+    const notice = () => el().querySelector('main .notice')?.textContent ?? '';
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    window.dispatchEvent(new Event('offline'));
+    await fixture.whenStable();
+    expect(notice()).toContain('No connection');
+    onLine.mockReturnValue(true);
+    window.dispatchEvent(new Event('online'));
+    await fixture.whenStable();
+    expect(notice()).toBe('');
+  });
 });

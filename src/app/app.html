@@ -64,6 +64,9 @@
   [attr.aria-label]="title.text() || ('nav.home' | t)"
   [class.with-nav]="!startScreen()"
 >
+  @if (!online()) {
+    <p class="notice" role="status">{{ 'app.offline' | t }}</p>
+  }
   @if (auth.isLoggedIn() && leagues.league()?.archived) {
     <p class="notice" role="status">{{ 'league.archived' | t }}</p>
   }

@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
@@ -111,6 +112,9 @@ export class App {
   protected readonly tapped = signal<StringKey | null>(null);
   private tapTimer?: ReturnType<typeof setTimeout>;
 
+  /** False while the phone has no connection: pages then show what they read before. */
+  protected readonly online = signal(navigator.onLine);
+
   /**
    * Where page changes move, the pill slides to the tab with the page, and is only shown
    * early if the page takes long. Elsewhere it moves at the tap.
@@ -154,6 +158,13 @@ export class App {
         clearTimeout(this.tapTimer);
         this.tapped.set(null);
       });
+    const online = () => this.online.set(navigator.onLine);
+    window.addEventListener('online', online);
+    window.addEventListener('offline', online);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('online', online);
+      window.removeEventListener('offline', online);
+    });
     // iPhone shows :active (the pressed look) only when the page listens to touches.
     document.addEventListener('touchstart', () => undefined, { passive: true });
     // A new page gets the focus, so screen readers say its title and Tab starts in it.

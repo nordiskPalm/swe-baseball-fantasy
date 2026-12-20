@@ -90,6 +90,14 @@ export const sv = {
   'faq.moved': 'Vad händer om en match flyttas?',
   'faq.moved.answer': 'Den räknas i den omgång då den spelas.',
   'faq.help': 'Hittar du inte svaret? Fråga ligans admin.',
+  'privacy.title': 'Dina uppgifter',
+  'privacy.what':
+    '**Vad sparas?** Ditt namn, din e-postadress och ditt lag. Loggar du in med Google sparas även länken till din profilbild.',
+  'privacy.who':
+    '**Vem ser det?** De som är med i din liga ser lagets namn, slogan, spelare och poäng. Bara den som sköter fantasybaseboll.se ser ditt namn och din e-postadress.',
+  'privacy.where':
+    '**Var finns det?** Hos Google Firebase. Kontot du loggar in med finns på servrar i USA, och resten i en databas i Stockholm.',
+  'privacy.remove': '**Vill du bli borttagen?** Säg till ligans admin, så tas dina uppgifter bort.',
 
   'login.title': 'Logga in',
   'login.signUpTitle': 'Skapa ett konto',

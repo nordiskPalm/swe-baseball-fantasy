@@ -88,6 +88,15 @@ export const en: Record<StringKey, string> = {
   'faq.moved': 'What happens if a game is moved?',
   'faq.moved.answer': 'It counts in the round when it is played.',
   'faq.help': "Can't find the answer? Ask your league's admin.",
+  'privacy.title': 'Your data',
+  'privacy.what':
+    '**What is saved?** Your name, your email address and your team. If you log in with Google, the link to your profile picture is saved too.',
+  'privacy.who':
+    "**Who can see it?** People in your league see your team's name, slogan, players and points. Only the person who runs fantasybaseboll.se sees your name and email address.",
+  'privacy.where':
+    '**Where is it?** With Google Firebase. The account you log in with is on servers in the USA, and the rest is in a database in Stockholm.',
+  'privacy.remove':
+    "**Want to be removed?** Tell your league's admin, and your data will be removed.",
 
   'login.title': 'Log in',
   'login.signUpTitle': 'Create an account',

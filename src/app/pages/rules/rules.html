@@ -90,6 +90,17 @@
   <p class="help">{{ 'faq.help' | t }}</p>
 </section>
 
+<section class="big text">
+  <h2>{{ 'privacy.title' | t }}</h2>
+  <ul>
+    @for (item of privacy; track item) {
+      <li>
+        <ng-container [ngTemplateOutlet]="rich" [ngTemplateOutletContext]="{ $implicit: item }" />
+      </li>
+    }
+  </ul>
+</section>
+
 <ng-template #rich let-key>
   @for (part of parts(key); track $index) {
     @if ($odd) {

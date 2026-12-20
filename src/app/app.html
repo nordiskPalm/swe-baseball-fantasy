@@ -11,9 +11,12 @@
         @for (item of nav(); track item.label) {
           <a
             [routerLink]="item.link"
-            routerLinkActive="active"
+            routerLinkActive
+            #active="routerLinkActive"
+            [class.active]="tapped() ? tapped() === item.label : active.isActive"
             ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{ exact: item.label === 'nav.home' }"
+            (click)="tap(item.label)"
           >
             <span class="pill">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">

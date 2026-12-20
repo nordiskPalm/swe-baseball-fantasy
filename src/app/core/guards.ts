@@ -75,3 +75,17 @@ export const leagueAdminGuard: CanActivateFn = () => {
   const router = inject(Router);
   return leagues.isAdmin() ? true : router.createUrlTree(leagues.link('team'));
 };
+
+/**
+ * Where the app on the home screen starts (`start_url` in site.webmanifest): the table of the
+ * user's current league, else the start page. Never blocks.
+ */
+export const openAppGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const leagues = inject(LeagueService);
+  const router = inject(Router);
+  const user = await auth.whenReady();
+  if (user) await leagues.ensureMyLeagues(user.uid);
+  const id = user ? leagues.currentId() : null;
+  return router.createUrlTree(id ? ['/l', id, 'standings'] : ['/']);
+};

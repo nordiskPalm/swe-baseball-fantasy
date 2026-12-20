@@ -1,0 +1,179 @@
+import { Location } from '@angular/common';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { App } from './app';
+import { appConfig } from './app.config';
+import { FIREBASE_AUTH, FirestoreLoader } from './core/firebase';
+import { PointsService } from './core/points.service';
+
+// How the app feels on a phone: the tab bar, back links, the start, and pages that keep
+// what they showed last time.
+
+const user = { uid: 'u1', displayName: 'Test' };
+
+vi.mock('firebase/auth', () => ({
+  getAuth: vi.fn(),
+  GoogleAuthProvider: class {},
+  onAuthStateChanged: (_: unknown, l: (u: unknown) => void) => l(user),
+}));
+
+const league = (name: string) => ({ name, season: 2027, adminUids: ['x'], settings: {} });
+const standings = {
+  season: 2027,
+  rounds: [1],
+  teams: [{ id: 'u1', points: 34, games: 15, rank: 1, rounds: { 1: 34 } }],
+};
+const team = {
+  ownerUid: 'u1',
+  name: 'Dans på tredje bas',
+  shortName: 'DTB',
+  slogan: '',
+  rosterV1: null,
+  rosterV2: null,
+  transfersUsed: 0,
+  seasonPoints: 34,
+};
+
+describe('app feel', () => {
+  let fixture: ComponentFixture<App>;
+  let reads: string[];
+  const el = () => fixture.nativeElement as HTMLElement;
+  const tab = (label: string) =>
+    [...el().querySelectorAll<HTMLAnchorElement>('nav a')].find(
+      (a) => a.textContent?.trim() === label,
+    )!;
+  const chosen = () => [...el().querySelectorAll('nav a.active')].map((a) => a.textContent?.trim());
+  const url = () => TestBed.inject(Router).url;
+  const go = (path: string) => TestBed.inject(Router).navigateByUrl(path);
+
+  beforeEach(() => localStorage.removeItem('league'));
+
+  async function start(path: string, leagueIds = ['a', 'b']) {
+    reads = [];
+    const docs: Record<string, Record<string, unknown>> = {
+      'users/u1': { leagueIds },
+      'leagues/a': league('League A'),
+      'leagues/b': league('League B'),
+      'leagues/a/meta/standings': standings,
+      'leagues/a/teams/u1': team,
+      'meta/playerPool': {
+        updatedAt: 1,
+        clubs: [{ id: '1', name: 'Klubben', shortName: 'KLU' }],
+        players: [
+          { id: '7', name: 'Anna Ek', clubId: '1', positions: ['P'], jersey: 7, active: true },
+        ],
+      },
+    };
+    const join = (_db: unknown, ...parts: string[]) => parts.join('/');
+    const sdk = {
+      doc: join,
+      collection: join,
+      getDoc: async (path: string) => {
+        reads.push(path);
+        await new Promise((r) => setTimeout(r, 20));
+        return {
+          exists: () => path in docs,
+          data: () => docs[path],
+          get: (field: string) => docs[path]?.[field],
+        };
+      },
+      getDocs: async () => ({ docs: [], size: 0 }),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        {
+          provide: FIREBASE_AUTH,
+          useValue: { currentUser: user, authStateReady: () => Promise.resolve() },
+        },
+        { provide: FirestoreLoader, useValue: { load: async () => ({ db: {}, sdk }) } },
+      ],
+    });
+    fixture = TestBed.createComponent(App);
+    fixture.autoDetectChanges();
+    await go(path);
+  }
+
+  it('opens the app from the home screen on the table of the current league', async () => {
+    localStorage.setItem('league', 'b');
+    await start('/open');
+    await vi.waitFor(() => expect(url()).toBe('/l/b/standings'));
+  });
+
+  it('opens the start page from the home screen without a league', async () => {
+    await start('/open', []);
+    await vi.waitFor(() => expect(url()).toBe('/'));
+  });
+
+  it('shows a tapped tab as chosen at once, before its page is ready', async () => {
+    await start('/l/a/teams');
+    await vi.waitFor(() => expect(chosen()).toEqual(['Teams']));
+    tab('Standings').click();
+    fixture.detectChanges();
+    expect(chosen()).toEqual(['Standings']);
+    await vi.waitFor(() => expect(url()).toBe('/l/a/standings'));
+    await vi.waitFor(() =>
+      expect(el().querySelector('nav [aria-current=page]')?.textContent?.trim()).toBe('Standings'),
+    );
+    expect(chosen()).toEqual(['Standings']);
+  });
+
+  it('keeps the table while it is read again, and forgets it in another league', async () => {
+    await start('/l/a/standings');
+    const points = TestBed.inject(PointsService);
+    await vi.waitFor(() => expect(points.lastStandings('a')).toEqual(standings));
+    await go('/l/a/teams');
+    await go('/l/a/standings');
+    // Shown at once: no loading message while the table is read again.
+    expect(el().textContent).not.toContain('Loading the standings');
+    await go('/l/b/standings');
+    await vi.waitFor(() => expect(url()).toBe('/l/b/standings'));
+    expect(points.lastStandings('a')).toBeUndefined();
+  });
+
+  it('goes back to the list it came from, else follows the link', async () => {
+    await start('/players');
+    await go('/players/7');
+    const back = vi.spyOn(TestBed.inject(Location), 'back').mockImplementation(() => undefined);
+    const link = () => el().querySelector<HTMLAnchorElement>('a.back')!;
+    await vi.waitFor(() => expect(link()).toBeTruthy());
+    link().click();
+    expect(back).toHaveBeenCalledOnce();
+    expect(url()).toBe('/players/7');
+
+    await go('/l/a/teams');
+    await go('/players/7');
+    await vi.waitFor(() => expect(link()).toBeTruthy());
+    link().click();
+    await vi.waitFor(() => expect(url()).toBe('/players'));
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the search on the player list while the user is elsewhere', async () => {
+    await start('/players');
+    const search = () => el().querySelector<HTMLInputElement>('input[type=search]')!;
+    await vi.waitFor(() => expect(search()).toBeTruthy());
+    search().value = 'anna';
+    search().dispatchEvent(new Event('input'));
+    await go('/l/a/teams');
+    await go('/players');
+    await vi.waitFor(() => expect(search().value).toBe('anna'));
+  });
+
+  // Regression: the points box read its team before it was given it, and the page stayed empty.
+  it('shows my team at once on a second visit, with its points', async () => {
+    const errors = vi.spyOn(console, 'error');
+    await start('/l/a/team');
+    const field = () => el().querySelector('app-team-field')?.textContent ?? '';
+    await vi.waitFor(() => expect(field()).toContain('34'));
+    await go('/l/a/teams');
+    const before = reads.length;
+    await go('/l/a/team');
+    await fixture.whenStable();
+    expect(field()).toContain('Dans på tredje bas');
+    expect(field()).toContain('34');
+    // Drawn from what was read before: the new reads have not come back yet.
+    expect(reads.length - before).toBeLessThan(3);
+    expect(errors).not.toHaveBeenCalled();
+  });
+});

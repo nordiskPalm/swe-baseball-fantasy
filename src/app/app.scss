@@ -1,5 +1,12 @@
 .header {
   border-bottom: 1px solid var(--color-border);
+  /*
+   * Stands still while the page changes (styles.scss, "Page changes"). The name gives the
+   * header a layer of its own: kept above the page, so the account menu is not under it.
+   */
+  position: relative;
+  z-index: 2;
+  view-transition-name: header;
 }
 
 .header.pending {
@@ -93,6 +100,7 @@ app-account-menu {
     max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
   background: var(--color-background);
   border-top: 1px solid var(--color-border);
+  view-transition-name: nav-bar;
 
   a {
     display: flex;
@@ -107,6 +115,9 @@ app-account-menu {
     font-size: min(var(--text-sm), 5.2vw);
     text-decoration: none;
     white-space: nowrap;
+    /* The pill shows the press instead of iPhone's grey box. */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 
     &.active {
       color: var(--color-primary);
@@ -120,9 +131,28 @@ app-account-menu {
     width: 56px;
     height: 32px;
     border-radius: 16px;
+    transition: background-color var(--duration-press) var(--ease-out);
   }
 
+  .pill .icon {
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+
+  /* The chosen pill moves to the new tab while the page changes. */
   .active .pill {
+    background: var(--color-accent);
+    view-transition-name: nav-pill;
+  }
+
+  a:active .pill {
+    background: var(--color-surface);
+  }
+
+  a:active .pill .icon {
+    transform: scale(0.9);
+  }
+
+  a.active:active .pill {
     background: var(--color-accent);
   }
 }

@@ -1,6 +1,6 @@
 @if (team(); as t) {
   <app-team-field [team]="t" [score]="points.row()" [teamCount]="points.teamCount()">
-    <a class="back" [routerLink]="leagues.link('teams')">← {{ 'teams.back' | t }}</a>
+    <a class="back" [routerLink]="leagues.link('teams')" appBackLink>← {{ 'teams.back' | t }}</a>
   </app-team-field>
 
   @if (t.id === auth.user()?.uid) {
@@ -38,7 +38,7 @@
 
   <app-team-points #points [teamId]="t.id" />
 } @else {
-  <a class="back" [routerLink]="leagues.link('teams')">← {{ 'teams.back' | t }}</a>
+  <a class="back" [routerLink]="leagues.link('teams')" appBackLink>← {{ 'teams.back' | t }}</a>
   @if (error()) {
     <app-message kind="error" text="teams.loadTeamError" [canRetry]="true" (retry)="load()" />
   } @else if (team() === undefined) {

@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { LeagueService } from '../../core/league.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { PointsService } from '../../core/points.service';
@@ -20,7 +29,7 @@ import { PointsPipe } from '../points.pipe';
   templateUrl: './team-points.html',
   styleUrl: '../round-list.scss',
 })
-export class TeamPoints {
+export class TeamPoints implements OnInit {
   private readonly points = inject(PointsService);
   private readonly leagues = inject(LeagueService);
   private readonly pool = inject(PlayerPoolService);
@@ -40,6 +49,14 @@ export class TeamPoints {
   /** The opened rounds: undefined = loading, null = failed. */
   protected readonly scores = signal<Record<number, TeamRoundScore | null | undefined>>({});
   protected readonly error = signal(false);
+
+  /**
+   * What was read last time is shown at once while it is read again. Not before the inputs
+   * are set: the page reads `row`, which needs `teamId`.
+   */
+  ngOnInit(): void {
+    this.standings.update((s) => s ?? this.points.lastStandings(this.leagues.id()!) ?? null);
+  }
 
   constructor() {
     void this.load();

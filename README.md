@@ -83,14 +83,14 @@ Stat entry, the stats CSV import and "Publish round" live in the platform admin 
 - [x] Swedish (default) and English, with a switch
 - [x] Done when: a new user can join a league and set up a team on a phone without help
 
-### 🚧 Milestone 9: Access code and a clean start (v0.9.0)
+### ✅ Milestone 9: Access code and a clean start (v0.9.0)
 Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Released after the user review in Milestone 8.
 - [x] Only people with an app code can join or create a league, enforced by the security rules. Players and points stay open to everyone
 - [x] Platform page for access: create a code with a limit, turn it off, copy a link (also with a league in it), see and remove who has access
 - [x] Wipe all test data and users before the first real ones, except the platform admin's Google account (see [the steps](docs/multi-league.md#clean-start))
-- [ ] Done when: the live app is empty, and only someone with the code can get in and play
+- [x] Done when: the live app is empty, and only someone with the code can get in and play
 
-### ⬜ Milestone 10: Soft launch (v1.0.0)
+### 🚧 Milestone 10: Soft launch (v1.0.0)
 - [ ] Move to the address fantasybaseboll.se (domain, Firebase authorized domains, base href)
 - [ ] Pilot season with players from all 5 Elitserien teams, in a new league (see [docs/rules.md](docs/rules.md#pilot-season))
 - [ ] Invite friends or a club's supporters, with the app code

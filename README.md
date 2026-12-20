@@ -96,6 +96,8 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 - [ ] Invite friends or a club's supporters, with the app code
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [x] Rules and FAQ page (`#/rules`), open to everyone, with the point values in use
+- [x] What is saved about people, on `#/rules`, and [how to remove someone](docs/remove-a-person.md)
+- [x] The database moved from the USA to Stockholm, before anyone is invited
 - [ ] Release v1.0.0 with full release notes (major release: Highlights required)
 
 ### ⬜ Milestone 11: App feel (v1.1.0)

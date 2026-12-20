@@ -28,8 +28,8 @@ Platform → **Tillgång**
 
 ## 5. The league
 - [ ] Create the league (**Skapa en liga**). The one who creates it is its admin.
-- [ ] Ligaadmin: set **Högsta antal lag**. New leagues allow 12.
-- **How many teams:** each team takes 6 players, and what is left is what the transfer window has to offer.
+- [ ] Ligaadmin: set **Högsta antal lag** to **20**. New leagues allow 12.
+- **Why 20:** each team takes 6 players, and what is left is what the transfer window has to offer. Count again if the number of active players changes.
 
 | Teams | Free agents left of 149 players |
 |---|---|
@@ -37,7 +37,7 @@ Platform → **Tillgång**
 | 22 | 17 |
 | 20 | 29 |
 
-- **Check:** Ligaadmin shows 0 of the number you chose, and Platform → **Ligor** shows the league with season 2027.
+- **Check:** Ligaadmin shows 0 / 20, and Platform → **Ligor** shows the league with season 2027.
 
 ## 6. Invitations
 - [ ] Send a link from Platform → **Tillgång**, with the league chosen under **Länken leder till**. It holds both codes. The link in Ligaadmin holds only the league's code, for people who already have access.
@@ -74,5 +74,5 @@ The free plan allows 50,000 reads, 20,000 writes and 20,000 deletes a day, for a
 
 - Firebase console → Firestore Database → **Usage**. There is a link under Platform → **Åtgärder**.
 - Look every day in the first week, after the draft and during the transfer window. After that once a week.
-- **Normal** for 24 teams is a few thousand reads a day, and up to about 18,000 in the transfer window.
+- **Normal** for 20 teams is a few thousand reads a day, and up to about 18,000 in the transfer window.
 - **Over 25,000 reads a day:** find out why before you invite more people. The numbers per page are in [multi-league.md](multi-league.md#free-tier-budget).

@@ -109,7 +109,7 @@ The Spark quota is shared by **all** leagues: 50k reads, 20k writes and 20k dele
 - Publishing a round runs in the platform admin's browser: global player points once, then `roundScores` for every team in every league, plus one `meta/standings` per league. About (teams + leagues) writes per round, in batches of 500.
 - Watch usage in the Firebase console; `#/platform/actions` shows what the admin's own browser has used.
 
-Measured by `npm run rehearse` in a league the size of the pilot (24 teams, 149 players, 12 rounds). Each page is the first one opened, so starting the app is included. "Rules" are the extra reads the security rules make to check that the reader is a member.
+Measured by `npm run rehearse` in a league as big as the players allow (24 teams; the pilot has 20, 149 players, 12 rounds). Each page is the first one opened, so starting the app is included. "Rules" are the extra reads the security rules make to check that the reader is a member.
 
 | What | Reads | Rules | Writes |
 |---|---|---|---|
@@ -127,8 +127,8 @@ Measured by `npm run rehearse` in a league the size of the pilot (24 teams, 149 
 Reads by the rules when something is saved are not counted. They are few, since people save much less than they read.
 
 **The limit, roughly.** A busy day is counted as 3 visits to the table and one long visit per person:
-- **An ordinary day:** about 175 reads per person, so the free quota is enough for **about 280 active people a day**. The 24 in the pilot use 8 %.
-- **The transfer window:** with My team opened 3 times more, about 740 reads per person, enough for **about 65 people a day**. The 24 in the pilot use about 36 %.
+- **An ordinary day:** about 175 reads per person, so the free quota is enough for **about 280 active people a day**. 24 people use 8 %.
+- **The transfer window:** with My team opened 3 times more, about 740 reads per person, enough for **about 65 people a day**. 24 people use about 36 %.
 
 So reads are the limit, and the transfer window comes first. Leagues of this size should not have their windows on the same days. Two ways to lower it, if more leagues join:
 - My team in the window reads both every team and every `ownership` doc (148 of the 181). The teams already say who owns and has reserved whom, so the page could do without `ownership`.

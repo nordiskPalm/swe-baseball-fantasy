@@ -96,6 +96,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 - [ ] Invite friends or a club's supporters, with the app code
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [x] Rules and FAQ page (`#/rules`), open to everyone, with the point values in use
+- [x] Rehearsal of a whole season (`npm run rehearse`), with the usage measured, and a [pilot checklist](docs/pilot-checklist.md)
 - [ ] Release v1.0.0 with full release notes (major release: Highlights required)
 
 ### ⬜ Milestone 11: App feel (v1.1.0)
@@ -139,6 +140,10 @@ Trades between teams, waivers, head-to-head matchups, several seasons per league
 ## Testing security rules
 
 `npm run test:rules` runs `tests/rules/` against the Firestore emulator. It needs Java 21+ (`brew install openjdk@21`). The script uses `firebase-tools` 15, because version 16 needs Java 25.
+
+## Season rehearsal
+
+`npm run rehearse` plays a season the size of the pilot in the Firestore emulator, with the app's own code and the real security rules: import, invitations, draft, 12 rounds, corrections and the transfer window. Every point is also calculated separately and compared. It ends with the reads and writes of each page. Run it before each season, and after changes to points, transfers or the rules. The script is `tests/local/rehearsal.ts`.
 
 ## Angular CLI
 

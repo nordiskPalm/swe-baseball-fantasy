@@ -39,7 +39,7 @@ Per player per game. The platform admin sets the values on `#/platform/scoring`.
 ## Pilot season
 The first season is a pilot with players from **all 5 teams in Elitserien**. It runs in a new league, created after the test data is wiped (Milestone 9).
 - The admin imports all the teams and their players (see [data-model.md](data-model.md#importing-players)).
-- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (149 players → 24 teams). The admin caps sign-ups accordingly.
+- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (149 players → 24 teams). The admin caps sign-ups accordingly. With 24 teams only 5 free agents are left for the transfer window, with 20 teams 29.
 
 ## Rounds and uneven schedules
 - Admin assigns games to rounds manually. Season total is the main standing; round scores are a breakdown.

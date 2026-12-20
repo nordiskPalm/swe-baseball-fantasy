@@ -54,6 +54,14 @@ export class Rules {
     { question: 'faq.moved', answer: 'faq.moved.answer' },
   ];
 
+  /** What is saved about people. Keep it true: see docs/remove-a-person.md. */
+  protected readonly privacy: StringKey[] = [
+    'privacy.what',
+    'privacy.who',
+    'privacy.where',
+    'privacy.remove',
+  ];
+
   /** The saved point values; null = none saved yet, so the defaults are shown as preliminary. */
   protected readonly saved = signal<Scoring | null | undefined>(undefined);
   protected readonly error = signal(false);

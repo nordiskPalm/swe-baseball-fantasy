@@ -96,6 +96,8 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 - [ ] Invite friends or a club's supporters, with the app code
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
 - [x] Rules and FAQ page (`#/rules`), open to everyone, with the point values in use
+- [x] What is saved about people, on `#/rules`, and [how to remove someone](docs/remove-a-person.md)
+- [x] The database moved from the USA to Stockholm, before anyone is invited
 - [x] Rehearsal of a whole season (`npm run rehearse`), with the usage measured, and a [pilot checklist](docs/pilot-checklist.md)
 - [ ] Release v1.0.0 with full release notes (major release: Highlights required)
 
@@ -133,7 +135,7 @@ Trades between teams, waivers, head-to-head matchups, several seasons per league
 
 1. Firebase console → Authentication → Sign-in method: enable **Google** and **Email/Password**.
 2. Authentication → Settings → Authorized domains: add `nordiskpalm.github.io` (`localhost` is there by default).
-3. Deploy the Firestore security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
+3. Create the Firestore database `(default)`, Standard edition, in Stockholm (`europe-north2`). The place can't be changed later. Then deploy the security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
 4. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
 5. Optional: add a season and its opening day on `#/platform/seasons`. Team details in that season's leagues lock from that moment (unset = always editable). Rosters and roles lock then too, unless a league's Season settings say otherwise (`rosterLock`). New leagues play the latest season listed here.
 

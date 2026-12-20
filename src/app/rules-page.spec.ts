@@ -88,6 +88,18 @@ describe('rules page, logged out', () => {
     await vi.waitFor(() => expect(rows()).toHaveLength(21));
   });
 
+  it('says what is saved about people, where, and how to be removed', async () => {
+    await open();
+    const section = [...page().querySelectorAll('section')].at(-1)!;
+    expect(section.querySelector('h2')?.textContent).toBe('Your data');
+    expect([...section.querySelectorAll('li strong')].map((b) => b.textContent)).toEqual([
+      'What is saved?',
+      'Who can see it?',
+      'Where is it?',
+      'Want to be removed?',
+    ]);
+  });
+
   it('follows the language, with the important words in bold', async () => {
     await open();
     const bold = () => page().querySelector('strong')?.textContent;

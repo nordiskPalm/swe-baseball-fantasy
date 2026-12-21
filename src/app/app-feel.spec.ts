@@ -128,6 +128,7 @@ describe('app feel', () => {
     await vi.waitFor(() => expect(chosen()).toEqual(['Teams']));
     tab('Standings').click();
     fixture.detectChanges();
+    // At the tap, also where the page change is animated.
     expect(chosen()).toEqual(['Standings']);
     await vi.waitFor(() => expect(url()).toBe('/l/a/standings'));
     await vi.waitFor(() =>
@@ -230,5 +231,23 @@ describe('app feel', () => {
     expect(notice()?.textContent).toContain('A new version of the app is ready.');
     document.dispatchEvent(new Event('visibilitychange'));
     expect(sw.checkForUpdate).toHaveBeenCalled();
+  });
+
+  it('moves the bottom bar aside while a text field is in use', async () => {
+    await start('/players');
+    const bar = () => el().querySelector('nav')!;
+    const search = () => el().querySelector<HTMLInputElement>('input[type=search]')!;
+    await vi.waitFor(() => expect(search()).toBeTruthy());
+    search().focus();
+    await fixture.whenStable();
+    expect(bar().classList).toContain('typing');
+    // To another field: the keyboard stays, and so does the bar's place.
+    const select = el().querySelector<HTMLSelectElement>('main select')!;
+    select.focus();
+    await fixture.whenStable();
+    expect(bar().classList).toContain('typing');
+    select.blur();
+    await fixture.whenStable();
+    expect(bar().classList).not.toContain('typing');
   });
 });

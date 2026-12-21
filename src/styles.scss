@@ -11,6 +11,8 @@
 html {
   /* The bar at the bottom on phones, without the phone's own edge. */
   --nav-height: 73px;
+  /* The header at the top (app.scss), without the phone's own edge; taller on wide screens. */
+  --header-height: 65px;
   /* Page edges, outside the notch when a phone is held sideways. */
   --edge-left: max(var(--space-7), env(safe-area-inset-left));
   --edge-right: max(var(--space-7), env(safe-area-inset-right));
@@ -19,6 +21,17 @@ html {
   --column-width: 40rem;
 
   -webkit-text-size-adjust: 100%;
+}
+
+/* Keyboard focus and jumps to a spot never stop behind the header at the top. */
+html {
+  scroll-padding-top: calc(var(--header-height) + env(safe-area-inset-top) + var(--space-2));
+}
+
+@media (min-width: 48rem) {
+  html {
+    --header-height: 77px;
+  }
 }
 
 /* Keyboard focus never stops behind the bar at the bottom. */
@@ -303,8 +316,8 @@ input.ng-invalid.ng-touched {
 }
 
 /*
- * Page changes (View Transitions, set up in app.config.ts). The header, the bottom bar and
- * the chosen pill have names of their own and stand still above the rest of the screen,
+ * Page changes (View Transitions, set up in app.config.ts). The header and the bottom bar
+ * have names of their own and stand still above the rest of the screen,
  * the "root", which is what moves: only what is on screen, wherever the page is scrolled. <html data-vt> says how:
  * between tabs the new page fades in and rises; to a player or team it slides in from the
  * right, and back from the left.
@@ -385,12 +398,15 @@ input.ng-invalid.ng-touched {
   animation: var(--duration-slide) var(--ease-out) var(--delay-enter) both vt-in-left;
 }
 
-::view-transition-group(nav-pill) {
-  animation-duration: var(--duration-enter);
-  animation-timing-function: var(--ease-move);
+/* The header and the bar change at once (the pill is already on the tapped tab). */
+::view-transition-old(header),
+::view-transition-new(header),
+::view-transition-old(nav-bar),
+::view-transition-new(nav-bar) {
+  animation: none;
 }
 
-/* Less motion: a short plain fade of the page; the pill jumps. */
+/* Less motion: a short plain fade of the page. */
 @media (prefers-reduced-motion: reduce) {
   /* The splash in index.html keeps its own short fade. */
   *:not(.splash) {

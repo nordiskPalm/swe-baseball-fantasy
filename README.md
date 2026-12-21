@@ -91,6 +91,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 - [x] Done when: the live app is empty, and only someone with the code can get in and play
 
 ### 🚧 Milestone 10: Soft launch (v1.0.0)
+Released as v1.0.0. The pilot season, the invitations and watching usage come after the release.
 - [x] Move to the address fantasybaseboll.se (domain, Firebase authorized domains, base href): the steps are in [docs/domain.md](docs/domain.md)
 - [ ] Pilot season with players from all 5 Elitserien teams, in a new league (see [docs/rules.md](docs/rules.md#pilot-season))
 - [ ] Invite friends or a club's supporters, with the app code
@@ -99,7 +100,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 - [x] What is saved about people, on `#/rules`, and [how to remove someone](docs/remove-a-person.md)
 - [x] The database moved from the USA to Stockholm, before anyone is invited
 - [x] Rehearsal of a whole season (`npm run rehearse`), with the usage measured, and a [pilot checklist](docs/pilot-checklist.md)
-- [ ] Release v1.0.0 with full release notes (major release: Highlights required)
+- [x] Release v1.0.0 with full release notes (major release: Highlights required)
 
 ### ⬜ Milestone 11: App feel (v1.1.0)
 - [ ] On the phone's home screen (PWA), after the move to the own address: a guide for iPhone, a fast start, a message about new versions and an offline page. Google login tested in the installed app on a real iPhone
@@ -224,6 +225,8 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v1.0.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v1.0.0) | Milestone 10: Soft launch |
+| [v0.10.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.10.0) | Milestone 10: rules page and pilot preparations |
 | [v0.9.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.9.0) | Milestone 9: Access code and a clean start |
 | [v0.8.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.8.0) | Milestone 8: Design and user experience |
 | [v0.7.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.7.0) | Milestone 7: Standings |

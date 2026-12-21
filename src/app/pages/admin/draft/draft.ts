@@ -14,6 +14,7 @@ import {
   slotsToRoster,
   validateRoster,
 } from '../../../core/roster';
+import { UnsavedChanges } from '../../../core/unsaved-changes';
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
 import { StringKey, TranslatePipe } from '../../../i18n/strings';
@@ -123,6 +124,9 @@ export class Draft {
     () => this.teams()?.find((t) => t.id === this.active()?.teamId) ?? null,
   );
   constructor() {
+    inject(UnsavedChanges).track(
+      () => Object.keys(this.drafts()).length > 0 || Object.keys(this.roleDrafts()).length > 0,
+    );
     void this.load();
   }
 

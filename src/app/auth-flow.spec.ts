@@ -127,4 +127,20 @@ describe('auth flow', () => {
     expect(auth.isLoggedIn()).toBe(false);
     expect(TestBed.inject(Router).url).toBe('/');
   });
+
+  it('shows the menu only to people who are logged in', async () => {
+    const auth = setup();
+    const fixture = TestBed.createComponent(App);
+    fixture.autoDetectChanges();
+    const app = fixture.nativeElement as HTMLElement;
+    for (const url of ['/login', '/players']) {
+      await TestBed.inject(Router).navigateByUrl(url);
+      await vi.waitFor(() => expect(app.querySelector('header')).not.toBeNull());
+      expect(app.querySelector('nav')).toBeNull();
+      expect(app.querySelector('main')?.classList).not.toContain('with-nav');
+    }
+    await auth.signInWithGoogle();
+    await vi.waitFor(() => expect(app.querySelectorAll('nav a').length).toBeGreaterThan(0));
+    expect(app.querySelector('main')?.classList).toContain('with-nav');
+  });
 });

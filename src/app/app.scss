@@ -1,11 +1,16 @@
+/*
+ * The header stays at the top while the page scrolls under it, so the menu and the account
+ * are always at hand. In the app on the home screen it starts below the status bar and the
+ * island: the band iPhone draws there only ever covers white, never the header.
+ */
 .header {
-  border-bottom: 1px solid var(--color-border);
-  /*
-   * Stands still while the page changes (styles.scss, "Page changes"). The name gives the
-   * header a layer of its own: kept above the page, so the account menu is not under it.
-   */
-  position: relative;
+  position: sticky;
   z-index: 2;
+  top: 0;
+  padding-top: env(safe-area-inset-top);
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+  /* Stands still while the page changes (styles.scss, "Page changes"). */
   view-transition-name: header;
 }
 
@@ -277,8 +282,8 @@ app-account-menu {
 /* Only shown when it has the focus: the first Tab on a page. */
 .skip {
   position: fixed;
-  z-index: 2;
-  top: var(--space-2);
+  z-index: 3;
+  top: calc(env(safe-area-inset-top) + var(--space-2));
   left: var(--space-2);
 
   &:not(:focus) {

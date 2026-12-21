@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -13,6 +14,7 @@ import {
   withPreloading,
   withViewTransitions,
 } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import { onViewTransitionCreated } from './core/page-motion';
 import { PageTitle } from './core/page-title';
@@ -33,6 +35,11 @@ export const appConfig: ApplicationConfig = {
       // Older browsers (before iOS 18) change pages without motion.
       withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated }),
     ),
+    // Keeps the app's files on the phone (ngsw-config.json); not while developing.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
     { provide: TitleStrategy, useExisting: PageTitle },
     { provide: RouteReuseStrategy, useClass: LeagueReuseStrategy },
   ],

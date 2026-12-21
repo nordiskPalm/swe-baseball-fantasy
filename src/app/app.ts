@@ -23,6 +23,7 @@ import {
 import { filter, map, take } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { LeagueService } from './core/league.service';
+import { AppUpdate } from './core/app-update';
 import { PageTitle } from './core/page-title';
 import { Splash } from './core/splash';
 import { PreviousPage } from './shared/back-link';
@@ -58,6 +59,7 @@ export class App {
   protected readonly leagues = inject(LeagueService);
   private readonly router = inject(Router);
   protected readonly title = inject(PageTitle);
+  protected readonly update = inject(AppUpdate);
 
   private readonly url = toSignal(
     this.router.events.pipe(

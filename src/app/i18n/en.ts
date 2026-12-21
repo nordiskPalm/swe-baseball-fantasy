@@ -540,6 +540,8 @@ export const en: Record<StringKey, string> = {
   'nav.myLeagues': 'My leagues',
   'nav.leagueAdmin': 'League admin',
   'league.archived': 'This league is archived. You can look around, but nothing can be changed.',
+  'app.updateReady': 'A new version of the app is ready.',
+  'app.update': 'Update',
   'app.offline':
     'No connection. What you see may be out of date, and new points show when you are back online.',
 

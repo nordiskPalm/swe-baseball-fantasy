@@ -64,6 +64,12 @@
   [attr.aria-label]="title.text() || ('nav.home' | t)"
   [class.with-nav]="!startScreen()"
 >
+  @if (update.ready()) {
+    <p class="notice update" role="status">
+      {{ 'app.updateReady' | t }}
+      <button type="button" class="link" (click)="update.restart()">{{ 'app.update' | t }}</button>
+    </p>
+  }
   @if (!online()) {
     <p class="notice" role="status">{{ 'app.offline' | t }}</p>
   }

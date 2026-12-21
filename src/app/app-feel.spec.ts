@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { FIREBASE_AUTH, FirestoreLoader } from './core/firebase';
+import { SwUpdate, VersionEvent } from '@angular/service-worker';
+import { Subject } from 'rxjs';
 import { PointsService } from './core/points.service';
 
 // How the app feels on a phone: the tab bar, back links, the start, and pages that keep
@@ -48,7 +50,22 @@ describe('app feel', () => {
 
   beforeEach(() => localStorage.removeItem('league'));
 
+  let sw: {
+    isEnabled: boolean;
+    versionUpdates: Subject<VersionEvent>;
+    unrecoverable: Subject<unknown>;
+    checkForUpdate: () => Promise<boolean>;
+    activateUpdate: () => Promise<boolean>;
+  };
+
   async function start(path: string, leagueIds = ['a', 'b']) {
+    sw = {
+      isEnabled: true,
+      versionUpdates: new Subject(),
+      unrecoverable: new Subject(),
+      checkForUpdate: vi.fn(async () => false),
+      activateUpdate: vi.fn(async () => true),
+    };
     reads = [];
     const docs: Record<string, Record<string, unknown>> = {
       'users/u1': { leagueIds },
@@ -87,6 +104,7 @@ describe('app feel', () => {
           useValue: { currentUser: user, authStateReady: () => Promise.resolve() },
         },
         { provide: FirestoreLoader, useValue: { load: async () => ({ db: {}, sdk }) } },
+        { provide: SwUpdate, useValue: sw },
       ],
     });
     fixture = TestBed.createComponent(App);
@@ -196,5 +214,21 @@ describe('app feel', () => {
     window.dispatchEvent(new Event('online'));
     await fixture.whenStable();
     expect(notice()).toBe('');
+  });
+
+  it('offers a new version once it is downloaded, and looks for one when the app is back', async () => {
+    await start('/l/a/standings');
+    const notice = () => el().querySelector('main .update');
+    await fixture.whenStable();
+    expect(notice()).toBeNull();
+    sw.versionUpdates.next({
+      type: 'VERSION_READY',
+      currentVersion: { hash: 'a' },
+      latestVersion: { hash: 'b' },
+    });
+    await fixture.whenStable();
+    expect(notice()?.textContent).toContain('A new version of the app is ready.');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(sw.checkForUpdate).toHaveBeenCalled();
   });
 });

@@ -125,6 +125,20 @@
         var splash = document.getElementById('splash');
         var app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
         if (!app) return splash.remove();
+        // The app on the home screen does not zoom (styles.scss, "The app on the home screen").
+        // iPhone may not follow the viewport, so its own pinch gesture is stopped too.
+        document.documentElement.classList.add('home-screen-app');
+        var viewport = document.querySelector('meta[name=viewport]');
+        viewport.content += ', maximum-scale=1, user-scalable=no';
+        ['gesturestart', 'gesturechange'].forEach(function (type) {
+          document.addEventListener(
+            type,
+            function (e) {
+              e.preventDefault();
+            },
+            { passive: false },
+          );
+        });
         var shift = (screen.height - innerHeight) / 2;
         if (shift > 0 && shift < 40) splash.style.setProperty('--splash-shift', -shift + 'px');
       })();

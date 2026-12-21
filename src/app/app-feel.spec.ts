@@ -6,6 +6,7 @@ import { appConfig } from './app.config';
 import { FIREBASE_AUTH, FirestoreLoader } from './core/firebase';
 import { SwUpdate, VersionEvent } from '@angular/service-worker';
 import { Subject } from 'rxjs';
+import { PAGE_RELOAD } from './core/app-update';
 import { PointsService } from './core/points.service';
 
 // How the app feels on a phone: the tab bar, back links, the start, and pages that keep
@@ -58,7 +59,10 @@ describe('app feel', () => {
     activateUpdate: () => Promise<boolean>;
   };
 
+  let reload: () => void;
+
   async function start(path: string, leagueIds = ['a', 'b']) {
+    reload = vi.fn();
     sw = {
       isEnabled: true,
       versionUpdates: new Subject(),
@@ -105,6 +109,7 @@ describe('app feel', () => {
         },
         { provide: FirestoreLoader, useValue: { load: async () => ({ db: {}, sdk }) } },
         { provide: SwUpdate, useValue: sw },
+        { provide: PAGE_RELOAD, useValue: reload },
       ],
     });
     fixture = TestBed.createComponent(App);
@@ -222,6 +227,7 @@ describe('app feel', () => {
     const notice = () => el().querySelector('main .update');
     await fixture.whenStable();
     expect(notice()).toBeNull();
+    document.dispatchEvent(new Event('pointerdown')); // In use: no restart in the middle.
     sw.versionUpdates.next({
       type: 'VERSION_READY',
       currentVersion: { hash: 'a' },
@@ -229,6 +235,7 @@ describe('app feel', () => {
     });
     await fixture.whenStable();
     expect(notice()?.textContent).toContain('A new version of the app is ready.');
+    expect(reload).not.toHaveBeenCalled();
     document.dispatchEvent(new Event('visibilitychange'));
     expect(sw.checkForUpdate).toHaveBeenCalled();
   });

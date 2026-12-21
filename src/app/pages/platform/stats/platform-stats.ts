@@ -14,6 +14,7 @@ import {
   readStatsCsv,
   toStatRow,
 } from '../../../core/stats-import';
+import { UnsavedChanges } from '../../../core/unsaved-changes';
 import { StringKey, TranslatePipe, t } from '../../../i18n/strings';
 import { Game, Round } from '../../../models/game';
 import { Scoring } from '../../../models/scoring';
@@ -99,6 +100,7 @@ export class PlatformStats {
   });
 
   constructor() {
+    inject(UnsavedChanges).track(() => this.dirty());
     void this.load();
   }
 

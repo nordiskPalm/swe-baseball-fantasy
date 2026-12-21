@@ -316,6 +316,34 @@ input.ng-invalid.ng-touched {
 }
 
 /*
+ * The app on the home screen (class set in index.html): it behaves like an app, not a page.
+ * No zooming with two fingers or a double tap, and holding a link or an icon does not open
+ * iPhone's menu with "Open in new tab" and a preview. In a browser both work as usual.
+ */
+.home-screen-app {
+  /* On every element: a part of the page that scrolls by itself would otherwise zoom. */
+  &,
+  * {
+    touch-action: pan-x pan-y;
+  }
+
+  a,
+  img,
+  svg {
+    -webkit-touch-callout: none;
+  }
+
+  /* The bar, the header and buttons: a long press is a press, not a text selection. */
+  nav,
+  header,
+  button,
+  .btn {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/*
  * Page changes (View Transitions, set up in app.config.ts). The header and the bottom bar
  * have names of their own and stand still above the rest of the screen,
  * the "root", which is what moves: only what is on screen, wherever the page is scrolled. <html data-vt> says how:

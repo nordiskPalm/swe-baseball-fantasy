@@ -9,13 +9,13 @@ A free-to-host fantasy baseball game for the Swedish baseball league. Read `docs
 - Firebase JS SDK (modular, Auth + Firestore) wrapped in Angular services in `src/app/core/`, Firebase **Spark (free) plan**. Not AngularFire: it doesn't support our Angular/TypeScript versions yet.
 - Firestore is lazy-loaded via `FirestoreLoader` (`src/app/core/firebase.ts`) to keep the initial bundle small.
 - Hosting: GitHub Pages, deployed by GitHub Actions when a release is made from `production`
-- Repo: `nordiskPalm/swe-baseball-fantasy`, live at https://nordiskpalm.github.io/swe-baseball-fantasy/
+- Repo: `nordiskPalm/swe-baseball-fantasy`, live at https://fantasybaseboll.se (the old github.io address redirects there)
 
 ## Hard constraints
 - Free tier only. No Cloud Functions, no Blaze plan, no paid services. Milestone 13 decides if that changes; until then, keep calculations in plain functions without Firebase or Angular (like `src/app/core/points.ts`), so they can be moved.
 - No backend: logic runs in the browser or in admin-triggered actions. Firestore security rules are the real protection, so write and test them early.
 - Hash routing (`withHashLocation()`), because GitHub Pages has no server-side redirects.
-- Production build uses `--base-href /swe-baseball-fantasy/`, unless the repository variable `BASE_HREF` says otherwise (for the own domain, see `docs/domain.md`).
+- Production build uses the base href from the repository variable `BASE_HREF`, now `/` for fantasybaseboll.se; without it, `/swe-baseball-fantasy/` (see `docs/domain.md`).
 - Firebase web config in `src/environments/` is public by design and may be committed. Never commit service-account keys, `.env` files or admin credentials.
 - Keep reads low: precompute scores into Firestore so pages need few reads (free quota is 50k reads / 20k writes per day).
 

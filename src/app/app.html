@@ -1,32 +1,34 @@
 @if (!startScreen()) {
   <button type="button" class="btn skip" (click)="focusPage()">{{ 'nav.skip' | t }}</button>
   <header class="header" [class.pending]="headerPending()">
-    <div class="bar">
+    <div class="bar" [class.no-nav]="!nav().length">
       <a class="brand" [class.full]="auth.isLoggedIn() && !choices().length" routerLink="/">
         <img class="logo" src="logo/logo.svg" [alt]="'app.name' | t" />
         <img class="symbol" src="favicon.svg" [alt]="'app.name' | t" />
       </a>
 
-      <nav class="nav" [attr.aria-label]="'nav.main' | t">
-        @for (item of nav(); track item.label) {
-          <a
-            [routerLink]="item.link"
-            routerLinkActive
-            #active="routerLinkActive"
-            [class.active]="tapped() ? tapped() === item.label : active.isActive"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: item.label === 'nav.home' }"
-            (click)="tap(item.label)"
-          >
-            <span class="pill">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path [attr.d]="item.icon" />
-              </svg>
-            </span>
-            {{ item.label | t }}
-          </a>
-        }
-      </nav>
+      @if (nav().length) {
+        <nav class="nav" [class.typing]="typing()" [attr.aria-label]="'nav.main' | t">
+          @for (item of nav(); track item.label) {
+            <a
+              [routerLink]="item.link"
+              routerLinkActive
+              #active="routerLinkActive"
+              [class.active]="tapped() ? tapped() === item.label : active.isActive"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: item.label === 'nav.home' }"
+              (click)="tap(item.label)"
+            >
+              <span class="pill">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path [attr.d]="item.icon" />
+                </svg>
+              </span>
+              {{ item.label | t }}
+            </a>
+          }
+        </nav>
+      }
 
       @if (auth.isLoggedIn()) {
         @if (onlyMine()) {
@@ -62,7 +64,7 @@
   class="content"
   tabindex="-1"
   [attr.aria-label]="title.text() || ('nav.home' | t)"
-  [class.with-nav]="!startScreen()"
+  [class.with-nav]="!startScreen() && nav().length > 0"
 >
   @if (update.ready()) {
     <p class="notice update" role="status">

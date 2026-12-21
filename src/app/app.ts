@@ -48,6 +48,23 @@ const ICONS = {
     'M6.5 8.5a5.5 5.5 0 0 1 11 0M5.5 8.5H21M7.5 8.5v1.5a4.5 4.5 0 0 0 9 0V8.5M4 21c0-3.600 3.400-5.5 8-5.5s8 1.900 8 5.5',
 };
 
+/** Fields the phone opens its keyboard (or picker) for. */
+const NO_KEYBOARD = new Set([
+  'button',
+  'checkbox',
+  'radio',
+  'submit',
+  'reset',
+  'file',
+  'range',
+  'color',
+]);
+
+function opensKeyboard(el: EventTarget | null): boolean {
+  if (el instanceof HTMLInputElement) return !NO_KEYBOARD.has(el.type);
+  return el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+}
+
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, AccountMenu, LanguageSwitch],
@@ -89,10 +106,14 @@ export class App {
     () => this.choices().length === 1 && this.leagues.myLeagues()?.length === 1,
   );
 
-  /** The main menu; empty until it is known if the user has a league. */
+  /**
+   * The main menu, only for people who are logged in (visitors have the start page and the
+   * login button); empty until it is known if the user has a league.
+   */
   protected readonly nav = computed((): NavItem[] => {
     const user = this.auth.user();
-    const id = user ? this.leagues.currentId() : null;
+    if (!user) return [];
+    const id = this.leagues.currentId();
     const players: NavItem = { link: ['/players'], label: 'nav.players', icon: ICONS.players };
     if (id) {
       return [
@@ -102,8 +123,7 @@ export class App {
         players,
       ];
     }
-    const known =
-      user === null || (user && (this.leagues.myLeagues() || this.leagues.myLeaguesError()));
+    const known = this.leagues.myLeagues() || this.leagues.myLeaguesError();
     return known ? [{ link: ['/'], label: 'nav.home', icon: ICONS.home }, players] : [];
   });
 
@@ -112,21 +132,16 @@ export class App {
    * The router's own state takes over when the navigation ends.
    */
   protected readonly tapped = signal<StringKey | null>(null);
-  private tapTimer?: ReturnType<typeof setTimeout>;
+
+  /** A text field is in use: the keyboard is open, and the bottom bar steps aside. */
+  protected readonly typing = signal(false);
 
   /** False while the phone has no connection: pages then show what they read before. */
   protected readonly online = signal(navigator.onLine);
 
-  /**
-   * Where page changes move, the pill slides to the tab with the page, and is only shown
-   * early if the page takes long. Elsewhere it moves at the tap.
-   */
+  /** The pill moves to the tapped tab at once, before the page changes. */
   protected tap(label: StringKey): void {
-    clearTimeout(this.tapTimer);
-    const slides =
-      'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!slides) return this.tapped.set(label);
-    this.tapTimer = setTimeout(() => this.tapped.set(label), 100);
+    this.tapped.set(label);
   }
 
   private readonly switcher = viewChild<ElementRef<HTMLSelectElement>>('switcher');
@@ -156,14 +171,18 @@ export class App {
         ),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
-        clearTimeout(this.tapTimer);
-        this.tapped.set(null);
-      });
+      .subscribe(() => this.tapped.set(null));
+    // Moving from one field to the next keeps the keyboard open: no blink of the bar.
+    const focusIn = (e: FocusEvent) => this.typing.set(opensKeyboard(e.target));
+    const focusOut = (e: FocusEvent) => this.typing.set(opensKeyboard(e.relatedTarget));
+    document.addEventListener('focusin', focusIn);
+    document.addEventListener('focusout', focusOut);
     const online = () => this.online.set(navigator.onLine);
     window.addEventListener('online', online);
     window.addEventListener('offline', online);
     inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('focusin', focusIn);
+      document.removeEventListener('focusout', focusOut);
       window.removeEventListener('online', online);
       window.removeEventListener('offline', online);
     });

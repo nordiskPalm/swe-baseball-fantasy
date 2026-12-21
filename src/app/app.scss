@@ -134,14 +134,17 @@ app-account-menu {
     transition: background-color var(--duration-press) var(--ease-out);
   }
 
+  /* Phones: the keyboard is open. It would push the bar up over the form. */
+  &.typing {
+    display: none;
+  }
+
   .pill .icon {
     transition: transform var(--duration-press) var(--ease-out);
   }
 
-  /* The chosen pill moves to the new tab while the page changes. */
   .active .pill {
     background: var(--color-accent);
-    view-transition-name: nav-pill;
   }
 
   a:active .pill {
@@ -230,10 +233,20 @@ app-account-menu {
     .pill {
       display: none;
     }
+
+    /* Here the links are in the header, not over the keyboard. */
+    &.typing {
+      display: flex;
+    }
   }
 
   .account {
     margin-left: 0;
+  }
+
+  /* Logged out: no menu, so the account and login buttons go to the right themselves. */
+  .no-nav .account {
+    margin-left: auto;
   }
 
   .with-nav {

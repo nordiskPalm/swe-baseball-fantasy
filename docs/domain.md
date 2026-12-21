@@ -1,5 +1,7 @@
 # Moving to fantasybaseboll.se
 
+Done on 2026-12-21. The DNS is at Strato, which takes one A and one AAAA record per name, so the domain has one of GitHub's four addresses of each kind. The repository variable `BASE_HREF` is `/`.
+
 The steps for the day the domain is bought. No new code is needed. The site is down for a few minutes between steps 3 and 4, so pick a quiet day, not a game day or the draft.
 
 Good to know:

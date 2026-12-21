@@ -2,7 +2,7 @@
 
 A free-to-host fantasy baseball game for the Swedish baseball league, growing into a web app for many leagues, each with its own admin. See `docs/` for the data model and rules, and [docs/multi-league.md](docs/multi-league.md) for the target architecture.
 
-Live: https://nordiskpalm.github.io/swe-baseball-fantasy/
+Live: https://fantasybaseboll.se
 
 ## Roadmap
 
@@ -91,7 +91,8 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 - [x] Done when: the live app is empty, and only someone with the code can get in and play
 
 ### 🚧 Milestone 10: Soft launch (v1.0.0)
-- [ ] Move to the address fantasybaseboll.se (domain, Firebase authorized domains, base href): the steps are in [docs/domain.md](docs/domain.md)
+Released as v1.0.0. The pilot season, the invitations and watching usage come after the release.
+- [x] Move to the address fantasybaseboll.se (domain, Firebase authorized domains, base href): the steps are in [docs/domain.md](docs/domain.md)
 - [ ] Pilot season with players from all 5 Elitserien teams, in a new league (see [docs/rules.md](docs/rules.md#pilot-season))
 - [ ] Invite friends or a club's supporters, with the app code
 - [ ] Watch Firestore usage (the free quota is shared by all leagues), fix rules and bugs
@@ -99,7 +100,7 @@ Design: [docs/multi-league.md](docs/multi-league.md#app-access-milestone-9). Rel
 - [x] What is saved about people, on `#/rules`, and [how to remove someone](docs/remove-a-person.md)
 - [x] The database moved from the USA to Stockholm, before anyone is invited
 - [x] Rehearsal of a whole season (`npm run rehearse`), with the usage measured, and a [pilot checklist](docs/pilot-checklist.md)
-- [ ] Release v1.0.0 with full release notes (major release: Highlights required)
+- [x] Release v1.0.0 with full release notes (major release: Highlights required)
 
 ### ⬜ Milestone 11: App feel (v1.1.0)
 - [ ] On the phone's home screen (PWA), after the move to the own address: a guide for iPhone, a fast start, a message about new versions and an offline page. Google login tested in the installed app on a real iPhone
@@ -134,7 +135,7 @@ Trades between teams, waivers, head-to-head matchups, several seasons per league
 ## Firebase setup (one-time)
 
 1. Firebase console → Authentication → Sign-in method: enable **Google** and **Email/Password**.
-2. Authentication → Settings → Authorized domains: add `nordiskpalm.github.io` (`localhost` is there by default).
+2. Authentication → Settings → Authorized domains: add `fantasybaseboll.se` and `www.fantasybaseboll.se` (`localhost` is there by default). See [docs/domain.md](docs/domain.md) for the domain itself.
 3. Create the Firestore database `(default)`, Standard edition, in Stockholm (`europe-north2`). The place can't be changed later. Then deploy the security rules: `npm run deploy:rules` (run `npx firebase-tools login` first).
 4. Make yourself admin: log in once, copy your UID from Authentication → Users, then create an empty document `admins/{uid}` in Firestore.
 5. Optional: add a season and its opening day on `#/platform/seasons`. Team details in that season's leagues lock from that moment (unset = always editable). Rosters and roles lock then too, unless a league's Season settings say otherwise (`rosterLock`). New leagues play the latest season listed here.
@@ -224,6 +225,8 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v1.0.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v1.0.0) | Milestone 10: Soft launch |
+| [v0.10.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.10.0) | Milestone 10: rules page and pilot preparations |
 | [v0.9.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.9.0) | Milestone 9: Access code and a clean start |
 | [v0.8.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.8.0) | Milestone 8: Design and user experience |
 | [v0.7.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.7.0) | Milestone 7: Standings |

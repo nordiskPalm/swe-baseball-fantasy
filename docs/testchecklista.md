@@ -2,7 +2,7 @@
 
 Tack för att du testar! Det tar ungefär en kvart, och du använder din egen telefon.
 
-**Appen:** https://nordiskpalm.github.io/swe-baseball-fantasy/
+**Appen:** https://fantasybaseboll.se
 
 Försök först utan hjälp. Fastnar du har du hittat något viktigt: skriv ner var, och vad du trodde skulle hända.
 

@@ -6,18 +6,23 @@ import {
   currentLeagueGuard,
   leagueAdminGuard,
   leagueGuard,
+  openAppGuard,
 } from './core/guards';
 
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
+  // The app on the home screen opens here.
+  { path: 'open', canActivate: [openAppGuard], children: [] },
   {
     path: 'players',
+    data: { preload: true },
     title: 'nav.players',
     canActivate: [currentLeagueGuard],
     loadComponent: () => import('./pages/players/players').then((m) => m.Players),
   },
   {
     path: 'players/:id',
+    data: { preload: true },
     title: 'player.title',
     canActivate: [currentLeagueGuard],
     loadComponent: () => import('./pages/players/player-detail').then((m) => m.PlayerDetail),
@@ -69,21 +74,25 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'standings' },
       {
         path: 'standings',
+        data: { preload: true },
         title: 'standings.title',
         loadComponent: () => import('./pages/standings/standings').then((m) => m.StandingsPage),
       },
       {
         path: 'team',
+        data: { preload: true },
         title: 'team.title',
         loadComponent: () => import('./pages/team/team').then((m) => m.Team),
       },
       {
         path: 'teams',
+        data: { preload: true },
         title: 'teams.title',
         loadComponent: () => import('./pages/teams/teams').then((m) => m.Teams),
       },
       {
         path: 'teams/:id',
+        data: { preload: true },
         title: 'teams.teamTitle',
         loadComponent: () => import('./pages/teams/team-detail').then((m) => m.TeamDetail),
       },

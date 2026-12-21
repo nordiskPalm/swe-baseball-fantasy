@@ -1,6 +1,6 @@
 @if (loaded() && player(); as p) {
   <app-player-field [name]="p.name" [about]="about()" [total]="total()">
-    <a class="back" routerLink="/players">← {{ 'player.back' | t }}</a>
+    <a class="back" routerLink="/players" appBackLink>← {{ 'player.back' | t }}</a>
   </app-player-field>
 
   @if (owner() !== undefined) {
@@ -22,7 +22,7 @@
     <app-message kind="empty" text="player.noPoints" />
   }
 } @else {
-  <a class="back" routerLink="/players">← {{ 'player.back' | t }}</a>
+  <a class="back" routerLink="/players" appBackLink>← {{ 'player.back' | t }}</a>
   @if (error()) {
     <app-message kind="error" text="player.error" [canRetry]="true" (retry)="load()" />
   } @else if (!loaded()) {

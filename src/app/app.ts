@@ -1,18 +1,32 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
   computed,
   effect,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, map, take } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { LeagueService } from './core/league.service';
+import { AppUpdate } from './core/app-update';
 import { PageTitle } from './core/page-title';
+import { Splash } from './core/splash';
+import { PreviousPage } from './shared/back-link';
 import { StringKey, TranslatePipe } from './i18n/strings';
 import { AccountMenu } from './shared/account-menu/account-menu';
 import { LanguageSwitch } from './shared/language-switch/language-switch';
@@ -45,6 +59,7 @@ export class App {
   protected readonly leagues = inject(LeagueService);
   private readonly router = inject(Router);
   protected readonly title = inject(PageTitle);
+  protected readonly update = inject(AppUpdate);
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -92,11 +107,68 @@ export class App {
     return known ? [{ link: ['/'], label: 'nav.home', icon: ICONS.home }, players] : [];
   });
 
+  /**
+   * The tab just tapped, shown as chosen at once, before its page is ready; null = none.
+   * The router's own state takes over when the navigation ends.
+   */
+  protected readonly tapped = signal<StringKey | null>(null);
+  private tapTimer?: ReturnType<typeof setTimeout>;
+
+  /** False while the phone has no connection: pages then show what they read before. */
+  protected readonly online = signal(navigator.onLine);
+
+  /**
+   * Where page changes move, the pill slides to the tab with the page, and is only shown
+   * early if the page takes long. Elsewhere it moves at the tap.
+   */
+  protected tap(label: StringKey): void {
+    clearTimeout(this.tapTimer);
+    const slides =
+      'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!slides) return this.tapped.set(label);
+    this.tapTimer = setTimeout(() => this.tapped.set(label), 100);
+  }
+
   private readonly switcher = viewChild<ElementRef<HTMLSelectElement>>('switcher');
 
   private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
 
   constructor() {
+    inject(PreviousPage); // Follows every navigation from the start, for the back links.
+    // The table takes the splash away itself, when it has its data; other pages at once.
+    const splash = inject(Splash);
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        take(1),
+      )
+      .subscribe((e) => {
+        if (!e.urlAfterRedirects.endsWith('/standings')) splash.done();
+      });
+    this.router.events
+      .pipe(
+        filter(
+          (e) =>
+            e instanceof NavigationEnd ||
+            e instanceof NavigationCancel ||
+            e instanceof NavigationError ||
+            e instanceof NavigationSkipped,
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        clearTimeout(this.tapTimer);
+        this.tapped.set(null);
+      });
+    const online = () => this.online.set(navigator.onLine);
+    window.addEventListener('online', online);
+    window.addEventListener('offline', online);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('online', online);
+      window.removeEventListener('offline', online);
+    });
+    // iPhone shows :active (the pressed look) only when the page listens to touches.
+    document.addEventListener('touchstart', () => undefined, { passive: true });
     // A new page gets the focus, so screen readers say its title and Tab starts in it.
     let before = '';
     effect(() => {

@@ -11,9 +11,12 @@
         @for (item of nav(); track item.label) {
           <a
             [routerLink]="item.link"
-            routerLinkActive="active"
+            routerLinkActive
+            #active="routerLinkActive"
+            [class.active]="tapped() ? tapped() === item.label : active.isActive"
             ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{ exact: item.label === 'nav.home' }"
+            (click)="tap(item.label)"
           >
             <span class="pill">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -61,6 +64,15 @@
   [attr.aria-label]="title.text() || ('nav.home' | t)"
   [class.with-nav]="!startScreen()"
 >
+  @if (update.ready()) {
+    <p class="notice update" role="status">
+      {{ 'app.updateReady' | t }}
+      <button type="button" class="link" (click)="update.restart()">{{ 'app.update' | t }}</button>
+    </p>
+  }
+  @if (!online()) {
+    <p class="notice" role="status">{{ 'app.offline' | t }}</p>
+  }
   @if (auth.isLoggedIn() && leagues.league()?.archived) {
     <p class="notice" role="status">{{ 'league.archived' | t }}</p>
   }

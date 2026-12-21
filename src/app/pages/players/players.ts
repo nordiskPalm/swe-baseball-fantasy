@@ -3,14 +3,9 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { LeagueService } from '../../core/league.service';
 import { FantasyTeamService } from '../../core/fantasy-team.service';
+import { PlayerListState } from '../../core/player-list-state';
 import { PlayerPoolService } from '../../core/player-pool.service';
-import {
-  PlayerSort,
-  SortKey,
-  filterPlayers,
-  positionsIn,
-  sortPlayers,
-} from '../../core/player-filter';
+import { SortKey, filterPlayers, positionsIn, sortPlayers } from '../../core/player-filter';
 import { totalPoints } from '../../core/points';
 import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
@@ -32,12 +27,14 @@ export class Players {
   protected readonly leagues = inject(LeagueService);
   protected readonly auth = inject(AuthService);
 
-  protected readonly search = signal('');
-  protected readonly clubId = signal('');
-  protected readonly position = signal('');
-  protected readonly owner = signal('');
-  protected readonly showInactive = signal(false);
-  protected readonly sort = signal<PlayerSort>({ key: 'name', dir: 'asc' });
+  /** Kept while the user is elsewhere, so the list is as they left it. */
+  private readonly state = inject(PlayerListState);
+  protected readonly search = this.state.search;
+  protected readonly clubId = this.state.clubId;
+  protected readonly position = this.state.position;
+  protected readonly owner = this.state.owner;
+  protected readonly showInactive = this.state.showInactive;
+  protected readonly sort = this.state.sort;
   protected readonly error = signal(false);
   protected readonly teamsError = signal(false);
   protected readonly totalsError = signal(false);
@@ -77,7 +74,7 @@ export class Players {
   });
 
   /** Season points by player; null = not loaded, or no round published. */
-  protected readonly totals = signal<PlayerTotals | null>(null);
+  protected readonly totals = signal<PlayerTotals | null>(this.lastTotals());
 
   protected readonly totalPoints = totalPoints;
 
@@ -145,6 +142,12 @@ export class Players {
   }
 
   /** The list works without points, so a failure is shown above it. */
+  /** The season points as last read in the open league, shown while they are read again. */
+  private lastTotals(): PlayerTotals | null {
+    const season = this.leagues.league()?.season;
+    return season === undefined ? null : (this.points.lastTotals(season) ?? null);
+  }
+
   protected async loadTotals(): Promise<void> {
     this.totalsError.set(false);
     try {

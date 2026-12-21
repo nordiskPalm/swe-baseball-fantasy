@@ -1,10 +1,11 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, linkedSignal } from '@angular/core';
 import { roundId } from '../models/game';
 import { PlayerTotals, RoundPoints, RoundScores, Standings } from '../models/scores';
 import { Scoring } from '../models/scoring';
 import { FirestoreLoader } from './firebase';
 import { byStart, defaultSeason, toGame, toStatLines } from './games.service';
 import { GameWithStats } from './points';
+import { LeagueService } from './league.service';
 import { completeScoring } from './scoring';
 
 /**
@@ -14,12 +15,33 @@ import { completeScoring } from './scoring';
 @Injectable({ providedIn: 'root' })
 export class PointsService {
   private readonly firestore = inject(FirestoreLoader);
+  private readonly leagues = inject(LeagueService);
   /** Reads to keep, by path. */
   private readonly kept = new Map<string, Promise<unknown>>();
+  /**
+   * The last table and season points read, by path, so a page can show them at once while
+   * it reads them again. Cleared when another league opens.
+   */
+  private readonly latest = linkedSignal<number, Map<string, unknown>>({
+    source: this.leagues.session,
+    computation: () => new Map(),
+  });
 
   /** The league table; null = no round published yet. */
   loadStandings(leagueId: string): Promise<Standings | null> {
     return this.read<Standings>(['leagues', leagueId, 'meta', 'standings']);
+  }
+
+  /** The table as last read; undefined = not read since the league opened. */
+  lastStandings(leagueId: string): Standings | null | undefined {
+    return this.latest().get(['leagues', leagueId, 'meta', 'standings'].join('/')) as
+      Standings | null | undefined;
+  }
+
+  /** The season points as last read; undefined = not read since the league opened. */
+  lastTotals(season: number): PlayerTotals | null | undefined {
+    return this.latest().get(['playerTotals', String(season)].join('/')) as
+      PlayerTotals | null | undefined;
   }
 
   /** Every player's season points; null = no round published yet. */
@@ -106,6 +128,8 @@ export class PointsService {
   private async read<T>(path: string[]): Promise<T | null> {
     const { db, sdk } = await this.firestore.load();
     const snap = await sdk.getDoc(sdk.doc(db, path.join('/')));
-    return snap.exists() ? (snap.data() as T) : null;
+    const data = snap.exists() ? (snap.data() as T) : null;
+    this.latest().set(path.join('/'), data);
+    return data;
   }
 }

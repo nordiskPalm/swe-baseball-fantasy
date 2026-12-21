@@ -9,6 +9,7 @@ import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
 import { TranslatePipe, t } from '../../i18n/strings';
 import { RoundPoints } from '../../models/scores';
+import { BackLink } from '../../shared/back-link';
 import { Message } from '../../shared/message/message';
 import { PlayerField } from './player-field';
 import { PlayerRounds } from './player-rounds/player-rounds';
@@ -19,7 +20,7 @@ import { PlayerRounds } from './player-rounds/player-rounds';
  */
 @Component({
   selector: 'app-player-detail',
-  imports: [TranslatePipe, RouterLink, Message, PlayerField, PlayerRounds],
+  imports: [BackLink, TranslatePipe, RouterLink, Message, PlayerField, PlayerRounds],
   templateUrl: './player-detail.html',
   styleUrl: './player-detail.scss',
 })

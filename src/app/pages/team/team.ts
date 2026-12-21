@@ -1,8 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FantasyTeamService, TeamSaveError } from '../../core/fantasy-team.service';
 import { LeagueService } from '../../core/league.service';
+import { PlayerPoolService } from '../../core/player-pool.service';
+import { TransferService } from '../../core/transfer.service';
 import { TeamInfo } from '../../models/fantasy-team';
 import { LongDatePipe, StringKey, TranslatePipe } from '../../i18n/strings';
 import { Message } from '../../shared/message/message';
@@ -12,6 +14,9 @@ import { TeamPoints } from '../../shared/team-points/team-points';
 import { Checklist } from './checklist/checklist';
 import { Roster } from './roster/roster';
 import { TeamTransfers } from './transfers/transfers';
+
+/** A section that is slow, or failed, does not keep the rest of the page waiting longer. */
+const LONGEST_WAIT_MS = 1500;
 
 @Component({
   selector: 'app-team',
@@ -45,8 +50,30 @@ export class Team {
   protected readonly error = signal<StringKey | null>(null);
   protected readonly saved = signal(false);
 
+  private readonly pool = inject(PlayerPoolService);
+  private readonly transfers = inject(TransferService);
+  private readonly points = viewChild(TeamPoints);
+  /**
+   * Every section has what it shows: the points, the players of the roster, and in the
+   * transfer window all teams and who owns whom. On later visits that is at once.
+   */
+  private readonly partsReady = computed(
+    () =>
+      !!this.points()?.loaded() &&
+      (!this.team()?.rosterV1 || !!this.pool.pool()) &&
+      (this.teams.transferPhase() === 'closed' ||
+        (!!this.teams.allTeams() && !!this.transfers.ownership())),
+  );
+  /** The page is shown once its sections are ready, or after a moment in any case. */
+  protected readonly shown = signal(false);
+
   constructor() {
     void this.load();
+    effect(() => {
+      if (this.partsReady()) this.shown.set(true);
+    });
+    const wait = setTimeout(() => this.shown.set(true), LONGEST_WAIT_MS);
+    inject(DestroyRef).onDestroy(() => clearTimeout(wait));
   }
 
   protected get uid(): string {

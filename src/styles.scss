@@ -95,10 +95,22 @@ a {
   border: 2px solid var(--color-primary);
   border-radius: var(--radius-control);
   cursor: pointer;
+  /* The button shows the press itself, at once, instead of the phone's grey box. */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-press) var(--ease-out);
 
   &:hover {
     background: var(--color-primary-hover);
     border-color: var(--color-primary-hover);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+    transform: scale(0.97);
   }
 }
 
@@ -106,7 +118,8 @@ a {
   color: var(--color-primary);
   background: var(--color-background);
 
-  &:hover {
+  &:hover,
+  &:active:not(:disabled) {
     background: var(--color-surface);
     border-color: var(--color-primary);
   }
@@ -289,9 +302,113 @@ input.ng-invalid.ng-touched {
   outline-color: var(--color-on-primary);
 }
 
+/*
+ * Page changes (View Transitions, set up in app.config.ts). The header, the bottom bar and
+ * the chosen pill have names of their own and stand still above the rest of the screen,
+ * the "root", which is what moves: only what is on screen, wherever the page is scrolled. <html data-vt> says how:
+ * between tabs the new page fades in and rises; to a player or team it slides in from the
+ * right, and back from the left.
+ */
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-rise));
+  }
+}
+
+@keyframes vt-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--distance-rise)));
+  }
+}
+
+@keyframes vt-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(var(--distance-rise));
+  }
+}
+
+@keyframes vt-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(var(--distance-slide));
+  }
+}
+
+@keyframes vt-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--distance-slide)));
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: var(--duration-exit) var(--ease-in) both vt-fade-out;
+}
+
+::view-transition-new(root) {
+  animation: var(--duration-enter) var(--ease-out) var(--delay-enter) both vt-rise-in;
+}
+
+[data-vt='forward']::view-transition-old(root) {
+  animation-name: vt-out-left;
+}
+
+[data-vt='forward']::view-transition-new(root) {
+  animation: var(--duration-slide) var(--ease-out) var(--delay-enter) both vt-in-right;
+}
+
+[data-vt='back']::view-transition-old(root) {
+  animation-name: vt-out-right;
+}
+
+[data-vt='back']::view-transition-new(root) {
+  animation: var(--duration-slide) var(--ease-out) var(--delay-enter) both vt-in-left;
+}
+
+::view-transition-group(nav-pill) {
+  animation-duration: var(--duration-enter);
+  animation-timing-function: var(--ease-move);
+}
+
+/* Less motion: a short plain fade of the page; the pill jumps. */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  /* The splash in index.html keeps its own short fade. */
+  *:not(.splash) {
     animation: none !important;
     transition: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  ::view-transition-old(root) {
+    animation: var(--duration-fade) linear both vt-fade-out !important;
+  }
+
+  ::view-transition-new(root) {
+    animation: var(--duration-fade) linear both vt-fade-in !important;
   }
 }

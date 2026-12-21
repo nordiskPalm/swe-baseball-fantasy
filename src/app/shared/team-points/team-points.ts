@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { LeagueService } from '../../core/league.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { PointsService } from '../../core/points.service';
@@ -20,7 +29,7 @@ import { PointsPipe } from '../points.pipe';
   templateUrl: './team-points.html',
   styleUrl: '../round-list.scss',
 })
-export class TeamPoints {
+export class TeamPoints implements OnInit {
   private readonly points = inject(PointsService);
   private readonly leagues = inject(LeagueService);
   private readonly pool = inject(PlayerPoolService);
@@ -28,6 +37,8 @@ export class TeamPoints {
   readonly teamId = input.required<string>();
 
   private readonly standings = signal<Standings | null>(null);
+  /** The table is read (or failed): the page can show the team with its points. */
+  readonly loaded = signal(false);
   /** The team's row in the league table; undefined = loading or no points yet. */
   readonly row = computed(() => this.standings()?.teams.find((r) => r.id === this.teamId()));
   readonly teamCount = computed(() => this.standings()?.teams.length ?? 0);
@@ -40,6 +51,17 @@ export class TeamPoints {
   /** The opened rounds: undefined = loading, null = failed. */
   protected readonly scores = signal<Record<number, TeamRoundScore | null | undefined>>({});
   protected readonly error = signal(false);
+
+  /**
+   * What was read last time is shown at once while it is read again. Not before the inputs
+   * are set: the page reads `row`, which needs `teamId`.
+   */
+  ngOnInit(): void {
+    const last = this.points.lastStandings(this.leagues.id()!);
+    if (last === undefined) return;
+    this.standings.update((s) => s ?? last);
+    this.loaded.set(true);
+  }
 
   constructor() {
     void this.load();
@@ -60,6 +82,8 @@ export class TeamPoints {
     } catch (err) {
       console.error('Could not load the points', err);
       this.error.set(true);
+    } finally {
+      this.loaded.set(true);
     }
   }
 

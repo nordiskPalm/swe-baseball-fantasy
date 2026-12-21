@@ -21,6 +21,7 @@ import {
   swapPlayer,
   validateTransfers,
 } from '../../../core/roster';
+import { UnsavedChanges } from '../../../core/unsaved-changes';
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
 import { PlayerSum } from '../../../models/scores';
@@ -149,6 +150,7 @@ export class TeamTransfers {
   });
 
   constructor() {
+    inject(UnsavedChanges).track(() => this.draft() !== null);
     const destroyRef = inject(DestroyRef);
     let unsubscribe: (() => void) | undefined;
     destroyRef.onDestroy(() => unsubscribe?.());

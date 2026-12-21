@@ -10,6 +10,7 @@ import {
   sameRoster,
   setRole,
 } from '../../../core/roster';
+import { UnsavedChanges } from '../../../core/unsaved-changes';
 import { RosterEntry } from '../../../models/fantasy-team';
 import { FantasyRole } from '../../../models/player';
 import { PlayerSum } from '../../../models/scores';
@@ -68,6 +69,7 @@ export class Roster {
   );
 
   constructor() {
+    inject(UnsavedChanges).track(() => this.draft() !== null);
     // Load the pool only once there is a roster to show.
     effect(() => {
       if (this.saved()) void this.loadPool();

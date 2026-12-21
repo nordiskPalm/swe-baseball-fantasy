@@ -5,6 +5,7 @@ import { FantasyTeamService, TeamSaveError } from '../../core/fantasy-team.servi
 import { LeagueService } from '../../core/league.service';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { TransferService } from '../../core/transfer.service';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 import { TeamInfo } from '../../models/fantasy-team';
 import { LongDatePipe, StringKey, TranslatePipe } from '../../i18n/strings';
 import { Message } from '../../shared/message/message';
@@ -68,6 +69,7 @@ export class Team {
   protected readonly shown = signal(false);
 
   constructor() {
+    inject(UnsavedChanges).track(() => this.editing());
     void this.load();
     effect(() => {
       if (this.partsReady()) this.shown.set(true);

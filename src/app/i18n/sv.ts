@@ -548,6 +548,10 @@ export const sv = {
   'nav.myLeagues': 'Mina ligor',
   'nav.leagueAdmin': 'Ligaadmin',
   'league.archived': 'Ligan är arkiverad. Du kan titta runt, men inget går att ändra.',
+  'app.updateReady': 'Det finns en ny version av appen.',
+  'app.update': 'Uppdatera',
+  'app.offline':
+    'Ingen anslutning. Det du ser kan vara gammalt, och nya poäng visas när du är uppkopplad igen.',
 
   'access.title': 'Kod till appen',
   'access.intro':

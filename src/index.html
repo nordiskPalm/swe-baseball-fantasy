@@ -9,8 +9,122 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
+    <!-- The home-screen app on iPhone: no browser bar, and a launch image per screen size. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-1170x2532.png"
+      media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-1179x2556.png"
+      media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-1206x2622.png"
+      media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-1260x2736.png"
+      media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-1284x2778.png"
+      media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-1290x2796.png"
+      media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-1320x2868.png"
+      media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-1125x2436.png"
+      media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-828x1792.png"
+      media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="splash/launch-750x1334.png"
+      media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+    />
+    <style>
+      /* The splash: the launch image's picture, kept until the first page is ready. */
+      .splash {
+        position: fixed;
+        z-index: 100;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #ffffff;
+        transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      .splash svg {
+        width: 144px;
+        height: 144px;
+        /* The page starts under the status bar: half of it up, as on the launch image. */
+        transform: translateY(var(--splash-shift, 0px));
+      }
+      .splash.out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash {
+          transition: opacity 120ms linear;
+        }
+      }
+    </style>
   </head>
   <body>
     <app-root></app-root>
+    <!-- Only in the app on the home screen; the app fades it out (core/splash.ts). -->
+    <div class="splash" id="splash" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="8 6 84 84" aria-hidden="true">
+        <path
+          d="M18 10H82Q88 10 88 16V47.5Q88 50 86.2 51.8L53 85Q50 88 47 85L13.8 51.8Q12 50 12 47.5V16Q12 10 18 10Z"
+          fill="#FFC72C"
+        />
+        <path d="M18 10H82Q88 10 88 16V38L50 76L12 38V16Q12 10 18 10Z" fill="#0A3D8F" />
+        <circle cx="50" cy="37" r="20" fill="#FFFFFF" />
+        <path
+          d="M37 21.8Q47 37 37 52.2M63 21.8Q53 37 63 52.2"
+          fill="none"
+          stroke="#0A3D8F"
+          stroke-width="2.4"
+        />
+        <path
+          d="M38.2 30.2L43.3 28.6M39.3 37L44.7 37M38.2 43.8L43.3 45.4M61.8 30.2L56.7 28.6M60.7 37L55.3 37M61.8 43.8L56.7 45.4"
+          fill="none"
+          stroke="#0A3D8F"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+    <script>
+      (function () {
+        var splash = document.getElementById('splash');
+        var app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        if (!app) return splash.remove();
+        var shift = (screen.height - innerHeight) / 2;
+        if (shift > 0 && shift < 40) splash.style.setProperty('--splash-shift', -shift + 'px');
+      })();
+    </script>
   </body>
 </html>

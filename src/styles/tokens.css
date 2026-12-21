@@ -36,4 +36,17 @@
 
   --radius-control: 12px;
   --control-height: 52px;
+
+  /* Motion: page changes and presses (docs/design/mockups/motion-phone.html). */
+  --duration-press: 80ms;
+  --duration-exit: 100ms;
+  --duration-enter: 200ms;
+  --duration-slide: 280ms;
+  --duration-fade: 120ms;
+  --delay-enter: 40ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
+  --distance-rise: 8px;
+  --distance-slide: 24px;
 }

@@ -102,7 +102,8 @@ Released as v1.0.0. The pilot season, the invitations and watching usage come af
 - [x] Rehearsal of a whole season (`npm run rehearse`), with the usage measured, and a [pilot checklist](docs/pilot-checklist.md)
 - [x] Release v1.0.0 with full release notes (major release: Highlights required)
 
-### ⬜ Milestone 11: App feel (v1.1.0)
+### 🚧 Milestone 11: App feel (v1.1.0)
+The app on the phone is released in v1.1.0: a splash screen, smooth page changes, a fast start, a message about new versions and a notice when offline. Still open: the guide for iPhone and the test on a real iPhone, team icons and small animations.
 - [ ] On the phone's home screen (PWA), after the move to the own address: a guide for iPhone, a fast start, a message about new versions and an offline page. Google login tested in the installed app on a real iPhone
 - [ ] Team icons: a ready-made set to choose from, with the three letters as the default (no uploads: they need paid storage and moderation)
 - [ ] Small animations that explain what happens, in CSS, and off for people who prefer less motion
@@ -225,6 +226,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v1.1.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v1.1.0) | Milestone 11, first part: the app on the phone |
 | [v1.0.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v1.0.0) | Milestone 10: Soft launch |
 | [v0.10.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.10.0) | Milestone 10: rules page and pilot preparations |
 | [v0.9.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.9.0) | Milestone 9: Access code and a clean start |

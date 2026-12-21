@@ -7,6 +7,7 @@ import { PlayerPoolService } from '../../core/player-pool.service';
 import { seasonTable, standingsRows } from '../../core/points';
 import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
+import { Splash } from '../../core/splash';
 import { TranslatePipe, t } from '../../i18n/strings';
 import { PlayerTotals, RoundPoints, RoundScores, Standings } from '../../models/scores';
 import { Leaderboard } from '../../shared/leaderboard/leaderboard';
@@ -27,10 +28,16 @@ export class StandingsPage {
   private readonly pool = inject(PlayerPoolService);
   protected readonly auth = inject(AuthService);
   protected readonly leagues = inject(LeagueService);
+  private readonly splash = inject(Splash);
 
-  /** undefined = loading, null = no round published yet. */
-  protected readonly standings = signal<Standings | null | undefined>(undefined);
-  private readonly totals = signal<PlayerTotals | null>(null);
+  /**
+   * undefined = loading, null = no round published yet. What was read last time is shown
+   * at once while the page reads it again.
+   */
+  protected readonly standings = signal(this.points.lastStandings(this.leagues.id() ?? ''));
+  private readonly totals = signal(
+    this.points.lastTotals(this.leagues.league()?.season ?? 0) ?? null,
+  );
   /** The chosen round; null = the season. */
   protected readonly round = signal<number | null>(null);
   private readonly roundData = signal<{ scores: RoundScores; points: RoundPoints } | null>(null);
@@ -75,6 +82,8 @@ export class StandingsPage {
     } catch (err) {
       console.error('Could not load the standings', err);
       this.error.set(true);
+    } finally {
+      this.splash.done(); // The app opens here: the table is ready.
     }
   }
 

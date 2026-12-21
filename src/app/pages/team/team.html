@@ -26,36 +26,43 @@
     (cancelled)="cancelEdit()"
   />
 } @else {
-  <app-team-field [team]="team()!" [score]="points.row()" [teamCount]="points.teamCount()" />
-
-  @if (saved()) {
-    <p role="status">{{ 'team.saved' | t }}</p>
+  <!-- The sections load side by side: shown together, so nothing jumps (team.ts). -->
+  @if (!shown()) {
+    <h1>{{ 'team.title' | t }}</h1>
+    <app-message kind="loading" text="team.loading" />
   }
+  <div class="parts" [hidden]="!shown()">
+    <app-team-field [team]="team()!" [score]="points.row()" [teamCount]="points.teamCount()" />
 
-  @if (teams.editable()) {
-    <div class="edit">
-      <button type="button" class="btn btn-secondary" (click)="startEdit()">
-        {{ 'team.edit' | t }}
-      </button>
-      @if (teams.openingDay(); as day) {
-        <p class="muted">{{ 'team.editableUntil' | t }} {{ day | longDate }}</p>
-      }
-    </div>
-  } @else if (!teams.archived()) {
-    <p class="muted">{{ 'team.lockedInfo' | t }}</p>
-  }
+    @if (saved()) {
+      <p role="status">{{ 'team.saved' | t }}</p>
+    }
 
-  <!-- Until opening day: what is done and what comes next. -->
-  @if (teams.editable()) {
-    <app-checklist
-      [team]="team()!"
-      [openingDay]="teams.openingDay()"
-      [rolesOpen]="teams.rostersEditable()"
-    />
-  }
+    @if (teams.editable()) {
+      <div class="edit">
+        <button type="button" class="btn btn-secondary" (click)="startEdit()">
+          {{ 'team.edit' | t }}
+        </button>
+        @if (teams.openingDay(); as day) {
+          <p class="muted">{{ 'team.editableUntil' | t }} {{ day | longDate }}</p>
+        }
+      </div>
+    } @else if (!teams.archived()) {
+      <p class="muted">{{ 'team.lockedInfo' | t }}</p>
+    }
 
-  <!-- Empty while the transfer window is closed. -->
-  <app-team-transfers [uid]="uid" [totals]="points.row()?.players" />
-  <app-roster [uid]="uid" [totals]="points.row()?.players" />
-  <app-team-points #points [teamId]="uid" />
+    <!-- Until opening day: what is done and what comes next. -->
+    @if (teams.editable()) {
+      <app-checklist
+        [team]="team()!"
+        [openingDay]="teams.openingDay()"
+        [rolesOpen]="teams.rostersEditable()"
+      />
+    }
+
+    <!-- Empty while the transfer window is closed. -->
+    <app-team-transfers [uid]="uid" [totals]="points.row()?.players" />
+    <app-roster [uid]="uid" [totals]="points.row()?.players" />
+    <app-team-points #points [teamId]="uid" />
+  </div>
 }

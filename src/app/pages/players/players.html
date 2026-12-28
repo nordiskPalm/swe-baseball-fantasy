@@ -3,7 +3,7 @@
 @if (error()) {
   <app-message kind="error" text="players.error" [canRetry]="true" (retry)="load()" />
 } @else if (!pool()) {
-  <app-message kind="loading" text="players.loading" />
+  <app-list-loading text="players.loading" />
 } @else if (pool()!.players.length === 0) {
   <app-message kind="empty" text="players.empty" />
 } @else {

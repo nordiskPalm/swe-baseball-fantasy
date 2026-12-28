@@ -108,7 +108,7 @@
     }
 
     @if (message(); as m) {
-      <p [class.error]="m.error" role="status">{{ m.key | t }}</p>
+      <p class="appear" [class.error]="m.error" role="status">{{ m.key | t }}</p>
     }
   } @else {
     <app-message kind="empty" text="team.rosterEmpty" />

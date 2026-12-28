@@ -23,13 +23,14 @@ import { TranslatePipe, t } from '../../i18n/strings';
 import { PlayerTotals, RoundPoints, RoundScores, Standings } from '../../models/scores';
 import { CountUp } from '../../shared/count-up/count-up';
 import { Leaderboard } from '../../shared/leaderboard/leaderboard';
+import { ListLoading } from '../../shared/list-loading/list-loading';
 import { Message } from '../../shared/message/message';
 import { TeamBadge } from '../../shared/team-badge/team-badge';
 
 /** The league's first page: the league table and leaderboards, for the season or one round. */
 @Component({
   selector: 'app-standings',
-  imports: [TranslatePipe, RouterLink, CountUp, Leaderboard, Message, TeamBadge],
+  imports: [TranslatePipe, RouterLink, CountUp, Leaderboard, ListLoading, Message, TeamBadge],
   templateUrl: './standings.html',
   styleUrls: ['../../shared/points-table.scss', './standings.scss'],
 })

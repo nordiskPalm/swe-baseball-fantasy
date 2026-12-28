@@ -1,11 +1,38 @@
 /* Blue from edge to edge: the border image paints the sides without making the page wider. */
 :host {
+  position: relative;
   display: block;
   margin-top: calc(-1 * var(--page-top));
   padding: var(--space-6) 0 var(--space-7);
   color: var(--color-on-primary);
   background: var(--color-primary);
   border-image: linear-gradient(var(--color-primary), var(--color-primary)) fill 0 / 0 / 0 100vmax;
+}
+
+/* Where the ball flies: from edge to edge of the screen on a phone. */
+.sky {
+  position: absolute;
+  inset: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ball {
+  width: 34px;
+  height: 34px;
+  opacity: 0; /* Only seen while it flies. */
+
+  svg {
+    display: block;
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 2;
+  }
+
+  circle {
+    fill: var(--color-on-primary);
+    stroke: none;
+  }
 }
 
 .inner {

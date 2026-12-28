@@ -11,12 +11,13 @@ import { PointsService } from '../../core/points.service';
 import { currentOwners } from '../../core/roster';
 import { PlayerTotals } from '../../models/scores';
 import { StringKey, TranslatePipe, t } from '../../i18n/strings';
+import { ListLoading } from '../../shared/list-loading/list-loading';
 import { Message } from '../../shared/message/message';
 import { PointsPipe } from '../../shared/points.pipe';
 
 @Component({
   selector: 'app-players',
-  imports: [TranslatePipe, RouterLink, Message, PointsPipe],
+  imports: [TranslatePipe, RouterLink, ListLoading, Message, PointsPipe],
   templateUrl: './players.html',
   styleUrl: './players.scss',
 })

@@ -327,6 +327,22 @@ describe('pages with points', () => {
       await vi.waitFor(() => expect(field()).toBe('Points26Place2 of 2Games played5'));
     });
 
+    it('brings a ball when your team takes the lead', async () => {
+      const docs = published();
+      const standings = docs['leagues/l1/meta/standings'];
+      const [beta, alfa] = standings.teams;
+      standings.teams = [
+        { ...alfa, rank: 1, points: 50, rounds: { 1: 5, 2: 45 } },
+        { ...beta, rank: 2 },
+      ];
+      await open('/l/l1/team', docs);
+      await vi.waitFor(() => expect(field()).toBe('Points5Place2 of 2Games played3'));
+      expect(page().querySelector('.ball')).toBeNull();
+      await vi.waitFor(() => expect(page().querySelector('.ball')).toBeTruthy(), 3000);
+      await vi.waitFor(() => expect(field()).toBe('Points50Place1 of 2Games played5'), 3000);
+      expect(page().querySelector('.ball')).toBeNull();
+    });
+
     it('is there at once with less motion', async () => {
       less = true;
       await open('/l/l1/standings', published());

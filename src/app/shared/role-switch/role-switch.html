@@ -7,14 +7,15 @@
         [name]="group"
         [value]="o.role"
         [checked]="role() === o.role"
-        (change)="chosen.emit(o.role)"
+        (change)="choose(o.role)"
       />
       @if (role() === o.role) {
+        <span class="marker" #marker></span>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m5 12.5 4.5 4.5L19 7.5" />
+          <path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5" />
         </svg>
       }
-      {{ o.label | t }}
+      <span class="label">{{ o.label | t }}</span>
     </label>
   }
 </fieldset>

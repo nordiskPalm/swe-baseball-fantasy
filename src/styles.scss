@@ -266,6 +266,23 @@ input.ng-invalid.ng-touched {
   cursor: pointer;
 }
 
+/* A folded part that opens: what is in it drops in, and the arrow turns. */
+details[open] > :not(summary),
+.appear {
+  animation: appear var(--duration-enter) var(--ease-out);
+}
+
+summary .icon {
+  transition: rotate var(--duration-enter) var(--ease-out);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--distance-rise)));
+  }
+}
+
 /* Line icons, drawn in a 24 x 24 box. */
 .icon {
   display: block;

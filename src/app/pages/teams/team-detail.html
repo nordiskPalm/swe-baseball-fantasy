@@ -4,6 +4,7 @@
     [score]="points.fieldRow()"
     [teamCount]="points.teamCount()"
     [animate]="points.revealing()"
+    [ball]="points.tookLead() && t.id === auth.user()?.uid"
   >
     <a class="back" [routerLink]="leagues.link('teams')" appBackLink>← {{ 'teams.back' | t }}</a>
   </app-team-field>

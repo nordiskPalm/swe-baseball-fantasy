@@ -1,4 +1,15 @@
-import { Component, computed, input, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { drawCheck, slideFrom } from '../../core/motion';
 import { TranslatePipe, t } from '../../i18n/strings';
 import { FantasyRole } from '../../models/player';
 
@@ -25,4 +36,23 @@ export class RoleSwitch {
   ] as const;
   protected readonly group = `role-${count++}`;
   protected readonly legend = computed(() => t('team.roster.role', { name: this.player() }));
+
+  private readonly injector = inject(Injector);
+  /** The frame around the chosen role. */
+  private readonly marker = viewChild<ElementRef<HTMLElement>>('marker');
+
+  /** The marker slides from the role chosen before, and the check draws itself. */
+  protected choose(role: FantasyRole): void {
+    const before = this.marker()?.nativeElement.getBoundingClientRect().left;
+    this.chosen.emit(role);
+    afterNextRender(
+      () => {
+        const marker = this.marker()?.nativeElement;
+        if (!marker) return;
+        if (before !== undefined) slideFrom(marker, before - marker.getBoundingClientRect().left);
+        drawCheck(marker.parentElement?.querySelector('path'));
+      },
+      { injector: this.injector },
+    );
+  }
 }

@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, ElementRef, effect, input, viewChild } from '@angular/core';
+import { flyBall } from '../../core/motion';
 import { TranslatePipe } from '../../i18n/strings';
 import { TeamInfo } from '../../models/fantasy-team';
 import { StandingsRow } from '../../models/scores';
@@ -23,4 +24,14 @@ export class TeamField {
   readonly teamCount = input(0);
   /** A new round comes in: the numbers move to their new values. */
   readonly animate = input(false);
+  /** The user's team took the lead: a ball flies across the field. */
+  readonly ball = input(false);
+  private readonly flying = viewChild<ElementRef<HTMLElement>>('flying');
+
+  constructor() {
+    effect(() => {
+      const ball = this.flying()?.nativeElement;
+      if (ball) flyBall(ball);
+    });
+  }
 }

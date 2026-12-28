@@ -6,3 +6,15 @@ h2 {
   width: 100%;
   margin-top: var(--space-3);
 }
+
+/* Places 6–10 come in one after another. */
+.extra {
+  animation: unfold var(--duration-enter) var(--ease-out) calc(var(--i) * 40ms) backwards;
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--distance-rise)));
+  }
+}

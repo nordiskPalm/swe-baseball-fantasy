@@ -27,6 +27,7 @@ export class Leaderboard {
   /** Fantasy team by player id. */
   readonly owners = input.required<Map<string, TeamWithId>>();
 
+  protected readonly short = SHORT;
   protected readonly expanded = signal(false);
   private readonly playersById = computed(
     () => new Map((this.pool.pool()?.players ?? []).map((p) => [p.id, p])),

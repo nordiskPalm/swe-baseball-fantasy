@@ -9,19 +9,21 @@ import {
   untracked,
 } from '@angular/core';
 import { LeagueService } from '../../core/league.service';
+import { COUNT_MS, SeenRounds, lessMotion, revealDelay } from '../../core/motion';
 import { PlayerPoolService } from '../../core/player-pool.service';
+import { tableBefore } from '../../core/points';
 import { PointsService } from '../../core/points.service';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
 import { FantasyRole } from '../../models/player';
-import { Standings, TeamRoundScore } from '../../models/scores';
+import { Standings, StandingsRow, TeamRoundScore } from '../../models/scores';
 import { Message } from '../message/message';
 import { PlayerLink } from '../player-link/player-link';
 import { PointsPipe } from '../points.pipe';
 
 /**
  * A team's points per round, with the roster that counted. 1 read, and 1 per round opened.
- * Shows nothing until a round with the team is published. The page passes `row` and
- * `teamCount` on to the team's blue field, so that the table is read once.
+ * Shows nothing until a round with the team is published. The page passes `fieldRow`,
+ * `teamCount` and `revealing` on to the team's blue field, so that the table is read once.
  */
 @Component({
   selector: 'app-team-points',
@@ -33,14 +35,33 @@ export class TeamPoints implements OnInit {
   private readonly points = inject(PointsService);
   private readonly leagues = inject(LeagueService);
   private readonly pool = inject(PlayerPoolService);
+  private readonly seen = inject(SeenRounds);
 
   readonly teamId = input.required<string>();
+  /** The page is shown: a new round waits for it. */
+  readonly visible = input(true);
 
   private readonly standings = signal<Standings | null>(null);
   /** The table is read (or failed): the page can show the team with its points. */
   readonly loaded = signal(false);
   /** The team's row in the league table; undefined = loading or no points yet. */
   readonly row = computed(() => this.standings()?.teams.find((r) => r.id === this.teamId()));
+  private readonly latest = computed(() => Math.max(0, ...(this.standings()?.rounds ?? [])));
+  private readonly place = computed(
+    () => `team/${this.leagues.id()}/${this.standings()?.season}/${this.teamId()}`,
+  );
+  /** A new round is about to be shown: first the numbers as they were before it. */
+  private readonly before = computed(
+    () => !!this.row() && this.seen.isNew(this.place(), this.latest()) && !lessMotion(),
+  );
+  /** The row for the blue field, which shows a new round coming in. */
+  readonly fieldRow = computed((): StandingsRow | undefined =>
+    this.before()
+      ? tableBefore(this.standings()!.teams, this.latest()).find((r) => r.id === this.teamId())
+      : this.row(),
+  );
+  /** The field's numbers are on their way to the new round's. */
+  readonly revealing = signal(false);
   readonly teamCount = computed(() => this.standings()?.teams.length ?? 0);
   /** The team's rounds, latest first. */
   protected readonly rounds = computed(() =>
@@ -69,6 +90,17 @@ export class TeamPoints implements OnInit {
       this.teamId();
       untracked(() => this.scores.set({}));
     });
+    effect((onCleanup) => {
+      if (!this.before() || !this.visible()) return;
+      const timer = setTimeout(() => this.reveal(), revealDelay());
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  private reveal(): void {
+    this.revealing.set(true);
+    this.seen.mark(this.place(), this.latest());
+    setTimeout(() => this.revealing.set(false), COUNT_MS + 100);
   }
 
   protected async load(): Promise<void> {

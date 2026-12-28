@@ -4,11 +4,13 @@ import { StatLine } from '../models/stats';
 import {
   leaderboard,
   playerRoundPoints,
+  rankMoves,
   rosterForRound,
   seasonTable,
   seasonTotals,
   standingsRows,
   statPoints,
+  tableBefore,
   teamRoundScore,
   tidy,
   totalPoints,
@@ -258,5 +260,32 @@ describe('seasonTable', () => {
       [2, 'New name', -2, 1],
     ]);
     expect(seasonTable(now, null).map((r) => r.rank)).toEqual([1, 1]);
+  });
+});
+
+describe('the round before', () => {
+  const score = (points: number) => ({
+    ...{ points, games: 2, source: 'rosterV1' as const, roster: [] },
+  });
+  const teams = ['A', 'B', 'C'].map((id) => ({ id, name: id, shortName: id }));
+  const round = (number: number, [a, b, c]: number[]): RoundScores => ({
+    ...{ season: 2027, number, teams: { A: score(a), B: score(b), C: score(c) } },
+  });
+  const rows = standingsRows(teams, [round(1, [5, 4, 4]), round(2, [-1, 0.5, 6])]);
+
+  it('takes the points, games and places of the latest round back', () => {
+    expect(tableBefore(rows, 2).map((r) => [r.rank, r.id, r.points, r.games])).toEqual([
+      [1, 'A', 5, 2],
+      [2, 'B', 4, 2],
+      [2, 'C', 4, 2],
+    ]);
+  });
+
+  it('shows how many places each team has moved', () => {
+    expect(rankMoves(rows, [1, 2])).toEqual({ A: -2, B: 0, C: 1 });
+  });
+
+  it('shows no moves after the first round', () => {
+    expect(rankMoves(standingsRows(teams, [round(1, [5, 4, 3])]), [1])).toEqual({});
   });
 });

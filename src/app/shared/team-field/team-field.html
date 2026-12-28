@@ -17,17 +17,21 @@
     <dl>
       <div>
         <dt>{{ 'standings.points' | t }}</dt>
-        <dd>{{ s.points | points }}</dd>
+        <dd><app-count-up [value]="s.points" [animate]="animate()" /></dd>
       </div>
       <div>
         <dt>{{ 'teamPoints.rank' | t }}</dt>
         <dd>
-          {{ s.rank }} <small>{{ 'teamPoints.of' | t }} {{ teamCount() }}</small>
+          <!-- A new place is a new element, which moves in. -->
+          @for (rank of [s.rank]; track rank) {
+            <span class="rank" [class.new]="animate()">{{ rank }}</span>
+          }
+          <small>{{ ' ' + ('teamPoints.of' | t) }} {{ teamCount() }}</small>
         </dd>
       </div>
       <div>
         <dt>{{ 'standings.games' | t }}</dt>
-        <dd>{{ s.games }}</dd>
+        <dd><app-count-up [value]="s.games" [animate]="animate()" /></dd>
       </div>
     </dl>
   }

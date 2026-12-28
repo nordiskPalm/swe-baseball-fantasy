@@ -14,8 +14,8 @@
       </tr>
     </thead>
     <tbody>
-      @for (r of rows(); track r.playerId) {
-        <tr>
+      @for (r of rows(); track r.playerId; let i = $index) {
+        <tr [class.extra]="i >= short" [style.--i]="i - short">
           <td class="rank">{{ r.rank }}</td>
           <td class="who">
             <a class="name" [routerLink]="['/players', r.playerId]">{{ name(r.playerId) }}</a>

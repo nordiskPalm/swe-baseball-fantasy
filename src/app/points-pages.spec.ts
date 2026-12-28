@@ -142,8 +142,8 @@ describe('pages with points', () => {
       expect(TestBed.inject(Router).url).toBe('/l/l1/standings');
       await vi.waitFor(() =>
         expect(rows('.league-table')).toEqual([
-          ['1', 'BET Beta', '45'], // i, j and k in round 1, g in round 2.
-          ['2', 'ALF Alfa Your team', '26'],
+          ['1 1 up since the round before', 'BET Beta', '45'], // i, j and k in round 1, g in round 2.
+          ['2 1 down since the round before', 'ALF Alfa Your team', '26'],
         ]),
       );
       const [batting, pitching] = ['batting', 'pitching'].map((k) => `[kind=${k}]`);
@@ -187,6 +187,19 @@ describe('pages with points', () => {
       await vi.waitFor(() => expect(rows('.league-table')[0][2]).toBe('45'));
     });
 
+    it('keep the table shown while a round loads', async () => {
+      await open('/l/l1/standings', published());
+      await vi.waitFor(() => expect(rows('.league-table')).toHaveLength(2));
+      choose('1');
+      await vi.waitFor(() => expect(page().querySelector('[aria-busy=true]')).toBeTruthy(), {
+        interval: 1,
+      });
+      expect(rows('.league-table')[0][2]).toBe('45');
+      await vi.waitFor(() => expect(rows('.league-table')[0][2]).toBe('23'));
+      expect(page().querySelector('[aria-busy=true]')).toBeNull();
+      expect(page().querySelector('.move')).toBeNull(); // Arrows are for the season.
+    });
+
     it('explain that no round is published yet', async () => {
       await open('/l/l1/standings', baseDocs());
       await vi.waitFor(() => expect(text(page())).toContain('No round has been published yet'));
@@ -206,7 +219,7 @@ describe('pages with points', () => {
         await vi.waitFor(() => expect(details()).toHaveLength(2));
         expect([...page().querySelectorAll('app-team-field dl > div')].map(text)).toEqual([
           'Points26',
-          'Place 2 of 2',
+          'Place2 of 2',
           'Games played5',
         ]);
         expect(reads.filter((r) => r === 'leagues/l1/meta/standings')).toHaveLength(1);
@@ -264,6 +277,61 @@ describe('pages with points', () => {
       const points = details().map((d) => d.querySelector('summary .points')!);
       expect(points.map(text)).toEqual(['\u22125 points', '2 points']);
       expect(points.map((p) => p.classList.contains('negative'))).toEqual([true, false]);
+    });
+  });
+
+  describe('a new round', () => {
+    const table = () => rows('.league-table').map((r) => [r[0], r[2]]);
+    const field = () => text(page().querySelector('app-team-field dl'));
+    let less: boolean;
+
+    beforeEach(() => {
+      localStorage.removeItem('seenRounds');
+      less = false;
+      vi.stubGlobal('matchMedia', () => ({ matches: less, addEventListener: () => undefined }));
+      Element.prototype.animate = vi.fn(() => ({}) as Animation);
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      delete (Element.prototype as Partial<Element>).animate;
+      localStorage.removeItem('seenRounds');
+    });
+
+    it('comes in once in the table: first the one before it, then the new one', async () => {
+      await open('/l/l1/standings', published());
+      await vi.waitFor(() =>
+        expect(table()).toEqual([
+          ['1', '23'],
+          ['2', '15'],
+        ]),
+      );
+      await vi.waitFor(
+        () =>
+          expect(table()).toEqual([
+            ['1 1 up since the round before', '45'],
+            ['2 1 down since the round before', '26'],
+          ]),
+        3000,
+      );
+      TestBed.resetTestingModule();
+      await open('/l/l1/standings', published());
+      await vi.waitFor(() => expect(table()[0]?.[1]).toBe('45'));
+    });
+
+    it('comes in once in the blue field too', async () => {
+      await open('/l/l1/team', published());
+      await vi.waitFor(() => expect(field()).toBe('Points23Place1 of 2Games played3'));
+      await vi.waitFor(() => expect(field()).toBe('Points26Place2 of 2Games played5'), 3000);
+      TestBed.resetTestingModule();
+      await open('/l/l1/team', published());
+      await vi.waitFor(() => expect(field()).toBe('Points26Place2 of 2Games played5'));
+    });
+
+    it('is there at once with less motion', async () => {
+      less = true;
+      await open('/l/l1/standings', published());
+      await vi.waitFor(() => expect(table()[0]?.[1]).toBe('45'));
+      expect(Element.prototype.animate).not.toHaveBeenCalled();
     });
   });
 

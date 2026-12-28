@@ -134,6 +134,8 @@ export const en: Record<StringKey, string> = {
   'standings.wholeSeason': 'Whole season',
   'standings.roundShown': 'Showing round {round}',
   'standings.seasonShown': 'Showing the whole season',
+  'standings.climbed': 'up since the round before',
+  'standings.fell': 'down since the round before',
   'standings.rank': '#',
   'standings.team': 'Team',
   'standings.player': 'Player',

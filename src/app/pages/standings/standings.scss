@@ -37,6 +37,49 @@ p {
   max-width: calc(var(--column-width) + 2 * var(--space-3));
 }
 
+/* The table shown before, while a round loads. */
+.shown {
+  transition: opacity var(--duration-fade) linear;
+
+  &.waiting {
+    opacity: 0.45;
+  }
+}
+
+/* Room for the arrow beside the place, also when there is none: the names stand still. */
+.league-table .rank {
+  width: 4.25rem;
+  white-space: nowrap;
+}
+
+/* Places climbed or fallen since the round before. The shape says it, not only the colour. */
+.move {
+  display: inline-flex;
+  gap: 1px;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-weight: var(--font-bold);
+
+  &.up {
+    color: var(--color-primary);
+  }
+
+  svg {
+    width: 10px;
+    height: 10px;
+    fill: currentColor;
+  }
+}
+
+/* While teams change places: those on the way up pass in front, so names never mix. */
+.climbs {
+  z-index: 1;
+
+  td {
+    background: var(--color-background);
+  }
+}
+
 .team {
   display: flex;
   flex-wrap: wrap;
@@ -50,6 +93,10 @@ p {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   align-items: center;
+}
+
+.mine {
+  z-index: 2;
 }
 
 .mine td {

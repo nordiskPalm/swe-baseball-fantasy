@@ -63,6 +63,21 @@ dd {
   letter-spacing: -0.02em;
 }
 
+.rank {
+  display: inline-block;
+
+  &.new {
+    animation: new-rank var(--duration-slide) var(--ease-out);
+  }
+}
+
+@keyframes new-rank {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-rise));
+  }
+}
+
 small {
   font-size: var(--text-lg);
   font-weight: var(--font-medium);

@@ -137,6 +137,8 @@ export const sv = {
   'standings.wholeSeason': 'Hela säsongen',
   'standings.roundShown': 'Omgång {round} visas',
   'standings.seasonShown': 'Hela säsongen visas',
+  'standings.climbed': 'upp sedan förra omgången',
+  'standings.fell': 'ner sedan förra omgången',
   'standings.rank': '#',
   'standings.team': 'Lag',
   'standings.player': 'Spelare',

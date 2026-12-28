@@ -34,6 +34,8 @@ p {
 }
 
 .league-table {
+  /* The rows' layers stay inside the table: never over the header and its menu. */
+  isolation: isolate;
   max-width: calc(var(--column-width) + 2 * var(--space-3));
 }
 

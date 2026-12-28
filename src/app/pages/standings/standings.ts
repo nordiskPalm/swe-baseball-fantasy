@@ -25,12 +25,22 @@ import { CountUp } from '../../shared/count-up/count-up';
 import { Leaderboard } from '../../shared/leaderboard/leaderboard';
 import { ListLoading } from '../../shared/list-loading/list-loading';
 import { Message } from '../../shared/message/message';
+import { SlowLoading } from '../../shared/slow-loading/slow-loading';
 import { TeamBadge } from '../../shared/team-badge/team-badge';
 
 /** The league's first page: the league table and leaderboards, for the season or one round. */
 @Component({
   selector: 'app-standings',
-  imports: [TranslatePipe, RouterLink, CountUp, Leaderboard, ListLoading, Message, TeamBadge],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    CountUp,
+    Leaderboard,
+    ListLoading,
+    Message,
+    SlowLoading,
+    TeamBadge,
+  ],
   templateUrl: './standings.html',
   styleUrls: ['../../shared/points-table.scss', './standings.scss'],
 })

@@ -137,6 +137,8 @@ export const sv = {
   'standings.wholeSeason': 'Hela säsongen',
   'standings.roundShown': 'Omgång {round} visas',
   'standings.seasonShown': 'Hela säsongen visas',
+  'standings.climbed': 'upp sedan förra omgången',
+  'standings.fell': 'ner sedan förra omgången',
   'standings.rank': '#',
   'standings.team': 'Lag',
   'standings.player': 'Spelare',
@@ -550,6 +552,7 @@ export const sv = {
   'league.archived': 'Ligan är arkiverad. Du kan titta runt, men inget går att ändra.',
   'app.updateReady': 'Det finns en ny version av appen.',
   'app.update': 'Uppdatera',
+  'app.slow': 'Det tar längre tid än vanligt.',
   'app.offline':
     'Ingen anslutning. Det du ser kan vara gammalt, och nya poäng visas när du är uppkopplad igen.',
 

@@ -26,14 +26,17 @@
 @if (error()) {
   <app-message kind="error" text="standings.error" [canRetry]="true" (retry)="load()" />
 } @else if (standings() === undefined) {
-  <app-message kind="loading" text="standings.loading" />
+  <app-list-loading text="standings.loading" />
 } @else if (!standings()?.rounds?.length) {
   <app-message kind="empty" text="standings.empty" />
   <div>
     <a class="btn" [routerLink]="leagues.link('team')">{{ 'standings.toMyTeam' | t }}</a>
   </div>
 } @else {
-  @if (rows(); as list) {
+  @if (waiting()) {
+    <app-slow-loading />
+  }
+  <div class="shown" [class.waiting]="waiting()" [attr.aria-busy]="waiting()">
     <table class="league-table" aria-labelledby="table">
       <thead>
         <tr>
@@ -42,11 +45,25 @@
           <th scope="col">{{ 'standings.points' | t }}</th>
         </tr>
       </thead>
-      <tbody>
-        @for (r of list; track r.id) {
+      <tbody #body>
+        @for (r of rows(); track r.id) {
+          @let move = moves()[r.id];
           @let mine = r.id === auth.user()?.uid;
           <tr [class.mine]="mine">
-            <td class="rank">{{ r.rank }}</td>
+            <td class="rank">
+              {{ r.rank }}
+              @if (move) {
+                <span class="move" [class.up]="move > 0">
+                  <svg viewBox="0 0 10 10" aria-hidden="true">
+                    <path [attr.d]="move > 0 ? 'M5 1 9.5 9H.5Z' : 'M5 9 .5 1h9Z'" />
+                  </svg>
+                  {{ move > 0 ? move : -move }}
+                  <span class="visually-hidden">{{
+                    (move > 0 ? 'standings.climbed' : 'standings.fell') | t
+                  }}</span>
+                </span>
+              }
+            </td>
             <td class="who">
               <div class="team">
                 <app-team-badge [code]="r.shortName" />
@@ -59,7 +76,9 @@
                 </div>
               </div>
             </td>
-            <td class="points" [class.negative]="r.points < 0">{{ r.points | points }}</td>
+            <td class="points" [class.negative]="r.points < 0">
+              <app-count-up [value]="r.points" [animate]="counting()" />
+            </td>
           </tr>
         }
       </tbody>
@@ -69,10 +88,8 @@
       <app-leaderboard kind="batting" [players]="players()" [owners]="owners()" />
       <app-leaderboard kind="pitching" [players]="players()" [owners]="owners()" />
     </div>
-    <p class="muted">{{ 'standings.help' | t }}</p>
-  } @else {
-    <app-message kind="loading" text="standings.loading" />
-  }
+  </div>
+  <p class="muted">{{ 'standings.help' | t }}</p>
 }
 
 <p>

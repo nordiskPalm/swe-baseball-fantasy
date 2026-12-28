@@ -202,6 +202,28 @@ export function seasonTable(
   return setRanks(rows);
 }
 
+/** The table as it was before a round. */
+export function tableBefore(rows: StandingsRow[], round: number): StandingsRow[] {
+  const before = rows.map((row) => ({
+    ...row,
+    points: tidy(row.points - (row.rounds[round] ?? 0)),
+    games: row.games - (row.roundGames?.[round] ?? 0),
+  }));
+  before.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
+  return setRanks(before);
+}
+
+/**
+ * How many places each team has climbed (or fallen, below 0) since the round before the
+ * latest one, by team id. Empty until two rounds are published.
+ */
+export function rankMoves(rows: StandingsRow[], rounds: number[]): Record<string, number> {
+  if (rounds.length < 2) return {};
+  const before = tableBefore(rows, Math.max(...rounds));
+  const ranks = new Map(before.map((r) => [r.id, r.rank]));
+  return Object.fromEntries(rows.map((r) => [r.id, ranks.get(r.id)! - r.rank]));
+}
+
 /** A game with its stats. */
 export interface GameWithStats {
   game: Game;

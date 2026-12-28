@@ -1,8 +1,9 @@
-import { Component, input } from '@angular/core';
+import { Component, ElementRef, effect, input, viewChild } from '@angular/core';
+import { flyBall } from '../../core/motion';
 import { TranslatePipe } from '../../i18n/strings';
 import { TeamInfo } from '../../models/fantasy-team';
 import { StandingsRow } from '../../models/scores';
-import { PointsPipe } from '../points.pipe';
+import { CountUp } from '../count-up/count-up';
 import { TeamBadge } from '../team-badge/team-badge';
 
 /**
@@ -11,7 +12,7 @@ import { TeamBadge } from '../team-badge/team-badge';
  */
 @Component({
   selector: 'app-team-field',
-  imports: [TranslatePipe, PointsPipe, TeamBadge],
+  imports: [TranslatePipe, CountUp, TeamBadge],
   templateUrl: './team-field.html',
   styleUrl: './team-field.scss',
   host: { class: 'on-primary' },
@@ -21,4 +22,16 @@ export class TeamField {
   /** The team's row in the league table, from `TeamPoints`, which reads it. */
   readonly score = input<StandingsRow>();
   readonly teamCount = input(0);
+  /** A new round comes in: the numbers move to their new values. */
+  readonly animate = input(false);
+  /** The user's team took the lead: a ball flies across the field. */
+  readonly ball = input(false);
+  private readonly flying = viewChild<ElementRef<HTMLElement>>('flying');
+
+  constructor() {
+    effect(() => {
+      const ball = this.flying()?.nativeElement;
+      if (ball) flyBall(ball);
+    });
+  }
 }

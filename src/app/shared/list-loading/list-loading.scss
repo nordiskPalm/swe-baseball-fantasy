@@ -1,0 +1,61 @@
+:host {
+  display: block;
+  max-width: var(--column-width);
+}
+
+.rows {
+  animation: show var(--duration-fade) linear 200ms backwards;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+
+  span {
+    position: relative;
+    height: 1rem;
+    overflow: hidden;
+    background: var(--color-surface);
+    border-radius: var(--space-2);
+
+    /* A soft light passes over it. */
+    &::after {
+      position: absolute;
+      inset: 0;
+      content: '';
+      background: linear-gradient(90deg, transparent, var(--color-background), transparent);
+      opacity: 0.7;
+      transform: translateX(-100%);
+      animation: shimmer 1400ms linear infinite;
+    }
+  }
+
+  .round {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  .end {
+    flex: none;
+    width: 2rem;
+    margin-left: auto;
+  }
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  60%,
+  to {
+    transform: translateX(100%);
+  }
+}

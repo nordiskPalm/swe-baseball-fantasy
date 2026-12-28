@@ -134,6 +134,8 @@ export const en: Record<StringKey, string> = {
   'standings.wholeSeason': 'Whole season',
   'standings.roundShown': 'Showing round {round}',
   'standings.seasonShown': 'Showing the whole season',
+  'standings.climbed': 'up since the round before',
+  'standings.fell': 'down since the round before',
   'standings.rank': '#',
   'standings.team': 'Team',
   'standings.player': 'Player',
@@ -542,6 +544,7 @@ export const en: Record<StringKey, string> = {
   'league.archived': 'This league is archived. You can look around, but nothing can be changed.',
   'app.updateReady': 'A new version of the app is ready.',
   'app.update': 'Update',
+  'app.slow': 'This is taking longer than usual.',
   'app.offline':
     'No connection. What you see may be out of date, and new points show when you are back online.',
 

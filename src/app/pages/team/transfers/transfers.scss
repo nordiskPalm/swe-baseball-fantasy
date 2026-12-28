@@ -44,6 +44,25 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 1px;
   }
+
+  /* Your turn: twice, then it rests. */
+  .mine.choosing {
+    animation: your-turn 700ms var(--ease-out) 300ms 2;
+  }
+}
+
+@keyframes your-turn {
+  from {
+    box-shadow: 0 0 0 0 var(--color-accent);
+  }
+
+  40% {
+    box-shadow: 0 0 0 6px var(--color-accent);
+  }
+
+  to {
+    box-shadow: 0 0 0 11px transparent;
+  }
 }
 
 /* "In" and who they replaced. */

@@ -1,6 +1,9 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -9,6 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FantasyTeamService, TeamSaveError } from '../../../core/fantasy-team.service';
+import { newInRow } from '../../../core/motion';
 import { PlayerPoolService } from '../../../core/player-pool.service';
 import { TransferService } from '../../../core/transfer.service';
 import {
@@ -46,6 +50,8 @@ export class TeamTransfers {
   private readonly teamService = inject(FantasyTeamService);
   private readonly poolService = inject(PlayerPoolService);
   private readonly transfers = inject(TransferService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly uid = input.required<string>();
   /** What each player has given the team; undefined = no points yet. */
@@ -201,6 +207,13 @@ export class TeamTransfers {
     if (slot === null) return;
     const out = this.roster()[slot].playerId;
     this.change(swapPlayer(this.roster(), out, playerId));
+    afterNextRender(
+      () => {
+        const row = this.host.nativeElement.querySelectorAll('.rows > .row')[slot];
+        if (row) newInRow(row, row.querySelector('.who'));
+      },
+      { injector: this.injector },
+    );
   }
 
   protected chooseRole(playerId: string, role: FantasyRole): void {

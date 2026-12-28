@@ -3,7 +3,7 @@
 @if (error()) {
   <app-message kind="error" text="teams.error" [canRetry]="true" (retry)="load()" />
 } @else if (!teams()) {
-  <app-message kind="loading" text="teams.loading" />
+  <app-list-loading text="teams.loading" />
 } @else if (teams()!.length === 0) {
   <app-message kind="empty" text="teams.empty" />
 } @else {

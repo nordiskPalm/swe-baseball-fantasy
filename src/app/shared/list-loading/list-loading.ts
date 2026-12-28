@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { SlowLoading } from '../slow-loading/slow-loading';
 
 /**
  * A list on its way: grey rows in the shape of what comes. Only after a moment, so that a
@@ -7,7 +8,7 @@ import { StringKey, TranslatePipe } from '../../i18n/strings';
  */
 @Component({
   selector: 'app-list-loading',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, SlowLoading],
   template: `
     <p class="visually-hidden" aria-live="polite">{{ text() | t }}</p>
     <div class="rows" aria-hidden="true">
@@ -19,6 +20,7 @@ import { StringKey, TranslatePipe } from '../../i18n/strings';
         </div>
       }
     </div>
+    <app-slow-loading />
   `,
   styleUrl: './list-loading.scss',
 })

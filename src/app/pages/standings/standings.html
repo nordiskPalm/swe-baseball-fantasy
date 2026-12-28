@@ -33,6 +33,9 @@
     <a class="btn" [routerLink]="leagues.link('team')">{{ 'standings.toMyTeam' | t }}</a>
   </div>
 } @else {
+  @if (waiting()) {
+    <app-slow-loading />
+  }
   <div class="shown" [class.waiting]="waiting()" [attr.aria-busy]="waiting()">
     <table class="league-table" aria-labelledby="table">
       <thead>

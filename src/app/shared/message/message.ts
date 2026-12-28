@@ -1,14 +1,16 @@
 import { Component, input, output } from '@angular/core';
 import { StringKey, TranslatePipe } from '../../i18n/strings';
+import { SlowLoading } from '../slow-loading/slow-loading';
 
 /** What a page or section says instead of its content: loading, empty or failed. */
 @Component({
   selector: 'app-message',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, SlowLoading],
   template: `
     @switch (kind()) {
       @case ('loading') {
         <p class="muted" aria-live="polite">{{ text() | t }}</p>
+        <app-slow-loading />
       }
       @case ('empty') {
         <p class="muted">{{ text() | t }}</p>

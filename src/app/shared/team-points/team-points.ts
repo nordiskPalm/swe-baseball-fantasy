@@ -9,7 +9,14 @@ import {
   untracked,
 } from '@angular/core';
 import { LeagueService } from '../../core/league.service';
-import { COUNT_MS, SeenRounds, lessMotion, revealDelay } from '../../core/motion';
+import {
+  BALL_LANDS_MS,
+  BALL_MS,
+  COUNT_MS,
+  SeenRounds,
+  lessMotion,
+  revealDelay,
+} from '../../core/motion';
 import { PlayerPoolService } from '../../core/player-pool.service';
 import { tableBefore } from '../../core/points';
 import { PointsService } from '../../core/points.service';
@@ -62,6 +69,8 @@ export class TeamPoints implements OnInit {
   );
   /** The field's numbers are on their way to the new round's. */
   readonly revealing = signal(false);
+  /** The team just took the lead: the ball for the blue field flies. */
+  readonly tookLead = signal(false);
   readonly teamCount = computed(() => this.standings()?.teams.length ?? 0);
   /** The team's rounds, latest first. */
   protected readonly rounds = computed(() =>
@@ -98,6 +107,23 @@ export class TeamPoints implements OnInit {
   }
 
   private reveal(): void {
+    if (this.takesLead()) {
+      this.tookLead.set(true);
+      setTimeout(() => this.showRound(), BALL_LANDS_MS);
+      setTimeout(() => this.tookLead.set(false), BALL_MS);
+    } else {
+      this.showRound();
+    }
+  }
+
+  /** First place now, but not before the round; everyone was first before round one. */
+  private takesLead(): boolean {
+    return (
+      this.row()?.rank === 1 && (this.fieldRow()!.rank > 1 || this.standings()!.rounds.length === 1)
+    );
+  }
+
+  private showRound(): void {
     this.revealing.set(true);
     this.seen.mark(this.place(), this.latest());
     setTimeout(() => this.revealing.set(false), COUNT_MS + 100);

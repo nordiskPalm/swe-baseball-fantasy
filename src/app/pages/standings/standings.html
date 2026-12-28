@@ -26,7 +26,7 @@
 @if (error()) {
   <app-message kind="error" text="standings.error" [canRetry]="true" (retry)="load()" />
 } @else if (standings() === undefined) {
-  <app-message kind="loading" text="standings.loading" />
+  <app-list-loading text="standings.loading" />
 } @else if (!standings()?.rounds?.length) {
   <app-message kind="empty" text="standings.empty" />
   <div>

@@ -37,10 +37,11 @@
       [score]="points.fieldRow()"
       [teamCount]="points.teamCount()"
       [animate]="points.revealing()"
+      [ball]="points.tookLead()"
     />
 
     @if (saved()) {
-      <p role="status">{{ 'team.saved' | t }}</p>
+      <p class="appear" role="status">{{ 'team.saved' | t }}</p>
     }
 
     @if (teams.editable()) {

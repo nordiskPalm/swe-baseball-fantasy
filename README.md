@@ -103,10 +103,10 @@ Released as v1.0.0. The pilot season, the invitations and watching usage come af
 - [x] Release v1.0.0 with full release notes (major release: Highlights required)
 
 ### 🚧 Milestone 11: App feel (v1.1.0)
-The app on the phone is released in v1.1.0: a splash screen, smooth page changes, a fast start, a message about new versions and a notice when offline. Still open: the guide for iPhone and the test on a real iPhone, team icons and small animations.
+The app on the phone is released in v1.1.0: a splash screen, smooth page changes, a fast start, a message about new versions and a notice when offline. Still open: the guide for iPhone and the test on a real iPhone, and team icons.
 - [ ] On the phone's home screen (PWA), after the move to the own address: a guide for iPhone, a fast start, a message about new versions and an offline page. Google login tested in the installed app on a real iPhone
 - [ ] Team icons: a ready-made set to choose from, with the three letters as the default (no uploads: they need paid storage and moderation)
-- [ ] Small animations that explain what happens, in CSS, and off for people who prefer less motion
+- [x] Small animations that explain what happens, in CSS, and off for people who prefer less motion
 
 ### ⬜ Milestone 12: Live draft (v1.2.0)
 Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-12). Works without a backend.

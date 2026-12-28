@@ -1,4 +1,15 @@
-import { Component, computed, input } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
+import { lessMotion, stepDone } from '../../../core/motion';
 import { rolesComplete } from '../../../core/roster';
 import { LongDatePipe, StringKey, TranslatePipe } from '../../../i18n/strings';
 import { FantasyTeam } from '../../../models/fantasy-team';
@@ -21,7 +32,10 @@ interface Step {
         <li [class]="state" [attr.aria-current]="state === 'next' ? 'step' : null">
           <span class="mark" aria-hidden="true">
             @if (s.done) {
-              <svg class="icon" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+              <svg class="icon" viewBox="0 0 24 24">
+                <path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+              <span class="ring"></span>
             } @else {
               {{ i + 1 }}
             }
@@ -75,4 +89,37 @@ export class Checklist {
     ];
   });
   protected readonly next = computed(() => this.steps().findIndex((s) => !s.done));
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private seeing?: IntersectionObserver;
+
+  constructor() {
+    const injector = inject(Injector);
+    let before: number | undefined;
+    // A step that is finished while the page is open is celebrated.
+    effect(() => {
+      const next = this.next();
+      const finished = before !== undefined && next > before;
+      before = next;
+      if (finished) afterNextRender(() => this.celebrate(next - 1), { injector });
+    });
+    inject(DestroyRef).onDestroy(() => this.seeing?.disconnect());
+  }
+
+  /** Once the step is on the screen: the button that finished it is further down the page. */
+  private celebrate(index: number): void {
+    const items = this.host.nativeElement.querySelectorAll('li');
+    const step = items[index];
+    this.seeing?.disconnect();
+    if (lessMotion() || typeof IntersectionObserver === 'undefined') return;
+    this.seeing = new IntersectionObserver(
+      (seen, observer) => {
+        if (!seen.some((s) => s.isIntersecting)) return;
+        observer.disconnect();
+        stepDone(step, items[index + 1] ?? null);
+      },
+      { threshold: 1 },
+    );
+    this.seeing.observe(step);
+  }
 }

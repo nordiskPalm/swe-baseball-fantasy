@@ -1,0 +1,48 @@
+<h1>{{ greeting() }}</h1>
+<ng-content />
+@if (team(); as own) {
+  <a class="team" [routerLink]="teamLink()">
+    <app-team-badge [code]="own.shortName" [large]="true" />
+    <span class="names">
+      <strong>{{ own.name }}</strong>
+      <span>{{ league() }}</span>
+    </span>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+  </a>
+} @else if (team() === null) {
+  <p class="league">{{ league() }}</p>
+}
+@if (score(); as s) {
+  <dl>
+    <div>
+      <dt>{{ 'standings.points' | t }}</dt>
+      <dd><app-count-up [value]="s.points" [animate]="animate()" /></dd>
+    </div>
+    <div>
+      <dt>{{ 'teamPoints.rank' | t }}</dt>
+      <dd>
+        <!-- A new place is a new element, which moves in. -->
+        @for (rank of [s.rank]; track rank) {
+          <span class="rank" [class.new]="animate()">{{ rank }}</span>
+        }
+        <small>{{ ' ' + ('teamPoints.of' | t) }} {{ teamCount() }}</small>
+      </dd>
+    </div>
+    <div>
+      <dt>{{ 'standings.games' | t }}</dt>
+      <dd><app-count-up [value]="s.games" [animate]="animate()" /></dd>
+    </div>
+  </dl>
+} @else if (days() === 0) {
+  <p class="today">{{ 'home.today' | t }}</p>
+} @else if (days(); as left) {
+  <p class="days">
+    <strong>{{ left }}</strong>
+    <span>
+      {{ (left === 1 ? 'home.dayLeft' : 'home.daysLeft') | t }}
+      @if (openingDay(); as day) {
+        <span class="date">{{ day | longDate }}</span>
+      }
+    </span>
+  </p>
+}

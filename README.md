@@ -10,7 +10,7 @@ Goal: playable before the next Swedish season starts, hosted on GitHub Pages wit
 
 Status: ✅ done · 🚧 in progress · ⬜ planned. A finished milestone shows the release it shipped in, e.g. (v0.3.0); add it in the PR that finishes the milestone.
 
-**Path to 1.0:** each milestone ships as a minor release (v0.4.0, v0.5.0, …). **v1.0.0 is the Soft launch release (Milestone 10)**: the first public, multi-league, playable version. After it come the app on the phone, team icons and animations (v1.1), the live draft (v1.2) and maybe a backend (v1.3).
+**Path to 1.0:** each milestone ships as a minor release (v0.4.0, v0.5.0, …). **v1.0.0 is the Soft launch release (Milestone 10)**: the first public, multi-league, playable version. After it come the app on the phone, team icons and animations (v1.1), the live draft (v1.2), maybe a backend (v1.3) and news (v1.4).
 
 ### 🚧 Milestone 0: Decisions and setup
 - [x] Points-based scoring (see [docs/rules.md](docs/rules.md)); single league first, multiple leagues from Milestone 4 (see [docs/multi-league.md](docs/multi-league.md))
@@ -107,6 +107,7 @@ The app on the phone is released in v1.1.0: a splash screen, smooth page changes
 - [ ] On the phone's home screen (PWA), after the move to the own address: a guide for iPhone, a fast start, a message about new versions and an offline page. Google login tested in the installed app on a real iPhone
 - [ ] Team icons: a ready-made set to choose from, with the three letters as the default (no uploads: they need paid storage and moderation)
 - [x] Small animations that explain what happens, in CSS, and off for people who prefer less motion
+- [x] Home in the bottom bar, and a start page with your team, the latest round and what to do next
 
 ### ⬜ Milestone 12: Live draft (v1.2.0)
 Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-12). Works without a backend.
@@ -122,8 +123,15 @@ Starts with a decision. Until then, the app stays free and without a backend.
 - [ ] Compare Firebase Cloud Functions (needs a payment card), Cloudflare Workers and scheduled GitHub Actions on cost, upkeep and security
 - [ ] Move one thing at a time: publishing first, then shared cached data
 
+### ⬜ Milestone 14: News (v1.4.0)
+A news page, reached from the start page. Needs no backend, so it can move earlier.
+- [ ] The best performers of the last round
+- [ ] Headlines about outstanding performances, such as a game with several home runs: fixed texts in Swedish and English, made when a round is published
+- [ ] New pickups per league: a log of the transfers with their dates (not saved today), with security rules and tests
+- [ ] Done when: publishing a round gives every league fresh news, and a transfer shows up as a pickup
+
 ### Later (v2)
-Trades between teams, waivers, head-to-head matchups, several seasons per league, dark theme. After a backend: automated stats import, notifications.
+Trades between teams (with news about them), waivers, head-to-head matchups, several seasons per league, dark theme. After a backend: automated stats import, notifications.
 
 ## Releases
 

@@ -1,0 +1,70 @@
+@if (auth.isLoggedIn()) {
+  @if (leagues.league(); as open) {
+    <!-- Made anew for each league. -->
+    @for (id of [open.id]; track id) {
+      <app-league-home><ng-container [ngTemplateOutlet]="more" /></app-league-home>
+    }
+  } @else if (leagues.myLeaguesError()) {
+    <app-home-field />
+    <app-message kind="error" text="home.leaguesError" [canRetry]="true" (retry)="retry()" />
+  } @else if (leagues.myLeagues()?.length === 0) {
+    <app-first-steps />
+  } @else {
+    <app-home-field />
+    @if (openError()) {
+      <app-message
+        kind="error"
+        text="home.leagueError"
+        [canRetry]="true"
+        (retry)="open(leagues.currentId()!)"
+      />
+      <ng-container [ngTemplateOutlet]="more" />
+    } @else {
+      <app-message kind="loading" text="home.loadingLeagues" />
+    }
+  }
+} @else if (auth.user() === null) {
+  <div class="start">
+    <div class="intro">
+      <img class="mark" src="logo/mark.svg" alt="" width="132" height="132" />
+      <h1 class="wordmark">fantasy<strong>baseboll</strong><span>.se</span></h1>
+      <p class="tagline">{{ 'home.tagline' | t }}</p>
+    </div>
+    <div class="choices">
+      <a class="btn" routerLink="/login" [queryParams]="{ signup: 1 }">{{
+        'home.createTeam' | t
+      }}</a>
+      <a class="btn btn-secondary" routerLink="/login">{{ 'nav.login' | t }}</a>
+      <div class="more">
+        <a routerLink="/players">{{ 'home.players' | t }}</a>
+        <a routerLink="/rules">{{ 'nav.rules' | t }}</a>
+        <app-language-switch />
+      </div>
+    </div>
+  </div>
+}
+
+<ng-template #more>
+  <div class="more-leagues">
+    @if (others().length) {
+      <h2>{{ 'home.moreLeagues' | t }}</h2>
+      <ul class="leagues">
+        @for (l of others(); track l.id) {
+          <li>
+            <a [routerLink]="['/l', l.id, 'standings']">
+              {{ l.name }}
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <a class="btn btn-secondary" routerLink="/join">{{ 'home.join' | t }}</a>
+      <a class="btn btn-secondary" routerLink="/create">{{ 'home.create' | t }}</a>
+    </div>
+    <a class="rules" routerLink="/rules">{{ 'nav.rules' | t }}</a>
+  </div>
+</ng-template>

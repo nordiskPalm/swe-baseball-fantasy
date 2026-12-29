@@ -36,6 +36,8 @@ interface NavItem {
   label: StringKey;
   /** Path data of a line icon in a 24 x 24 box. */
   icon: string;
+  /** Not in the top bar on wider screens, where the logo leads home. */
+  phoneOnly?: boolean;
 }
 
 const ICONS = {
@@ -115,8 +117,10 @@ export class App {
     if (!user) return [];
     const id = this.leagues.currentId();
     const players: NavItem = { link: ['/players'], label: 'nav.players', icon: ICONS.players };
+    const home: NavItem = { link: ['/'], label: 'nav.home', icon: ICONS.home };
     if (id) {
       return [
+        { ...home, phoneOnly: true },
         { link: ['/l', id, 'standings'], label: 'nav.standings', icon: ICONS.standings },
         { link: ['/l', id, 'team'], label: 'nav.team', icon: ICONS.team },
         { link: ['/l', id, 'teams'], label: 'nav.teams', icon: ICONS.teams },
@@ -124,7 +128,7 @@ export class App {
       ];
     }
     const known = this.leagues.myLeagues() || this.leagues.myLeaguesError();
-    return known ? [{ link: ['/'], label: 'nav.home', icon: ICONS.home }, players] : [];
+    return known ? [home, players] : [];
   });
 
   /**
@@ -225,8 +229,20 @@ export class App {
     this.page().nativeElement.focus({ preventScroll: true });
   }
 
-  /** Opens the picked league, on the same page if a league page is open, else its standings. */
+  /**
+   * Opens the picked league, on the same page if a league page or the start page is open,
+   * else its standings.
+   */
   protected async switchLeague(select: HTMLSelectElement): Promise<void> {
+    if (this.url() === '/') {
+      try {
+        await this.leagues.open(select.value);
+      } catch (err) {
+        console.error('Could not open the league', err);
+      }
+      select.value = this.leagues.currentId() ?? '';
+      return;
+    }
     const page = this.router.url.split('/')[3]?.split(/[?#]/)[0];
     const keep = page && ['teams', 'team', 'admin'].includes(page) ? page : 'standings';
     await this.router.navigate(['/l', select.value, keep]);

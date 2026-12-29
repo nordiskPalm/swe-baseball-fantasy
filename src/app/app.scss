@@ -116,7 +116,7 @@ app-account-menu {
     min-height: 56px;
     color: var(--color-text-muted);
     font-weight: var(--font-medium);
-    /* Grows with the phone's text size, as far as all four fit. */
+    /* Grows with the phone's text size, as far as all five fit. */
     font-size: min(var(--text-sm), 5.2vw);
     text-decoration: none;
     white-space: nowrap;
@@ -233,6 +233,10 @@ app-account-menu {
       &.active {
         background: var(--color-accent);
       }
+    }
+
+    .phone-only {
+      display: none;
     }
 
     .pill {

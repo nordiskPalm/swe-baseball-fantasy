@@ -1,0 +1,148 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+
+  > :not(app-home-field) {
+    max-width: var(--column-width);
+  }
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* The parts come in softly, one after the other. */
+.step,
+section > * {
+  animation: rise var(--duration-slide) var(--ease-out) backwards;
+}
+
+.best {
+  animation-delay: 80ms;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-rise));
+  }
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+
+  .muted {
+    display: block;
+  }
+}
+
+.step {
+  flex-wrap: nowrap;
+  color: var(--color-primary);
+
+  > span {
+    min-width: 0;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    hyphenate-limit-chars: 12; /* Only words that would not fit. */
+  }
+
+  strong {
+    display: block;
+    margin: var(--space-2) 0 var(--space-1);
+    font-size: var(--text-xl);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  &:hover strong {
+    text-decoration: underline;
+  }
+}
+
+.big {
+  font-size: var(--text-2xl);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+
+  &:not(.negative) {
+    color: var(--color-primary);
+  }
+}
+
+.move {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  color: var(--color-primary);
+  font-weight: var(--font-bold);
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+ul {
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap; /* Large text on a small phone: the points go below the name. */
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+
+  > .muted {
+    flex: 0 0 4.5rem;
+  }
+}
+
+app-player-link {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.points {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+
+  > span {
+    display: block;
+  }
+
+  b {
+    font-size: var(--text-md);
+  }
+}
+
+.more {
+  align-content: center;
+  align-self: start;
+  min-height: 44px;
+  font-weight: var(--font-bold);
+}

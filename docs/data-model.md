@@ -72,6 +72,10 @@ Two lists on the league's standings page: the players with the most batting poin
 - The player list reads `playerTotals` (1 read) and can be sorted by points.
 - The season is the open league's, else this year's if it is in `seasons`, else the latest.
 
+## Start page
+- Logged in, `#/` shows the current league (`src/app/pages/home/`, with the choices in `src/app/core/home.ts`). During the season: `meta/standings` (1 read), and the latest round's `roundPoints` and `roundScores` (1 read each, kept for the visit). The team that had a player comes from `roundScores`, so it is the one the round counted for.
+- The user's own team (1 read) is only read before the first round and in the transfer window.
+
 ## Draft and transfer window
 - "Rosters open" below means: `rosterLock` is `open`, or it is `auto`/unset and it is before `openingDay`.
 - The admin enters the draft (`rosterV1`, players only) while rosters are open. A re-draft keeps the roles of players who stay; new players get `null`.

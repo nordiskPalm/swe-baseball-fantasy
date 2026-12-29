@@ -1,0 +1,91 @@
+<app-home-field
+  [team]="team()"
+  [teamLink]="leagues.link('team')"
+  [league]="leagues.league()?.name ?? ''"
+  [score]="score()"
+  [teamCount]="teamCount()"
+  [animate]="revealing()"
+  [days]="days()"
+  [openingDay]="teams.openingDay()"
+/>
+
+@if (error()) {
+  <app-message kind="error" text="home.leagueError" [canRetry]="true" (retry)="load()" />
+} @else if (standings() === undefined) {
+  <app-message kind="loading" text="home.leagueLoading" />
+} @else {
+  @if (step(); as s) {
+    <a class="box step" [routerLink]="leagues.link('team')">
+      <span>
+        <span class="tag tag-mine">{{ s.tag | t }}</span>
+        <strong>{{ s.title | t }}</strong>
+        <span class="muted">{{ s.help | t }}</span>
+      </span>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+    </a>
+  }
+
+  @if (noRounds()) {
+    <p class="muted">{{ 'home.noRounds' | t }}</p>
+  }
+
+  @if (roundNumber()) {
+    <section aria-labelledby="last-round">
+      <h2 id="last-round">{{ 'home.lastRound' | t }}</h2>
+      @if (round(); as r) {
+        <a class="box" [routerLink]="leagues.link('team')">
+          <span>
+            <b class="big" [class.negative]="r.points < 0"
+              >{{ r.points > 0 ? '+' : '' }}{{ r.points | points }}</b
+            >
+            {{ roundText(r.number) }}
+            @if (r.games !== null) {
+              <span class="muted">{{ r.games }} {{ 'teamPoints.games' | t }}</span>
+            }
+          </span>
+          @if (r.move) {
+            <span class="move">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path [attr.d]="r.move > 0 ? 'M12 19V5m-6 6 6-6 6 6' : 'M12 5v14m-6-6 6 6 6-6'" />
+              </svg>
+              {{ moveText(r.move) }}
+            </span>
+          }
+        </a>
+      }
+
+      @if (bestError()) {
+        <app-message kind="error" text="home.bestError" [canRetry]="true" (retry)="loadBest()" />
+      } @else if (best().length) {
+        <div class="best">
+          <h3>{{ 'home.best' | t }}</h3>
+          <ul>
+            @for (b of best(); track b.role) {
+              <li>
+                <span class="muted">{{ b.role | t }}</span>&ngsp;
+                <app-player-link [playerId]="b.playerId" [sub]="b.sub" />&ngsp;
+                <span class="points">
+                  <span
+                    ><b>{{ b.points | points }}</b> {{ 'teamPoints.points' | t }}</span
+                  >&ngsp;
+                  <span class="muted"
+                    >{{ b.games }}
+                    <abbr [title]="'standings.games' | t">{{
+                      'standings.gamesShort' | t
+                    }}</abbr></span
+                  >
+                </span>
+              </li>
+            }
+          </ul>
+          <p class="muted">{{ 'teamPoints.help' | t }}</p>
+        </div>
+      }
+      <a class="more" [routerLink]="leagues.link('standings')">{{ 'home.toTable' | t }}</a>
+    </section>
+  }
+}
+
+@if (shown()) {
+  <ng-content />
+}

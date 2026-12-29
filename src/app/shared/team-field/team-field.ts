@@ -14,7 +14,7 @@ import { TeamBadge } from '../team-badge/team-badge';
   selector: 'app-team-field',
   imports: [TranslatePipe, CountUp, TeamBadge],
   templateUrl: './team-field.html',
-  styleUrl: './team-field.scss',
+  styleUrls: ['../blue-field.scss', './team-field.scss'],
   host: { class: 'on-primary' },
 })
 export class TeamField {

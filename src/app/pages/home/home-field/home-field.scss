@@ -1,0 +1,67 @@
+h1 {
+  margin: 0;
+  color: inherit;
+}
+
+.team {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  max-width: var(--column-width);
+  margin-top: var(--space-6);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover strong {
+    text-decoration: underline;
+  }
+}
+
+.names {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  strong {
+    display: block;
+    font-size: var(--text-xl);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+}
+
+.league {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+dl,
+.days,
+.today {
+  max-width: var(--column-width);
+  margin: var(--space-6) 0 0;
+}
+
+.today {
+  font-size: var(--text-xl);
+  font-weight: var(--font-bold);
+}
+
+.days {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+
+  strong {
+    font-size: 3.5rem;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.date {
+  display: block;
+}

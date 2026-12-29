@@ -1,0 +1,56 @@
+/* The blue field at the top of a page, and the big numbers in it. */
+
+/* Blue from edge to edge: the border image paints the sides without making the page wider. */
+:host {
+  position: relative;
+  display: block;
+  margin-top: calc(-1 * var(--page-top));
+  padding: var(--space-6) 0 var(--space-7);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-image: linear-gradient(var(--color-primary), var(--color-primary)) fill 0 / 0 / 0 100vmax;
+}
+
+dl {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  justify-content: space-between;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+}
+
+dd {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.rank {
+  display: inline-block;
+
+  &.new {
+    animation: new-rank var(--duration-slide) var(--ease-out);
+  }
+}
+
+@keyframes new-rank {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-rise));
+  }
+}
+
+small {
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+  letter-spacing: 0;
+}

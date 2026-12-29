@@ -103,6 +103,7 @@ describe('header', () => {
   it('links to the open league on every page', async () => {
     await start('/l/b/teams', ['a', 'b']);
     const links = [
+      ['Home', '/'],
       ['Standings', '/l/b/standings'],
       ['My team', '/l/b/team'],
       ['Teams', '/l/b/teams'],
@@ -120,7 +121,7 @@ describe('header', () => {
     localStorage.setItem('league', 'b');
     await start('/players', ['a', 'b']);
     await vi.waitFor(() => expect(shown()).toBe('League B'));
-    expect(nav()[0][1]).toContain('/l/b/standings');
+    expect(nav()[1][1]).toContain('/l/b/standings');
   });
 
   it('does not use a remembered league the user is not in', async () => {
@@ -203,11 +204,18 @@ describe('header', () => {
       await vi.waitFor(() => expect(url()).toBe('/join/ABC234'));
     });
 
-    it('lists the leagues of a user who has some', async () => {
+    it('shows the current league, links to the others, and stays when switching', async () => {
       await start('/players', ['a', 'b']);
       await go('/');
-      await vi.waitFor(() => expect(page().querySelectorAll('.leagues a')).toHaveLength(2));
+      const others = () =>
+        [...page().querySelectorAll('.leagues a')].map((a) => a.textContent.trim());
+      await vi.waitFor(() => expect(others()).toEqual(['League B']));
+      expect(current()).toBe('Home');
       expect(page().querySelector('form')).toBeNull();
+      pick('b');
+      await vi.waitFor(() => expect(others()).toEqual(['League A']));
+      expect(url()).toBe('/');
+      expect(shown()).toBe('League B');
     });
   });
 

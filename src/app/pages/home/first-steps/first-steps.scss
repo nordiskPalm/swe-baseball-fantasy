@@ -1,0 +1,48 @@
+app-home-field {
+  margin-bottom: var(--space-7);
+}
+
+.lead {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg);
+  text-wrap: balance;
+}
+
+.first {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  max-width: 52rem;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}
+
+.rules a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.code-input {
+  font-weight: var(--font-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}

@@ -10,7 +10,11 @@ import {
 } from './core/guards';
 
 export const routes: Routes = [
-  { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
+  {
+    path: '',
+    data: { preload: true },
+    loadComponent: () => import('./pages/home/home').then((m) => m.Home),
+  },
   // The app on the home screen opens here.
   { path: 'open', canActivate: [openAppGuard], children: [] },
   {

@@ -1,0 +1,61 @@
+@if (access() === 'no') {
+  <!-- The first visit: the app code, once. -->
+  <app-home-field>
+    <p class="lead">{{ 'access.intro' | t }}</p>
+  </app-home-field>
+  <div class="first">
+    <section class="choice" [attr.aria-label]="'access.title' | t">
+      <app-access-form (done)="access.set('yes')" />
+    </section>
+  </div>
+  <p class="rules">
+    <a routerLink="/rules">{{ 'nav.rules' | t }}</a>
+  </p>
+} @else if (access() === 'blocked') {
+  <app-home-field />
+  <app-message kind="error" text="access.blocked" />
+} @else if (access() === undefined) {
+  <app-home-field />
+  <app-message kind="loading" text="home.loadingLeagues" />
+} @else {
+  <!-- Then two ways to start. -->
+  <app-home-field>
+    <p class="lead">{{ 'home.lead' | t }}</p>
+  </app-home-field>
+  <div class="first">
+    <section class="choice" aria-labelledby="join">
+      <h2 id="join">{{ 'home.join' | t }}</h2>
+      <p class="muted">{{ 'join.intro' | t }}</p>
+      <form (submit)="join($event, code)" novalidate>
+        <label>
+          {{ 'join.code' | t }}
+          <input
+            #code
+            type="text"
+            class="code-input"
+            maxlength="10"
+            autocapitalize="characters"
+            autocomplete="off"
+            spellcheck="false"
+            [attr.aria-describedby]="codeError() ? 'code-error code-help' : 'code-help'"
+            [attr.aria-invalid]="codeError() || null"
+            (input)="codeError.set(false)"
+          />
+          <span id="code-help" class="muted">{{ 'join.codeHint' | t }}</span>
+        </label>
+        @if (codeError()) {
+          <app-message id="code-error" kind="error" text="join.error.format" />
+        }
+        <button type="submit" class="btn">{{ 'join.find' | t }}</button>
+      </form>
+    </section>
+    <section class="choice" aria-labelledby="create">
+      <h2 id="create">{{ 'home.create' | t }}</h2>
+      <p class="muted">{{ 'home.createHelp' | t }}</p>
+      <a class="btn btn-secondary" routerLink="/create">{{ 'home.create' | t }}</a>
+    </section>
+  </div>
+  <p class="rules">
+    <a routerLink="/rules">{{ 'nav.rules' | t }}</a>
+  </p>
+}

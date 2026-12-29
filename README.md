@@ -10,7 +10,7 @@ Goal: playable before the next Swedish season starts, hosted on GitHub Pages wit
 
 Status: ✅ done · 🚧 in progress · ⬜ planned. A finished milestone shows the release it shipped in, e.g. (v0.3.0); add it in the PR that finishes the milestone.
 
-**Path to 1.0:** each milestone ships as a minor release (v0.4.0, v0.5.0, …). **v1.0.0 is the Soft launch release (Milestone 10)**: the first public, multi-league, playable version. After it come the app on the phone, team icons and animations (v1.1), the live draft (v1.2), maybe a backend (v1.3) and news (v1.4).
+**Path to 1.0:** each milestone ships as a minor release (v0.4.0, v0.5.0, …). **v1.0.0 is the Soft launch release (Milestone 10)**: the first public, multi-league, playable version. After it come the app on the phone (v1.1), the start page (v1.2), the live draft (v1.3), maybe a backend (v1.4) and news (v1.5).
 
 ### 🚧 Milestone 0: Decisions and setup
 - [x] Points-based scoring (see [docs/rules.md](docs/rules.md)); single league first, multiple leagues from Milestone 4 (see [docs/multi-league.md](docs/multi-league.md))
@@ -102,28 +102,28 @@ Released as v1.0.0. The pilot season, the invitations and watching usage come af
 - [x] Rehearsal of a whole season (`npm run rehearse`), with the usage measured, and a [pilot checklist](docs/pilot-checklist.md)
 - [x] Release v1.0.0 with full release notes (major release: Highlights required)
 
-### 🚧 Milestone 11: App feel (v1.1.0)
-The app on the phone is released in v1.1.0: a splash screen, smooth page changes, a fast start, a message about new versions and a notice when offline. Still open: the guide for iPhone and the test on a real iPhone, and team icons.
+### 🚧 Milestone 11: App feel (v1.1.0, v1.2.0)
+The app on the phone is released in v1.1.0: a splash screen, smooth page changes, a fast start, a message about new versions and a notice when offline. The start page and Home in the bottom bar are released in v1.2.0. Still open: the guide for iPhone and the test on a real iPhone, and team icons.
 - [ ] On the phone's home screen (PWA), after the move to the own address: a guide for iPhone, a fast start, a message about new versions and an offline page. Google login tested in the installed app on a real iPhone
 - [ ] Team icons: a ready-made set to choose from, with the three letters as the default (no uploads: they need paid storage and moderation)
 - [x] Small animations that explain what happens, in CSS, and off for people who prefer less motion
 - [x] Home in the bottom bar, and a start page with your team, the latest round and what to do next
 
-### ⬜ Milestone 12: Live draft (v1.2.0)
+### ⬜ Milestone 12: Live draft (v1.3.0)
 Design: [docs/multi-league.md](docs/multi-league.md#live-draft-milestone-12). Works without a backend.
 - [ ] Per-league draft type: `offline` (today's draft board) or `live`
 - [ ] Live snake draft with `onSnapshot` updates, turn order and pick deadline enforced by security rules
 - [ ] Draft picks use `leagues/{id}/ownership/{playerId}`, already enforced in rules by the transfer window
 - [ ] Done when: a league drafts live from several browsers and rosters land in `rosterV1`
 
-### ⬜ Milestone 13: Backend for cache and heavy work (v1.3.0)
+### ⬜ Milestone 13: Backend for cache and heavy work (v1.4.0)
 Starts with a decision. Until then, the app stays free and without a backend.
 - [ ] Measure: reads and writes per day, and how long publishing takes
 - [ ] Decide if it is needed: regularly above half the free quota (25k reads a day), publishing too slow or failing in the browser, or a feature that can't do without it
 - [ ] Compare Firebase Cloud Functions (needs a payment card), Cloudflare Workers and scheduled GitHub Actions on cost, upkeep and security
 - [ ] Move one thing at a time: publishing first, then shared cached data
 
-### ⬜ Milestone 14: News (v1.4.0)
+### ⬜ Milestone 14: News (v1.5.0)
 A news page, reached from the start page. Needs no backend, so it can move earlier.
 - [ ] The best performers of the last round
 - [ ] Headlines about outstanding performances, such as a game with several home runs: fixed texts in Swedish and English, made when a round is published
@@ -234,6 +234,7 @@ For more information on using the Angular CLI, including detailed command refere
 ### Release history
 | Release | Milestone |
 |---------|-----------|
+| [v1.2.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v1.2.0) | Milestone 11, second part: the start page |
 | [v1.1.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v1.1.0) | Milestone 11, first part: the app on the phone |
 | [v1.0.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v1.0.0) | Milestone 10: Soft launch |
 | [v0.10.0](https://github.com/nordiskPalm/swe-baseball-fantasy/releases/tag/v0.10.0) | Milestone 10: rules page and pilot preparations |

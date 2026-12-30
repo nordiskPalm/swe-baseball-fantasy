@@ -34,7 +34,7 @@ const console_ = (work: (db: Db) => Promise<unknown>) =>
 async function everything(): Promise<Map<string, string>> {
   const docs = new Map<string, string>();
   await env.withSecurityRulesDisabled(async (ctx) => {
-    const league = ['teams', 'teamCodes', 'ownership', 'roundScores', 'meta'];
+    const league = ['teams', 'teamCodes', 'teamLogos', 'ownership', 'roundScores', 'meta'];
     const collections = ['access', 'users', 'leagues', ...league.map((c) => `leagues/l1/${c}`)];
     for (const path of collections) {
       for (const d of (await ctx.firestore().collection(path).get()).docs) {
@@ -80,7 +80,11 @@ beforeEach(async () => {
       },
       'leagues/l1/teamCodes/AAA': { uid: ANNA },
       'leagues/l1/teamCodes/BOB': { uid: 'bo' },
-      [`leagues/l1/teams/${ANNA}`]: team(ANNA, 'Annas lag', 'AAA', 'abcdef'),
+      'leagues/l1/teamLogos/owl': { uid: ANNA },
+      [`leagues/l1/teams/${ANNA}`]: {
+        ...team(ANNA, 'Annas lag', 'AAA', 'abcdef'),
+        logo: { id: 'owl', main: 'green', secondary: 'sand' },
+      },
       'leagues/l1/teams/bo': team('bo', 'Bos lag', 'BOB', 'ghijkl'),
     };
     for (const [path, data] of Object.entries(docs)) await setDoc(doc(db, path), data);
@@ -102,6 +106,7 @@ it('before the season: nothing is left, and the players are free', async () => {
   await console_(async (db) => {
     await deleteDoc(doc(db, `leagues/l1/teams/${ANNA}`));
     await deleteDoc(doc(db, 'leagues/l1/teamCodes/AAA'));
+    await deleteDoc(doc(db, 'leagues/l1/teamLogos/owl'));
   });
   expect(await platform.repairTeamCount('l1')).toEqual({ before: 2, after: 1 });
   expect(await platform.syncOwnership('l1')).toMatchObject({ set: 0, removed: 6 });

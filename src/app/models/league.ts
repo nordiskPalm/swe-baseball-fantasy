@@ -1,3 +1,4 @@
+import { LOGO_IDS } from '../core/team-logo';
 import { RosterLock, TransferPhase } from './season';
 
 /** Per-league game settings, `leagues/{id}.settings`. Roster size is fixed in the code. */
@@ -6,7 +7,7 @@ export interface LeagueSettings {
   transferPhase: TransferPhase;
   /** `rosterV2` counts from this round; null = not set. */
   transferRound: number | null;
-  /** Most teams that can join (2–30). */
+  /** Most teams that can join (2–`MAX_TEAMS`). */
   maxTeams: number;
 }
 
@@ -31,6 +32,9 @@ export interface LeagueCode {
   leagueId: string;
   name: string;
 }
+
+/** Every team has a logo of its own. Same as validSettings() in the rules. */
+export const MAX_TEAMS = LOGO_IDS.length;
 
 export const DEFAULT_SETTINGS: LeagueSettings = {
   rosterLock: 'auto',
@@ -74,7 +78,7 @@ export function normalizeLeagueName(input: string): string {
   return name.length >= 1 && name.length <= LEAGUE_NAME_MAX ? name : '';
 }
 
-/** Max teams: a whole number from 2 to 30, and not below the teams already in. */
+/** Max teams: a whole number from 2 to `MAX_TEAMS`, and not below the teams already in. */
 export function validMaxTeams(value: number, teamCount: number): boolean {
-  return Number.isInteger(value) && value >= Math.max(2, teamCount) && value <= 30;
+  return Number.isInteger(value) && value >= Math.max(2, teamCount) && value <= MAX_TEAMS;
 }

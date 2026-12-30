@@ -1,7 +1,7 @@
 <ng-content />
 <div class="inner">
   <div class="id">
-    <app-team-badge [code]="team().shortName" [large]="true" />
+    <app-team-badge [code]="team().shortName" [logo]="team().logo" [large]="true" />
     <div class="names">
       <h1>
         {{ team().name }} <span class="visually-hidden">({{ team().shortName }})</span>

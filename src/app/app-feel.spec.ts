@@ -31,6 +31,7 @@ const team = {
   name: 'Dans på tredje bas',
   shortName: 'DTB',
   slogan: '',
+  logo: { id: 'moose', main: 'green', secondary: 'sand' },
   rosterV1: null,
   rosterV2: null,
   transfersUsed: 0,
@@ -256,5 +257,23 @@ describe('app feel', () => {
     select.blur();
     await fixture.whenStable();
     expect(bar().classList).not.toContain('typing');
+  });
+
+  it('shows the logo of my team in the menu, and remembers it on the phone', async () => {
+    localStorage.removeItem('teamLogo');
+    await start('/l/a/standings');
+    const logo = () => tab('My team').querySelector<HTMLElement>('app-team-logo');
+    await vi.waitFor(() => expect(logo()?.querySelector('.s')).toBeTruthy());
+    expect(logo()!.style.getPropertyValue('--logo-main')).toBe('var(--team-green)');
+    expect(reads.filter((p) => p === 'leagues/a/teams/u1')).toHaveLength(1);
+    expect(JSON.parse(localStorage.getItem('teamLogo')!)).toMatchObject({
+      ...{ uid: 'u1', leagueId: 'a', logo: team.logo },
+    });
+
+    // No team in this league: the shirt, and not the logo from the other one.
+    await go('/l/b/standings');
+    await vi.waitFor(() => expect(url()).toBe('/l/b/standings'));
+    await vi.waitFor(() => expect(logo()).toBeNull());
+    expect(tab('My team').querySelector('.icon')).toBeTruthy();
   });
 });

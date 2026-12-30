@@ -5,6 +5,7 @@ import {
   League,
   LeagueCode,
   LeagueSettings,
+  MAX_TEAMS,
   randomJoinCode,
 } from '../models/league';
 import { AuthService } from './auth.service';
@@ -352,7 +353,7 @@ export function toLeague(id: string, data: Record<string, unknown>): League {
       rosterLock: parseRosterLock(s['rosterLock']),
       transferPhase: parseTransferPhase(s['transferPhase']),
       transferRound: parseTransferRound(s['transferRound']),
-      maxTeams: typeof s['maxTeams'] === 'number' ? s['maxTeams'] : 12,
+      maxTeams: Math.min(typeof s['maxTeams'] === 'number' ? s['maxTeams'] : 12, MAX_TEAMS),
     },
   };
 }

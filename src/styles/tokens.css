@@ -37,6 +37,28 @@
   --radius-control: 12px;
   --control-height: 52px;
 
+  /* Team logos: the disc, then the drawing on it (src/app/core/team-logo.ts). */
+  --team-navy: #14213d;
+  --team-blue: #0a3d8f;
+  --team-petrol: #0b5f6b;
+  --team-green: #14613a;
+  --team-red: #b81d2b;
+  --team-wine: #6d1531;
+  --team-purple: #5a2a91;
+  --team-cerise: #a8155f;
+  --team-brown: #6b3f1d;
+  --team-black: #17181c;
+  --team-white: #ffffff;
+  --team-silver: #b9c4d2;
+  --team-sand: #ead5bd;
+  --team-yellow: #ffc72c;
+  --team-orange: #ff8a1f;
+  --team-coral: #f2545b;
+  --team-pink: #ffa9c6;
+  --team-sky: #7cc4f5;
+  --team-mint: #8fe0b8;
+  --team-lavender: #c0a8f5;
+
   /* Motion: page changes and presses (docs/design/mockups/motion-phone.html). */
   --duration-press: 80ms;
   --duration-exit: 100ms;

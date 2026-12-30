@@ -33,6 +33,8 @@ import { checkStatRows, readStatsCsv } from '../../src/app/core/stats-import';
 import { TransferService } from '../../src/app/core/transfer.service';
 import { FREE_QUOTA, Usage, countUsage } from '../../src/app/core/usage';
 import { RosterEntry } from '../../src/app/models/fantasy-team';
+import { LOGO_IDS } from '../../src/app/core/team-logo';
+import { MAX_TEAMS } from '../../src/app/models/league';
 import { Player } from '../../src/app/models/player';
 import { PlayerTotals, RoundPoints, RoundScores, Standings } from '../../src/app/models/scores';
 import { DEFAULT_SCORING, Scoring } from '../../src/app/models/scoring';
@@ -46,7 +48,9 @@ import { startEnv } from '../rules/app';
 const SEASON = new Date().getFullYear() + 1;
 /** Players per club, as in the 2026 player file: 149 in all. */
 const CLUB_SIZES = [33, 32, 31, 30, 23];
-const TEAMS = 24;
+const TEAMS = MAX_TEAMS;
+/** Free agents the teams want in the transfer window: the last one is left for the window. */
+const WANTED = 5;
 const ROUNDS = 12;
 const GAMES_PER_ROUND = 4;
 /** The first round after the transfer window. */
@@ -449,9 +453,11 @@ describe('before the season', () => {
         const found = await browser.get(LeagueService).lookupCode(joinCode);
         const teams = browser.get(FantasyTeamService);
         expect(await teams.hasTeam(found!.leagueId, uid)).toBe(false);
+        expect((await teams.loadTakenLogos(found!.leagueId, uid)).size).toBe(i);
         await teams.join(found!.leagueId, joinCode, uid, {
           ...{ name: `Lag ${String(i + 1).padStart(2, '0')}`, slogan: '' },
           shortName: `L${String.fromCharCode(65 + (i % 26))}X`,
+          logo: { id: LOGO_IDS[i], main: 'navy', secondary: 'white' },
         });
       };
       await (i ? join() : measure('Joining a league', browser, join));
@@ -459,8 +465,9 @@ describe('before the season', () => {
     await expect(
       new Browser(EXTRA).get(FantasyTeamService).join(leagueId, joinCode, EXTRA, {
         ...{ name: 'För sent', shortName: 'FSN', slogan: '' },
+        logo: { id: 'owl', main: 'navy', secondary: 'white' },
       }),
-    ).rejects.toEqual(new TeamSaveError('join.error.failed'));
+    ).rejects.toEqual(new TeamSaveError('team.error.logoTaken'));
     expect((await read<{ teamCount: number }>(`leagues/${leagueId}`)).teamCount).toBe(TEAMS);
   });
 
@@ -644,7 +651,11 @@ describe('the transfer window', () => {
     });
 
     const owned = new Set([...rosters.values()].flatMap(({ v1 }) => v1.map((e) => e.playerId)));
-    free = players.map((p) => p.id).filter((id) => !owned.has(id));
+    // Only a few of the free agents are wanted, so that there are more teams than players.
+    free = players
+      .map((p) => p.id)
+      .filter((id) => !owned.has(id))
+      .slice(0, WANTED);
     // Someone who is not on turn can't reserve.
     const eager = await openPage(order[1]);
     await expect(eager.get(TransferService).reserve(order[1], free[0])).rejects.toBeInstanceOf(
@@ -768,7 +779,8 @@ describe('usage', () => {
       const browser = new Browser(uid);
       await measure(name, browser, async () => {
         await browser.inLeague();
-        await load(browser);
+        // The menu shows the team's logo on every page.
+        await Promise.all([browser.get(FantasyTeamService).loadMine(uid), load(browser)]);
       });
       return browser;
     };

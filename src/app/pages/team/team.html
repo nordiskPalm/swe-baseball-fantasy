@@ -45,6 +45,14 @@
     }
 
     @if (teams.editable()) {
+      @if (!team()!.logo) {
+        <p class="notice">
+          {{ 'team.logoMissing' | t }}
+          <button type="button" class="link" (click)="startEdit()">
+            {{ 'team.chooseLogo' | t }}
+          </button>
+        </p>
+      }
       <div class="edit">
         <button type="button" class="btn btn-secondary" (click)="startEdit()">
           {{ 'team.edit' | t }}
@@ -55,6 +63,25 @@
       </div>
     } @else if (!teams.archived()) {
       <p class="muted">{{ 'team.lockedInfo' | t }}</p>
+      <dl class="details">
+        <div>
+          <dt>{{ 'team.shortNameTitle' | t }}</dt>
+          <dd>{{ team()!.shortName }}</dd>
+        </div>
+        @if (team()!.logo; as logo) {
+          <div>
+            <dt>{{ 'logo.title' | t }}</dt>
+            <dd>{{ `logo.${logo.id}` | t }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'logo.colours' | t }}</dt>
+            <dd>
+              {{ `colour.${logo.main}` | t }},
+              {{ (`colour.${logo.secondary}` | t).toLowerCase() }}
+            </dd>
+          </div>
+        }
+      </dl>
     }
 
     <!-- Until opening day: what is done and what comes next. -->

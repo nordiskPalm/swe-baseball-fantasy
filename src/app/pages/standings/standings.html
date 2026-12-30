@@ -66,7 +66,7 @@
             </td>
             <td class="who">
               <div class="team">
-                <app-team-badge [code]="r.shortName" />
+                <app-team-badge [code]="r.shortName" [logo]="r.logo" />
                 &ngsp;
                 <div class="names">
                   <a class="name" [routerLink]="leagues.link('teams', r.id)">{{ r.name }}</a>

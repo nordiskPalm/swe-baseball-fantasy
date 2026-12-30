@@ -1,0 +1,230 @@
+/* From docs/design/mockups/team-logos-phone.html. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Stays in view below the header while the logos and colours scroll by. */
+.preview {
+  position: sticky;
+  z-index: 1;
+  top: calc(var(--header-height) + env(safe-area-inset-top) + var(--space-2));
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  min-height: 112px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+
+  > div {
+    min-width: 0;
+  }
+
+  strong {
+    display: block;
+    color: var(--color-primary);
+    font-size: var(--text-lg);
+    line-height: 1.25;
+  }
+
+  app-team-logo {
+    width: 96px;
+  }
+}
+
+.none {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  color: var(--color-text-muted);
+  border: 2px dashed var(--color-border-control);
+  border-radius: 50%;
+
+  .icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Jumps and keyboard focus stop below the preview, which covers the top. */
+fieldset,
+input {
+  scroll-margin-top: calc(112px + var(--space-4));
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  p {
+    margin: var(--space-1) 0 0;
+  }
+
+  .error,
+  .note {
+    margin-top: var(--space-2);
+    font-weight: var(--font-medium);
+  }
+
+  .note:empty {
+    margin: 0;
+  }
+}
+
+legend {
+  color: var(--color-primary);
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+}
+
+.logos,
+.colours {
+  display: grid;
+  margin-top: var(--space-3);
+}
+
+.logos {
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: var(--space-2) var(--space-1);
+}
+
+.colours {
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: var(--space-2);
+}
+
+.tile,
+.colour {
+  position: relative;
+  align-items: center;
+  background: var(--color-background);
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--color-border-control);
+  cursor: pointer;
+  transition: background-color var(--duration-press) var(--ease-out);
+
+  /* The whole box is the button. */
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  &:hover {
+    background: var(--color-surface);
+  }
+
+  &:has(:checked) {
+    color: var(--color-primary);
+    font-weight: var(--font-bold);
+    box-shadow: inset 0 0 0 3px var(--color-primary);
+  }
+
+  &:has(:focus-visible) {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  &.gone {
+    color: var(--color-text-muted);
+    font-weight: var(--font-regular);
+    background: var(--color-surface);
+    outline: 1px dashed var(--color-border-control);
+    outline-offset: -1px;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .tick {
+    display: none;
+  }
+
+  &:has(:checked) .tick {
+    display: block;
+  }
+}
+
+.tile {
+  gap: var(--space-1);
+  padding: var(--space-2) 0 var(--space-1);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+
+  app-team-logo {
+    width: 48px;
+  }
+
+  /* Someone else's: without its colours. */
+  &.gone app-team-logo {
+    --logo-main: var(--color-border-control) !important;
+    --logo-secondary: var(--color-surface) !important;
+  }
+
+  .tick {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    padding: 4px;
+    color: var(--color-on-primary);
+    stroke-width: 4;
+    background: var(--color-primary);
+    border: 2px solid var(--color-background);
+    border-radius: 50%;
+  }
+}
+
+.colour {
+  flex-direction: row;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+  line-height: 1.2;
+
+  small {
+    display: block;
+    font-size: var(--text-sm);
+  }
+
+  .tick {
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+    stroke-width: 3;
+  }
+}
+
+.dot {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-control);
+  border-radius: 50%;
+
+  /* Crossed out. */
+  &.no::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: linear-gradient(
+      45deg,
+      transparent calc(50% - 3px),
+      var(--color-background) calc(50% - 3px) calc(50% - 1.5px),
+      var(--color-text) calc(50% - 1.5px) calc(50% + 1.5px),
+      var(--color-background) calc(50% + 1.5px) calc(50% + 3px),
+      transparent calc(50% + 3px)
+    );
+  }
+}

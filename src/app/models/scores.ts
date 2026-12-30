@@ -1,4 +1,5 @@
 import { RolePoints } from '../core/points';
+import { TeamLogo } from '../core/team-logo';
 import { RosterEntry } from './fantasy-team';
 
 /** A player's points in a round. `games` = the games that counted (see the games cap). */
@@ -55,6 +56,8 @@ export interface StandingsRow {
   id: string;
   name: string;
   shortName: string;
+  /** Missing if the team has none, or last published before v1.3.0. */
+  logo?: TeamLogo | null;
   /** Teams with the same points share a rank. */
   rank: number;
   points: number;

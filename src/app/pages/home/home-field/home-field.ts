@@ -20,7 +20,7 @@ export class HomeField {
   private readonly user = inject(AuthService).user;
 
   /** null = none in this league, undefined = not known yet. */
-  readonly team = input<Pick<TeamInfo, 'name' | 'shortName'> | null>();
+  readonly team = input<Pick<TeamInfo, 'name' | 'shortName' | 'logo'> | null>();
   readonly teamLink = input<string[]>([]);
   readonly league = input('');
   /** The team's row in the league table, once a round is published. */

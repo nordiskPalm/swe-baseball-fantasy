@@ -1,4 +1,5 @@
 import { TeamInfo } from '../models/fantasy-team';
+import { isTeamLogo } from './team-logo';
 import { StringKey } from '../i18n/strings';
 
 // Keep these in step with validTeamInfo() in firestore.rules.
@@ -13,6 +14,7 @@ export function normalizeTeamInfo(input: TeamInfo): TeamInfo {
     name: clean(input.name),
     shortName: input.shortName.trim().toLocaleUpperCase('sv'),
     slogan: clean(input.slogan),
+    ...(input.logo && { logo: { ...input.logo } }),
   };
 }
 
@@ -23,5 +25,6 @@ export function validateTeamInfo(info: TeamInfo): StringKey[] {
   if (info.name.length > TEAM_NAME_MAX) errors.push('team.error.nameTooLong');
   if (!SHORT_NAME_PATTERN.test(info.shortName)) errors.push('team.error.shortName');
   if (info.slogan.length > TEAM_SLOGAN_MAX) errors.push('team.error.sloganTooLong');
+  if (!isTeamLogo(info.logo)) errors.push('team.error.logoRequired');
   return errors;
 }

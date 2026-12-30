@@ -157,14 +157,15 @@ export function teamRoundScore(
 
 /** The league table from every published round: most points first, then by name. */
 export function standingsRows(
-  teams: Pick<TeamWithId, 'id' | 'name' | 'shortName'>[],
+  teams: Pick<TeamWithId, 'id' | 'name' | 'shortName' | 'logo'>[],
   rounds: RoundScores[],
 ): StandingsRow[] {
-  const rows = teams.map(({ id, name, shortName }) => {
+  const rows = teams.map(({ id, name, shortName, logo }) => {
     const roundGames: Record<string, number> = {};
     const players: Record<string, PlayerSum> = {};
     const row: StandingsRow = {
       ...{ id, name, shortName, rank: 0, points: 0, games: 0, rounds: {}, roundGames, players },
+      ...(logo && { logo }),
     };
     for (const round of rounds) {
       const score = round.teams[id];
@@ -190,13 +191,13 @@ export function standingsRows(
  * after the last publish are not in them yet, and get 0 points.
  */
 export function seasonTable(
-  teams: Pick<TeamWithId, 'id' | 'name' | 'shortName'>[],
+  teams: Pick<TeamWithId, 'id' | 'name' | 'shortName' | 'logo'>[],
   standings: Standings | null,
 ): StandingsRow[] {
   const saved = new Map(standings?.teams.map((r) => [r.id, r]));
-  const rows = teams.map(({ id, name, shortName }) => ({
+  const rows = teams.map(({ id, name, shortName, logo }) => ({
     ...(saved.get(id) ?? { points: 0, games: 0, rounds: {} }),
-    ...{ id, name, shortName, rank: 0 },
+    ...{ id, name, shortName, logo, rank: 0 },
   }));
   rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'sv'));
   return setRanks(rows);

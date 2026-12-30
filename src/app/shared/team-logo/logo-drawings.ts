@@ -1,0 +1,44 @@
+import { LogoId } from '../../core/team-logo';
+
+/**
+ * The drawings of the team logos, in a 48 x 48 box on a disc of 22 (see `team-logo.ts`). In a
+ * file of its own, loaded when the first logo is shown.
+ *
+ * Classes: `s` filled in the secondary colour with a rounded edge, `s0` the same without the
+ * edge, `sl` a line in it; `m` filled in the main colour, `l` a line in it, `k` a thick edge
+ * in it that keeps two shapes apart.
+ */
+export const LOGO_DRAWINGS: Record<LogoId, string> = {
+  bear: '<circle class="s" cx="12.8" cy="14" r="5.6"/><circle class="s" cx="35.2" cy="14" r="5.6"/><path class="s" d="M24 10.5C33 10.5 38.5 17 38.5 25C38.5 34 32 40 24 40S9.5 34 9.5 25C9.5 17 15 10.5 24 10.5Z"/><circle class="m" cx="12.8" cy="14" r="2.4"/><circle class="m" cx="35.2" cy="14" r="2.4"/><circle class="m" cx="17.5" cy="22" r="2"/><circle class="m" cx="30.5" cy="22" r="2"/><path class="m" d="M19.5 27.5Q24 25 28.5 27.5Q27.5 32 24 32T19.5 27.5Z"/><path class="l" d="M24 31.5V34M19.5 35Q22 36.5 24 34Q26 36.5 28.5 35"/>',
+  moose:
+    '<path class="s" d="M21 20.5C14 22 9 20 7 13.5L11 15L10.5 8.5L14.5 13L16.5 8L18.7 14Q19.5 16.5 22 17Z"/><path class="s" d="M18.5 22L12 26L18.5 27.5Z"/><g transform="matrix(-1 0 0 1 48 0)"><path class="s" d="M21 20.5C14 22 9 20 7 13.5L11 15L10.5 8.5L14.5 13L16.5 8L18.7 14Q19.5 16.5 22 17Z"/><path class="s" d="M18.5 22L12 26L18.5 27.5Z"/></g><path class="s" d="M18.5 19Q24 16.5 29.5 19L29 28Q31.5 33 31 37Q30 42 24 42T17 37Q16.5 33 19 28Z"/><circle class="m" cx="20.8" cy="25" r="1.6"/><circle class="m" cx="27.2" cy="25" r="1.6"/><circle class="m" cx="21" cy="37" r="1.4"/><circle class="m" cx="27" cy="37" r="1.4"/>',
+  wolf: '<path class="s" d="M11.5 7.5L19 14.5H29L36.5 7.5L38.5 22L41 28L33.5 32L28.5 40L24 42L19.5 40L14.5 32L7 28L9.5 22Z"/><path class="m" d="M13.5 21.5L21 24.5L20 27.5Q15 27 13.5 21.5Z"/><path class="m" d="M13.2 12.5L17 16.5L13.5 18.5Z"/><g transform="matrix(-1 0 0 1 48 0)"><path class="m" d="M13.5 21.5L21 24.5L20 27.5Q15 27 13.5 21.5Z"/><path class="m" d="M13.2 12.5L17 16.5L13.5 18.5Z"/></g><path class="m" d="M20.5 34H27.5L24 38.5Z"/>',
+  squirrel:
+    '<path class="s" d="M27 41C39 42 44 32 38.5 25.5C35 21.5 36.5 17 41 17.5C39 8.5 25.5 7 25 18C24.7 25 31 27 30 33C29.5 36.5 28 38 27 41Z"/><path class="s" d="M14.5 12L16 6.5L19.5 11.5C23.5 14 24 19 21.5 22C27.5 26 28.5 35 24.5 41H12.5Q12.5 38 17 37.5C14.5 35 14 32 14.5 30L9.5 29.5L10 26L14 25.5L14.5 22.5C10 22.5 7.5 20.5 7 18.5C9 14 11 12.5 14.5 12Z"/><circle class="m" cx="15" cy="16.5" r="1.6"/><path class="l" d="M24 23C28.5 28 29 35 26 40.5"/>',
+  owl: '<path class="s" d="M10.5 7.5Q17 11.5 24 11.5T37.5 7.5Q39.5 14 37 19.5Q40 27 36.5 34Q32.5 41.5 24 41.5T11.5 34Q8 27 11 19.5Q8.5 14 10.5 7.5Z"/><circle class="m" cx="17.3" cy="19.5" r="5.3"/><circle class="m" cx="30.7" cy="19.5" r="5.3"/><circle class="s0" cx="17.3" cy="19.5" r="2.2"/><circle class="s0" cx="30.7" cy="19.5" r="2.2"/><path class="m" d="M21.5 23.5H26.5L24 28.5Z"/><path class="l" d="M12.5 27.5Q17.5 30 17.5 40"/><g transform="matrix(-1 0 0 1 48 0)"><path class="l" d="M12.5 27.5Q17.5 30 17.5 40"/></g>',
+  salmon:
+    '<g transform="rotate(-28 24 24)"><path class="s" d="M4.5 25.5C8 18.5 15 16 21 15.8L25.5 11.5L28 16.5Q32.5 18 35.5 21.5L42.5 16Q40.5 24 42.5 32.5L35.5 27.5Q32 31 27.5 32.3L24 36.5L20.5 33Q10 32.5 4.5 25.5Z"/><circle class="m" cx="11.5" cy="23.3" r="1.6"/><path class="l" d="M16.5 19.5Q20 25 16.5 30M23.5 24H31"/></g>',
+  hedgehog:
+    '<path class="s" d="M9.5 32L13.6 29.5L10.5 25.5L15.1 24.8L13.4 19.8L17.9 21L17.7 15.5L21.7 18.5L23.1 13.3L26 17.6L28.9 13.3L30.3 18.5L34.3 15.5L34.1 21L38.6 19.8L36.9 24.8L41.5 25.5L38.4 29.5L42.5 32L40 36.5H14Z"/><path class="s" d="M17 24C13 25 11 29 5.5 32.5Q5.5 36.5 11 36.5H22L24 28Z"/><path class="s" d="M15 36H20V39.5H15ZM31 36H36V39.5H31Z"/><path class="l" d="M18.5 21.5Q24.5 28 20 36"/><circle class="m" cx="14.5" cy="30" r="1.7"/>',
+  swan: '<path class="sl" style="stroke-width:5.5" d="M16 30C9.5 24.5 21 19.5 18.5 13C17.5 9.8 13.5 9.5 12 12.5"/><path class="s" d="M13 10.5L6.5 16.5L13.5 16Z"/><path class="s" d="M12.5 29C16 27 21 28 24 24C28 18.5 35 17.5 41.5 15.5C41.5 28 38 38.5 25 38.5C17 38.5 11.5 36 12.5 29Z"/><path class="l" d="M23 31.5C29 31.5 33.5 28 36 23.5"/>',
+  crayfish:
+    '<g transform="translate(24 24) scale(.93) translate(-24 -24)"><path class="sl" style="stroke-width:3" d="M20 21L12.5 21.5L11.5 17M20 25L12 28M20 28L13.5 33"/><path class="s" d="M12.5 18.5C6 17 6 9.5 11.5 6.5L12.5 12L16.5 8.5C18.5 12.5 17 17.5 12.5 18.5Z"/><g transform="matrix(-1 0 0 1 48 0)"><path class="sl" style="stroke-width:3" d="M20 21L12.5 21.5L11.5 17M20 25L12 28M20 28L13.5 33"/><path class="s" d="M12.5 18.5C6 17 6 9.5 11.5 6.5L12.5 12L16.5 8.5C18.5 12.5 17 17.5 12.5 18.5Z"/></g><path class="s" d="M24 13Q29 16 29 23Q29 30 27 35L32 40.5Q24 44 16 40.5L21 35Q19 30 19 23Q19 16 24 13Z"/><path class="l" d="M19 25.5H29M19.5 30H28.5M20.5 34.5H27.5"/></g>',
+  'dala-horse':
+    '<path class="s" d="M17 6.5L20.5 10C24.5 13 25 17.5 27.5 19H34.5C39.5 19 40 23 39.5 27L38.5 40.5H31.5L30.5 31.5H20.5L19.5 40.5H12.5L12 27C11.5 23 12.5 21 12.5 18.5L8.5 20.5L6 16.5L13 9.5Z"/><circle class="m" cx="14.5" cy="13.5" r="1.5"/><path class="l" d="M12.5 24Q18 23.5 21.5 14.5M24.5 19V24.5Q28.5 28 32.5 24.5V19"/>',
+  'viking-ship':
+    '<path class="s" d="M14.5 10H36Q33.5 17.5 36 26H14.5Q17 17.5 14.5 10Z"/><path class="s" d="M23.8 6.5H26.2V32H23.8Z"/><path class="s" d="M4.5 17.5L9 13.5Q13 14.5 12 19.5Q10.5 25 13.5 29.5H34.5Q39 28 40 20L43 21.5Q43.5 40.5 31 40.5H18Q5.5 40.5 7 26Q7.5 21.5 8.5 18.5Z"/><path class="l" d="M21.5 10.5V25.5M29.5 10.5V25.5"/><circle class="m" cx="17" cy="34.8" r="2"/><circle class="m" cx="24.5" cy="34.8" r="2"/><circle class="m" cx="32" cy="34.8" r="2"/>',
+  lighthouse:
+    '<path class="s" d="M18.5 13L24 6.5L29.5 13Z"/><path class="s" d="M20 12H28V20H20Z"/><path class="s" d="M17.5 20H30.5V22H17.5Z"/><path class="s" d="M19.5 22H28.5L31 41.5H17Z"/><path class="m" d="M19 26.5H29L29.6 31H18.4ZM17.8 36H30.2L30.7 39.5H17.3Z"/><circle class="m" cx="24" cy="16" r="2.3"/><path class="s" d="M15.5 16L7.5 12V20Z"/><g transform="matrix(-1 0 0 1 48 0)"><path class="s" d="M15.5 16L7.5 12V20Z"/></g>',
+  mountain:
+    '<path class="s" d="M26.5 22L32 15.5L41.5 33.5Q38 37.5 34.5 39Z"/><path class="s" d="M6.8 34L18.5 8.5L31.5 39.8Q18 43 6.8 34Z"/><path class="m" d="M10.5 28.5L14.5 19.8L17 23.5L19.5 19.5L22 23.5L23.8 21.5L27.5 30.5L24.5 27L21.5 30.5L18.5 25.5L15 29.5L13.5 26.5Z"/>',
+  spruce:
+    '<path class="s" d="M24 5L32 15.5H28.5L36 25.5H31.5L39 36H26.5V42H21.5V36H9L16.5 25.5H12L19.5 15.5H16Z"/><path class="l" d="M20 20.5Q24 23 28 20.5M17.5 30.5Q24 34 30.5 30.5"/>',
+  lightning: '<path class="s" d="M28.5 4.5L10.5 27H21L17.5 43.5L37.5 19.5H26.5Z"/>',
+  anchor:
+    '<circle class="sl" style="stroke-width:4" cx="24" cy="10.5" r="4"/><path class="sl" style="stroke-width:5" d="M24 15V39M15.5 20.5H32.5"/><path class="sl" style="stroke-width:5" d="M9.5 28.5C11 36 17 39.5 24 39.5S37 36 38.5 28.5"/><path class="s" d="M5.5 31L8.5 23.5L14.5 29.5ZM42.5 31L39.5 23.5L33.5 29.5Z"/>',
+  bats: '<g transform="translate(24 24) rotate(42) scale(1.08)"><path class="s" d="M-1.6 17.5V3C-1.6-3-3.5-6-3.5-14.3A3.5 3.5 0 0 1 3.5-14.3C3.5-6 1.6-3 1.6 3V17.5Z"/><circle class="s" cy="17.5" r="2.6"/></g><g transform="translate(24 24) rotate(-42) scale(1.08)"><path class="k" d="M-1.6 17.5V3C-1.6-3-3.5-6-3.5-14.3A3.5 3.5 0 0 1 3.5-14.3C3.5-6 1.6-3 1.6 3V17.5Z"/><path class="s" d="M-1.6 17.5V3C-1.6-3-3.5-6-3.5-14.3A3.5 3.5 0 0 1 3.5-14.3C3.5-6 1.6-3 1.6 3V17.5Z"/><circle class="s" cy="17.5" r="2.6"/></g>',
+  glove:
+    '<path class="s" d="M16 41.5C9.5 37 6 28.5 6.5 21C7 16.5 11.5 15.5 13 18C12 10.5 18.5 8.5 20.3 12.5C20.5 6.5 27.5 6.5 28 12.5C30 8.8 35.8 10 35.2 15.8L34.8 20.5C36.8 17.8 41.7 18.8 41.5 23.5C41 31 37.5 38 32 41.5Z"/><path class="l" d="M13 18L15 25M20.3 12.5L21 19.5M28 12.5L27.5 19.5M34.8 20.5L33.5 25.5"/><circle class="m" cx="24" cy="31" r="8.8"/><circle class="s0" cx="24" cy="31" r="6.6"/><path class="l" style="stroke-width:1.7" d="M20.7 26.8Q23.4 31 20.7 35.2M27.3 26.8Q24.6 31 27.3 35.2"/>',
+  cap: '<g transform="translate(24 24) scale(.95) translate(-25 -23)"><path class="s" d="M6.5 32C5.5 19 11.5 11.5 20 11.5C28.5 11.5 33.5 17.5 34 26C40 26.5 43.5 29.5 43.5 34.5C38 32.5 31 32.5 25 35Q14 35.5 6.5 32Z"/><circle class="s" cx="20" cy="10.3" r="1.8"/><path class="l" d="M34 26.5Q25 27 20.5 34.5M20 13Q12.5 19 13.5 32"/></g>',
+  ball: '<g transform="translate(24 24) scale(.95) translate(-24 -24)"><circle class="s" cx="19.5" cy="28.5" r="12.5"/><path class="s" d="M19 14L38.5 6L33 14.5L42 12.5L35.5 20.5L42.5 21L33 32Z"/><circle class="k" cx="19.5" cy="28.5" r="12.5" style="stroke-width:2.2"/><circle class="s0" cx="19.5" cy="28.5" r="12.5"/><path class="l" d="M12 20Q18.5 28.5 12 37M27 20Q20.5 28.5 27 37"/></g>',
+};

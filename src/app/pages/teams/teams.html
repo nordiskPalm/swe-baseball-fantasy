@@ -13,7 +13,7 @@
       @let mine = team.id === auth.user()?.uid;
       <li [class.mine]="mine">
         <a [routerLink]="leagues.link('teams', team.id)">
-          <app-team-badge [code]="team.shortName" />
+          <app-team-badge [code]="team.shortName" [logo]="team.logo" />
           <span class="info">
             <span class="title">
               <strong>{{ team.name }}</strong>

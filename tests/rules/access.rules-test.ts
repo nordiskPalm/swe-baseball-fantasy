@@ -16,7 +16,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AccessService } from '../../src/app/core/access.service';
 import { DEFAULT_SETTINGS } from '../../src/app/models/league';
-import { serviceAs, startEnv } from './app';
+import { logoFor, serviceAs, startEnv } from './app';
 
 // App codes (Milestone 9): only people who used one can create a league or join one.
 
@@ -59,10 +59,11 @@ function join(uid: string) {
   const db = as(uid);
   const batch = writeBatch(db);
   batch.set(doc(db, 'leagues/l1/teamCodes/HAW'), { uid });
+  batch.set(doc(db, `leagues/l1/teamLogos/${logoFor(uid).id}`), { uid });
   batch.set(doc(db, `leagues/l1/teams/${uid}`), {
     ...{ ownerUid: uid, name: 'Hawks', shortName: 'HAW', slogan: '', joinCode: 'JOIN01' },
     ...{ createdAt: serverTimestamp(), rosterV1: null, rosterV2: null },
-    ...{ transfersUsed: 0, seasonPoints: 0 },
+    ...{ transfersUsed: 0, seasonPoints: 0, logo: logoFor(uid) },
   });
   batch.update(doc(db, 'leagues/l1'), { teamCount: increment(1) });
   return batch.commit();

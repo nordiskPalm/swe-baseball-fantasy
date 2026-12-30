@@ -192,10 +192,10 @@ service cloud.firestore {
         && (l.secondary != 'orange' || l.main != 'red');
     }
 
-    // False while phones may still run a version without logos (before v1.3.0). Then a team
-    // may be made or changed without one. Set to true once v1.3.0 is out, and deploy again.
+    // Every new team needs a logo, and so does every change of a team's details. It was false
+    // while phones could still run a version without logos (before v1.3.0).
     function logoRequired() {
-      return false;
+      return true;
     }
 
     // Rosters: 6 entries { playerId, role } in draft order. The league admin drafts the

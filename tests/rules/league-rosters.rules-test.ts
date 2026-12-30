@@ -18,6 +18,8 @@ import {
 } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { TeamLogo } from '../../src/app/core/team-logo';
+import { logoFor } from './app';
 
 // The detailed team, roster and transfer rules, inside one league (l1). Ported from the
 // single-league suite when the legacy paths were removed. league.rules-test.ts covers
@@ -101,6 +103,7 @@ const newTeam = (uid: string, shortName = 'HAW') => ({
   name: 'Hawks',
   shortName,
   slogan: 'Fly high',
+  logo: logoFor(uid),
   createdAt: serverTimestamp(),
   rosterV1: null,
   rosterV2: null,
@@ -109,9 +112,14 @@ const newTeam = (uid: string, shortName = 'HAW') => ({
   joinCode: CODE,
 });
 
-/** Joins l1 like the app: short name, team and teamCount + 1 in one batch. */
-function createTeam(db: Firestore, uid: string, team: Record<string, unknown> = newTeam(uid)) {
+/** Joins l1 like the app: short name, logo, team and teamCount + 1 in one batch. */
+function createTeam(
+  db: Firestore,
+  uid: string,
+  team: Record<string, unknown> & { logo: TeamLogo } = newTeam(uid),
+) {
   const batch = writeBatch(db);
+  batch.set(doc(db, `leagues/l1/teamLogos/${team.logo.id}`), { uid });
   batch.set(doc(db, `leagues/l1/teamCodes/${team['shortName']}`), { uid });
   batch.set(doc(db, `leagues/l1/teams/${uid}`), team);
   batch.update(doc(db, 'leagues/l1'), { teamCount: increment(1) });
@@ -148,7 +156,9 @@ describe('fantasy teams', () => {
   it('cannot create a team for someone else or a second time', async () => {
     await assertFails(createTeam(u1(), 'user2', newTeam('user2')));
     await assertSucceeds(createTeam(u1(), 'user1'));
-    await assertFails(createTeam(u1(), 'user1', newTeam('user1', 'NEW')));
+    // With a short name and a logo that are free.
+    const second = { ...newTeam('user1', 'NEW'), logo: logoFor('boss') };
+    await assertFails(createTeam(u1(), 'user1', second));
   });
 
   it('short names are unique', async () => {
@@ -158,7 +168,12 @@ describe('fantasy teams', () => {
   });
 
   it('needs the code reserved in the same batch', async () => {
-    await assertFails(setDoc(doc(u1(), 'leagues/l1/teams/user1'), newTeam('user1')));
+    const db = u1();
+    const batch = writeBatch(db);
+    batch.set(doc(db, `leagues/l1/teamLogos/${logoFor('user1').id}`), { uid: 'user1' });
+    batch.set(doc(db, 'leagues/l1/teams/user1'), newTeam('user1'));
+    batch.update(doc(db, 'leagues/l1'), { teamCount: increment(1) });
+    await assertFails(batch.commit());
     await assertFails(setDoc(doc(u1(), 'leagues/l1/teamCodes/HAW'), { uid: 'user1' }));
   });
 

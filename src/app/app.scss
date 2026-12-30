@@ -144,7 +144,11 @@ app-account-menu {
     display: none;
   }
 
-  .pill .icon {
+  .pill app-team-logo {
+    width: 28px;
+  }
+
+  .pill :is(.icon, app-team-logo) {
     transition: transform var(--duration-press) var(--ease-out);
   }
 
@@ -156,7 +160,7 @@ app-account-menu {
     background: var(--color-surface);
   }
 
-  a:active .pill .icon {
+  a:active .pill :is(.icon, app-team-logo) {
     transform: scale(0.9);
   }
 

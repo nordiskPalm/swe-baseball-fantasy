@@ -1,0 +1,114 @@
+@let c = choice();
+<div class="preview">
+  @if (c.id; as id) {
+    <app-team-logo [logo]="c" />
+    <div>
+      <strong>{{ `logo.${id}` | t }}</strong>
+      <span class="muted"
+        >{{ `colour.${c.main}` | t }}, {{ (`colour.${c.secondary}` | t).toLowerCase() }}</span
+      >
+    </div>
+  } @else {
+    <span class="none">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M8.5 3.5 3 6.5l1.8 5L7.5 10.5V20.5h9V10.5l2.7 1L21 6.5l-5.5-3a3.5 3.5 0 0 1-7 0Z"
+        />
+      </svg>
+    </span>
+    <div>
+      <strong>{{ 'logo.none' | t }}</strong>
+      <span class="muted">{{ 'logo.noneHint' | t }}</span>
+    </div>
+  }
+</div>
+
+<fieldset [attr.aria-describedby]="error() ? 'logo-error logo-hint' : 'logo-hint'">
+  <legend>{{ 'logo.title' | t }}</legend>
+  <p class="muted" id="logo-hint">{{ 'logo.hint' | t }}</p>
+  @if (error(); as e) {
+    <p class="error" id="logo-error" role="alert">{{ e }}</p>
+  }
+  <div class="logos">
+    @for (id of logos; track id) {
+      @let gone = taken().has(id);
+      <label class="tile" [class.gone]="gone">
+        <input
+          type="radio"
+          name="logo"
+          [value]="id"
+          [checked]="c.id === id"
+          [disabled]="gone"
+          (change)="setLogo(id)"
+        />
+        <app-team-logo [logo]="{ id, main: c.main, secondary: c.secondary }" />
+        <!-- A taken logo keeps its name for screen readers. -->
+        <span [class.visually-hidden]="gone">{{ `logo.${id}` | t }}</span>
+        @if (gone) {
+          <span>{{ 'logo.taken' | t }}</span>
+        }
+        <svg class="icon tick" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      </label>
+    }
+  </div>
+</fieldset>
+
+<fieldset aria-describedby="main-hint">
+  <legend>{{ 'logo.main' | t }}</legend>
+  <p class="muted" id="main-hint">{{ 'logo.mainHint' | t }}</p>
+  <div class="colours">
+    @for (id of mains; track id) {
+      <label class="colour">
+        <input
+          type="radio"
+          name="logo-main"
+          [value]="id"
+          [checked]="c.main === id"
+          (change)="setMain(id)"
+        />
+        <span class="dot" [style.background-color]="'var(--team-' + id + ')'"></span>
+        <span>{{ `colour.${id}` | t }}</span>
+        <svg class="icon tick" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      </label>
+    }
+  </div>
+</fieldset>
+
+<fieldset aria-describedby="secondary-hint">
+  <legend>{{ 'logo.secondary' | t }}</legend>
+  <p class="muted" id="secondary-hint">{{ 'logo.secondaryHint' | t }}</p>
+  <p class="note" role="status">{{ note() }}</p>
+  <div class="colours">
+    @for (id of secondaries; track id) {
+      @let blocked = !coloursMatch(c.main, id);
+      <label class="colour" [class.gone]="blocked">
+        <input
+          type="radio"
+          name="logo-secondary"
+          [value]="id"
+          [checked]="c.secondary === id"
+          [disabled]="blocked"
+          (change)="setSecondary(id)"
+        />
+        <span
+          class="dot"
+          [class.no]="blocked"
+          [style.background-color]="'var(--team-' + id + ')'"
+        ></span>
+        <span>
+          {{ `colour.${id}` | t }}
+          @if (blocked) {
+            <small>{{ 'logo.hardToSee' | t }}</small>
+          }
+        </span>
+        <svg class="icon tick" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      </label>
+    }
+  </div>
+</fieldset>

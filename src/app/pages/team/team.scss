@@ -34,3 +34,36 @@ app-roster {
 app-team-points {
   margin-top: var(--space-12);
 }
+
+.notice {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-left: 4px solid var(--color-primary);
+
+  .link {
+    min-height: 44px;
+    font-weight: var(--font-bold);
+  }
+}
+
+.details {
+  max-width: var(--column-width);
+  margin: var(--space-3) 0 0;
+  border-top: 1px solid var(--color-border);
+
+  div {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+}

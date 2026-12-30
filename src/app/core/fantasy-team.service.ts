@@ -8,6 +8,7 @@ import { normalizeTeamInfo, validateTeamInfo } from './fantasy-team';
 import { LeagueService } from './league.service';
 import { TeamWithId } from './roster';
 import { rostersOpen } from './season';
+import { TeamLogo } from './team-logo';
 
 /** League admin settings; only the given ones are written (see `LeagueService`). */
 export type SeasonSettings = Partial<
@@ -24,13 +25,15 @@ export class TeamSaveError extends Error {
 /**
  * Fantasy teams of the open league, at `leagues/{id}/teams/{uid}`. Short names are
  * reserved in `leagues/{id}/teamCodes/{CODE}` in the same batch, so they stay unique per
- * league. The caches belong to one league and are cleared when another league opens.
+ * league, and logos the same way in `teamLogos/{logoId}`. The caches belong to one league
+ * and are cleared when another league opens.
  */
 @Injectable({ providedIn: 'root' })
 export class FantasyTeamService {
   private readonly firestore = inject(FirestoreLoader);
   private readonly leagues = inject(LeagueService);
   private loadedFor?: string;
+  private loadingMine?: { key: string; done: Promise<void> };
   private loadingAll?: { session: number; done: Promise<TeamWithId[]> };
 
   /** The user's team in the open league; undefined = not loaded, null = none. */
@@ -68,10 +71,22 @@ export class FantasyTeamService {
   );
 
   /** Loads the user's team in the open league (1 read), once per user and league. */
-  async loadMine(uid: string, force = false): Promise<void> {
+  loadMine(uid: string, force = false): Promise<void> {
     const leagueId = this.leagueId();
     const key = `${leagueId}/${uid}`;
-    if (!force && this.loadedFor === key && this.myTeam() !== undefined) return;
+    // The menu and the page often ask at the same time.
+    if (this.loadingMine?.key === key) return this.loadingMine.done;
+    if (!force && this.loadedFor === key && this.myTeam() !== undefined) return Promise.resolve();
+    const loading = { key, done: this.readMine(leagueId, uid, key) };
+    this.loadingMine = loading;
+    const clear = () => {
+      if (this.loadingMine === loading) this.loadingMine = undefined;
+    };
+    loading.done.then(clear, clear);
+    return loading.done;
+  }
+
+  private async readMine(leagueId: string, uid: string, key: string): Promise<void> {
     // The same team stays on the page while it is read again, so Back finds its place.
     if (this.loadedFor !== key) this.myTeam.set(undefined);
     this.loadedFor = undefined;
@@ -95,20 +110,35 @@ export class FantasyTeamService {
     return snap.exists() && snap.get('uid') !== uid;
   }
 
+  /** The logos other teams in the league have (1 read per logo). Works before joining. */
+  async loadTakenLogos(leagueId: string, uid: string): Promise<Set<string>> {
+    const { db, sdk } = await this.firestore.load();
+    const snap = await sdk.getDocs(sdk.collection(db, 'leagues', leagueId, 'teamLogos'));
+    return new Set(snap.docs.filter((d) => d.get('uid') !== uid).map((d) => d.id));
+  }
+
+  /** True if another user's team has this logo in the league. */
+  private async isLogoTaken(id: string, uid: string, leagueId: string): Promise<boolean> {
+    const { db, sdk } = await this.firestore.load();
+    const snap = await sdk.getDoc(sdk.doc(db, 'leagues', leagueId, 'teamLogos', id));
+    return snap.exists() && snap.get('uid') !== uid;
+  }
+
   /**
    * Joins a league with its code by creating the user's team, in one batch: the short
-   * name, the team, `teamCount + 1` (as an increment, since non-members can't read the
-   * league) and the league in `users/{uid}.leagueIds`.
+   * name, the logo, the team, `teamCount + 1` (as an increment, since non-members can't read
+   * the league) and the league in `users/{uid}.leagueIds`.
    */
   async join(leagueId: string, joinCode: string, uid: string, input: TeamInfo): Promise<void> {
     const info = this.check(input);
     await this.write(
       uid,
-      info.shortName,
+      info,
       leagueId,
       async ({ db, sdk }) => {
         const batch = sdk.writeBatch(db);
         batch.set(sdk.doc(db, 'leagues', leagueId, 'teamCodes', info.shortName), { uid });
+        batch.set(sdk.doc(db, 'leagues', leagueId, 'teamLogos', info.logo.id), { uid });
         batch.set(sdk.doc(db, 'leagues', leagueId, 'teams', uid), {
           ownerUid: uid,
           ...info,
@@ -149,17 +179,23 @@ export class FantasyTeamService {
     if (!this.editable()) throw new TeamSaveError('team.error.locked');
     const info = this.check(input);
     const leagueId = this.leagueId();
-    await this.write(uid, info.shortName, leagueId, async ({ db, sdk }) => {
+    await this.write(uid, info, leagueId, async ({ db, sdk }) => {
       const batch = sdk.writeBatch(db);
       if (info.shortName !== current.shortName) {
         batch.set(sdk.doc(db, 'leagues', leagueId, 'teamCodes', info.shortName), { uid });
         batch.delete(sdk.doc(db, 'leagues', leagueId, 'teamCodes', current.shortName));
       }
+      if (info.logo.id !== current.logo?.id) {
+        batch.set(sdk.doc(db, 'leagues', leagueId, 'teamLogos', info.logo.id), { uid });
+        if (current.logo) {
+          batch.delete(sdk.doc(db, 'leagues', leagueId, 'teamLogos', current.logo.id));
+        }
+      }
       batch.update(sdk.doc(db, 'leagues', leagueId, 'teams', uid), { ...info });
       await batch.commit();
     });
     this.myTeam.set({ ...current, ...info });
-    this.allTeams.set(null); // Name or code changed: reload the list next time.
+    this.allTeams.set(null); // Name, code or logo changed: reload the list next time.
   }
 
   /**
@@ -263,38 +299,54 @@ export class FantasyTeamService {
     return id;
   }
 
-  private check(input: TeamInfo): TeamInfo {
+  private check(input: TeamInfo): CompleteTeamInfo {
     const info = normalizeTeamInfo(input);
     const [first] = validateTeamInfo(info);
     if (first) throw new TeamSaveError(first);
-    return info;
+    return info as CompleteTeamInfo;
   }
 
-  /** Runs a write; checks the code first so a taken code gets a clear message. */
+  /** Runs a write; checks the code and the logo first so a taken one gets a clear message. */
   private async write(
     uid: string,
-    code: string,
+    info: CompleteTeamInfo,
     leagueId: string,
     work: (fs: Awaited<ReturnType<FirestoreLoader['load']>>) => Promise<void>,
     deniedKey: StringKey = 'team.error.locked',
   ): Promise<void> {
-    if (await this.isCodeTaken(code, uid, leagueId))
-      throw new TeamSaveError('team.error.codeTaken');
+    const taken = await this.takenError(info, uid, leagueId);
+    if (taken) throw new TeamSaveError(taken);
     const fs = await this.firestore.load();
     try {
       await work(fs);
     } catch (err) {
-      // Someone may have taken the code between the check and the write.
-      if (await this.isCodeTaken(code, uid, leagueId).catch(() => false)) {
-        throw new TeamSaveError('team.error.codeTaken');
-      }
+      // Someone may have taken the code or the logo between the check and the write.
+      const since = await this.takenError(info, uid, leagueId).catch(() => null);
+      if (since) throw new TeamSaveError(since);
       console.error('Saving the team failed', err);
       throw new TeamSaveError(
         (err as { code?: string }).code === 'permission-denied' ? deniedKey : 'team.error.generic',
       );
     }
   }
+
+  /** What another team already has: the short name or the logo; null = both are free. */
+  private async takenError(
+    info: CompleteTeamInfo,
+    uid: string,
+    leagueId: string,
+  ): Promise<StringKey | null> {
+    const [code, logo] = await Promise.all([
+      this.isCodeTaken(info.shortName, uid, leagueId),
+      this.isLogoTaken(info.logo.id, uid, leagueId),
+    ]);
+    if (code) return 'team.error.codeTaken';
+    return logo ? 'team.error.logoTaken' : null;
+  }
 }
+
+/** Checked: it has a logo. */
+type CompleteTeamInfo = TeamInfo & { logo: TeamLogo };
 
 export function fromDoc(data: Record<string, unknown>): FantasyTeam {
   const createdAt = data['createdAt'] as Timestamp | null | undefined;

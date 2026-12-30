@@ -177,6 +177,27 @@ service cloud.firestore {
         && d.slogan == d.slogan.trim();
     }
 
+    // Team logos: a drawing and two colours. Same lists as src/app/core/team-logo.ts; pairs
+    // that are hard to tell apart are left out. A team without a logo is from before v1.3.0.
+    function validLogo(l) {
+      return l is map && l.keys().hasOnly(['id', 'main', 'secondary'])
+        && l.id in ['bear', 'moose', 'wolf', 'squirrel', 'owl', 'salmon', 'hedgehog', 'swan',
+          'crayfish', 'dala-horse', 'viking-ship', 'lighthouse', 'mountain', 'spruce',
+          'lightning', 'anchor', 'bats', 'glove', 'cap', 'ball']
+        && l.main in ['navy', 'blue', 'petrol', 'green', 'red', 'wine', 'purple', 'cerise',
+          'brown', 'black']
+        && l.secondary in ['white', 'silver', 'sand', 'yellow', 'orange', 'coral', 'pink',
+          'sky', 'mint', 'lavender']
+        && (l.secondary != 'coral' || l.main in ['navy', 'wine', 'black'])
+        && (l.secondary != 'orange' || l.main != 'red');
+    }
+
+    // False while phones may still run a version without logos (before v1.3.0). Then a team
+    // may be made or changed without one. Set to true once v1.3.0 is out, and deploy again.
+    function logoRequired() {
+      return false;
+    }
+
     // Rosters: 6 entries { playerId, role } in draft order. The league admin drafts the
     // players, the owner sets the roles (2 P + 4 B). role null = not set yet. Unique
     // ownership is enforced by leagues/{id}/ownership.
@@ -305,14 +326,15 @@ service cloud.firestore {
       return c is string && c.matches('^[A-Z0-9]{6,10}$');
     }
 
-    // Per-league game settings. Roster size (6 = 2 P + 4 B) is fixed in the code for now.
+    // Per-league game settings. Roster size (6 = 2 P + 4 B) is fixed in the code for now. At
+    // most 20 teams: each has a logo of its own.
     function validSettings(s) {
       return s is map
         && s.keys().hasOnly(['rosterLock', 'transferPhase', 'transferRound', 'maxTeams'])
         && s.rosterLock in ['auto', 'locked', 'open']
         && s.transferPhase in ['closed', 'reservations', 'open']
         && (s.transferRound == null || (s.transferRound is int && s.transferRound >= 1))
-        && s.maxTeams is int && s.maxTeams >= 2 && s.maxTeams <= 30;
+        && s.maxTeams is int && s.maxTeams >= 2 && s.maxTeams <= 20;
     }
 
     // Opening day is a real-world fact: seasons/{league.season}.openingDay.
@@ -336,6 +358,19 @@ service cloud.firestore {
     function lOwnsCodeAfter(leagueId, code, uid) {
       return existsAfter(lCodePath(leagueId, code))
         && getAfter(lCodePath(leagueId, code)).data.uid == uid;
+    }
+
+    function lLogoPath(leagueId, logoId) {
+      return /databases/$(database)/documents/leagues/$(leagueId)/teamLogos/$(logoId);
+    }
+
+    // The team's logo is valid and reserved for its owner. `had` = it has one already.
+    function lLogoOk(leagueId, d, uid, had) {
+      return 'logo' in d
+        ? (validLogo(d.logo)
+          && existsAfter(lLogoPath(leagueId, d.logo.id))
+          && getAfter(lLogoPath(leagueId, d.logo.id)).data.uid == uid)
+        : (!logoRequired() && !had);
     }
 
     function lOwnsAfter(leagueId, playerId) {
@@ -518,12 +553,13 @@ service cloud.firestore {
         allow read: if isMember(leagueId);
         // Before joining: "do I already have a team here?" (missing doc = no).
         allow get: if signedIn() && request.auth.uid == uid;
-        // Join with the league's code; teamCount and the short name in the same batch.
+        // Join with the league's code; teamCount, the short name and the logo in the same
+        // batch.
         allow create: if signedIn() && request.auth.uid == uid
           && hasAccess()
           && lActive(leagueId)
           && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'shortName', 'slogan',
-            'createdAt', 'rosterV1', 'rosterV2', 'transfersUsed', 'seasonPoints', 'joinCode'])
+            'logo', 'createdAt', 'rosterV1', 'rosterV2', 'transfersUsed', 'seasonPoints', 'joinCode'])
           && request.resource.data.ownerUid == uid
           && validTeamInfo(request.resource.data)
           && request.resource.data.createdAt == request.time
@@ -533,14 +569,16 @@ service cloud.firestore {
           && request.resource.data.seasonPoints == 0
           && request.resource.data.joinCode == league(leagueId).joinCode
           && getAfter(leaguePath(leagueId)).data.teamCount == league(leagueId).teamCount + 1
-          && lOwnsCodeAfter(leagueId, request.resource.data.shortName, uid);
+          && lOwnsCodeAfter(leagueId, request.resource.data.shortName, uid)
+          && lLogoOk(leagueId, request.resource.data, uid, false);
         allow update: if signedIn() && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['name', 'shortName', 'slogan'])
+            .hasOnly(['name', 'shortName', 'slogan', 'logo'])
           && validTeamInfo(request.resource.data)
           && lActive(leagueId)
           && lBeforeOpeningDay(leagueId)
-          && lOwnsCodeAfter(leagueId, request.resource.data.shortName, uid);
+          && lOwnsCodeAfter(leagueId, request.resource.data.shortName, uid)
+          && lLogoOk(leagueId, request.resource.data, uid, 'logo' in resource.data);
         // The owner chooses roles for the drafted players, while rosters are open. Cheap
         // checks first: a league admin changing their own team also needs the next rule,
         // and a request may evaluate at most 1000 expressions.
@@ -602,6 +640,21 @@ service cloud.firestore {
         allow delete: if signedIn()
           && resource.data.uid == request.auth.uid
           && getAfter(lTeamPath(leagueId, request.auth.uid)).data.shortName != code;
+        allow update: if false;
+        allow write: if isPlatformAdmin();
+      }
+
+      // Logos, one team each per league: teamLogos/{logoId} = { uid }.
+      match /teamLogos/{logoId} {
+        // Also before joining: the form shows which logos are taken.
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid
+          && getAfter(lTeamPath(leagueId, request.auth.uid)).data.logo.id == logoId;
+        allow delete: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && getAfter(lTeamPath(leagueId, request.auth.uid)).data.logo.id != logoId;
         allow update: if false;
         allow write: if isPlatformAdmin();
       }

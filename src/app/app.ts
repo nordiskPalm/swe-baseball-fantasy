@@ -24,18 +24,23 @@ import { filter, map, take } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { LeagueService } from './core/league.service';
 import { AppUpdate } from './core/app-update';
+import { MyLogo } from './core/my-logo';
 import { PageTitle } from './core/page-title';
 import { Splash } from './core/splash';
+import { TeamLogo } from './core/team-logo';
 import { PreviousPage } from './shared/back-link';
 import { StringKey, TranslatePipe } from './i18n/strings';
 import { AccountMenu } from './shared/account-menu/account-menu';
 import { LanguageSwitch } from './shared/language-switch/language-switch';
+import { TeamLogoImage } from './shared/team-logo/team-logo';
 
 interface NavItem {
   link: string[];
   label: StringKey;
   /** Path data of a line icon in a 24 x 24 box. */
   icon: string;
+  /** The user's own logo, shown instead of the icon. */
+  logo?: TeamLogo | null;
   /** Not in the top bar on wider screens, where the logo leads home. */
   phoneOnly?: boolean;
 }
@@ -69,7 +74,15 @@ function opensKeyboard(el: EventTarget | null): boolean {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, AccountMenu, LanguageSwitch],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    TranslatePipe,
+    AccountMenu,
+    LanguageSwitch,
+    TeamLogoImage,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -79,6 +92,7 @@ export class App {
   private readonly router = inject(Router);
   protected readonly title = inject(PageTitle);
   protected readonly update = inject(AppUpdate);
+  private readonly myLogo = inject(MyLogo).logo;
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -122,7 +136,12 @@ export class App {
       return [
         { ...home, phoneOnly: true },
         { link: ['/l', id, 'standings'], label: 'nav.standings', icon: ICONS.standings },
-        { link: ['/l', id, 'team'], label: 'nav.team', icon: ICONS.team },
+        {
+          link: ['/l', id, 'team'],
+          label: 'nav.team',
+          icon: ICONS.team,
+          logo: this.myLogo(),
+        },
         { link: ['/l', id, 'teams'], label: 'nav.teams', icon: ICONS.teams },
         players,
       ];

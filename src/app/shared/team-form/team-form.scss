@@ -5,6 +5,10 @@ form {
   max-width: 24rem;
 }
 
+app-logo-picker {
+  margin: var(--space-3) 0;
+}
+
 .code-input {
   width: 6rem;
   text-transform: uppercase;

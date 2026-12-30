@@ -31,7 +31,14 @@
     <span class="hint">{{ form.controls.slogan.value.length }} / {{ sloganMax }}</span>
   </label>
 
-  @if (error(); as e) {
+  <app-logo-picker
+    [(choice)]="logo"
+    [taken]="taken()"
+    [error]="logoError()"
+    (choiceChange)="logoError.set(null)"
+  />
+
+  @if (formError(); as e) {
     <p class="error" role="alert">{{ e | t }}</p>
   }
 

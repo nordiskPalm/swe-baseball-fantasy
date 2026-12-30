@@ -1,6 +1,9 @@
 import { normalizeTeamInfo, validateTeamInfo } from './fantasy-team';
 
-const ok = { name: 'Hawks', shortName: 'HAW', slogan: '' };
+import { TeamLogo } from './team-logo';
+
+const logo: TeamLogo = { id: 'owl', main: 'green', secondary: 'sand' };
+const ok = { name: 'Hawks', shortName: 'HAW', slogan: '', logo };
 
 describe('normalizeTeamInfo', () => {
   it('trims, collapses spaces and uppercases the short name, including å/ä/ö', () => {
@@ -29,5 +32,15 @@ describe('validateTeamInfo', () => {
     expect(validateTeamInfo({ ...ok, slogan: 'x'.repeat(81) })).toEqual([
       'team.error.sloganTooLong',
     ]);
+  });
+
+  it('needs a logo, in colours that can be told apart', () => {
+    const missing = ['team.error.logoRequired'];
+    expect(validateTeamInfo({ ...ok, logo: null })).toEqual(missing);
+    expect(validateTeamInfo({ ...ok, logo: { ...logo, secondary: 'coral' } })).toEqual(missing);
+    expect(validateTeamInfo({ ...ok, logo: { ...logo, id: 'eagle' as 'owl' } })).toEqual(missing);
+    // Yellow is fine on every logo, also the ball.
+    const ball: TeamLogo = { id: 'ball', main: 'navy', secondary: 'yellow' };
+    expect(validateTeamInfo({ ...ok, logo: ball })).toEqual([]);
   });
 });

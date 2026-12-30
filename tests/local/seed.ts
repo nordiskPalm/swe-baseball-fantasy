@@ -11,6 +11,7 @@ import { PublishService } from '../../src/app/core/publish.service';
 import { StatRow, checkStatRows } from '../../src/app/core/stats-import';
 import { Club } from '../../src/app/models/club';
 import { RosterEntry } from '../../src/app/models/fantasy-team';
+import { TeamLogo } from '../../src/app/core/team-logo';
 import { DEFAULT_SETTINGS, LeagueSettings } from '../../src/app/models/league';
 import { Player } from '../../src/app/models/player';
 import { DEFAULT_SCORING } from '../../src/app/models/scoring';
@@ -58,6 +59,19 @@ const PLAYERS: Player[] = CLUBS.flatMap((club, c) =>
       sourceUrl: `https://stats.baseboll-softboll.se/en/teams/${club.id}/players/${id}`,
     };
   }),
+);
+
+const COLOURS: Omit<TeamLogo, 'id'>[] = [
+  { main: 'green', secondary: 'sand' },
+  { main: 'navy', secondary: 'white' },
+  { main: 'brown', secondary: 'orange' },
+  { main: 'red', secondary: 'white' },
+  { main: 'black', secondary: 'sky' },
+  { main: 'purple', secondary: 'yellow' },
+];
+/** Logos for all but the last two, who are teams from before there were logos. */
+const LOGOS = (['moose', 'ball', 'squirrel', 'bats', 'wolf', 'lightning'] as const).map(
+  (id, i): TeamLogo => ({ id, ...COLOURS[i] }),
 );
 
 const TEAMS = [
@@ -118,6 +132,7 @@ function leagueDocs(
   league: { id: string; name: string; season: number; joinCode: string },
   teams: typeof TEAMS,
   roles: boolean,
+  logos: TeamLogo[],
   settings: Partial<LeagueSettings> = {},
 ): Record<string, Record<string, unknown>> {
   const { id, name, joinCode } = league;
@@ -132,10 +147,12 @@ function leagueDocs(
     ...Object.fromEntries(
       teams.flatMap(({ uid, ...info }, t) => [
         [`${path}/teamCodes/${info.shortName}`, { uid }],
+        ...(logos[t] ? [[`${path}/teamLogos/${logos[t].id}`, { uid }]] : []),
         [
           `${path}/teams/${uid}`,
           {
             ...{ ownerUid: uid, ...info, joinCode, createdAt: Timestamp.now() },
+            ...(logos[t] && { logo: logos[t] }),
             ...{ rosterV1: roster(t, roles), rosterV2: null, transfersUsed: 0, seasonPoints: 0 },
           },
         ],
@@ -205,8 +222,9 @@ it('fills the emulators with test data', async () => {
     },
     'access/owner': { code: 'TESTKOD2', name: 'Olle Lagägare', createdAt: Timestamp.now() },
     'access/admin': { code: 'TESTKOD2', name: 'Asta Admin', createdAt: Timestamp.now() },
-    ...leagueDocs(current, TEAMS, true),
-    ...leagueDocs(next, TEAMS.slice(0, 2), false),
+    ...leagueDocs(current, TEAMS, true, LOGOS),
+    // The owner's team has no logo yet.
+    ...leagueDocs(next, [TEAMS[1], TEAMS[0]], false, [LOGOS[1]]),
     'users/owner': { leagueIds: ['current', 'next'] },
     'users/admin': { leagueIds: ['current', 'next'] },
   });

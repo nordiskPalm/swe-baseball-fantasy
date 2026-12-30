@@ -1,3 +1,4 @@
+import { TeamLogo } from '../core/team-logo';
 import { FantasyRole } from './player';
 
 export interface RosterEntry {
@@ -14,6 +15,8 @@ export interface FantasyTeam {
   shortName: string;
   /** '' = no slogan. */
   slogan: string;
+  /** One team per logo in the league (see `teamLogos`); missing = a team from before v1.3.0. */
+  logo?: TeamLogo | null;
   /** Milliseconds since epoch (Firestore Timestamp in the doc). */
   createdAt: number | null;
   /** Players set by the admin after the draft, roles by the owner. Stored in draft order. */
@@ -28,4 +31,4 @@ export interface FantasyTeam {
 }
 
 /** The fields a user can set on their own team. */
-export type TeamInfo = Pick<FantasyTeam, 'name' | 'shortName' | 'slogan'>;
+export type TeamInfo = Pick<FantasyTeam, 'name' | 'shortName' | 'slogan' | 'logo'>;

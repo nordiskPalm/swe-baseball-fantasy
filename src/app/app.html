@@ -21,9 +21,13 @@
               (click)="tap(item.label)"
             >
               <span class="pill">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path [attr.d]="item.icon" />
-                </svg>
+                @if (item.logo; as logo) {
+                  <app-team-logo [logo]="logo" />
+                } @else {
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="item.icon" />
+                  </svg>
+                }
               </span>
               {{ item.label | t }}
             </a>

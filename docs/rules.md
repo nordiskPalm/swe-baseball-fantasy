@@ -39,7 +39,7 @@ Per player per game. The platform admin sets the values on `#/platform/scoring`.
 ## Pilot season
 The first season is a pilot with players from **all 5 teams in Elitserien**. It runs in a new league, created after the test data is wiped (Milestone 9).
 - The admin imports all the teams and their players (see [data-model.md](data-model.md#importing-players)).
-- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (149 players → 24 teams). The admin caps sign-ups accordingly. **The pilot has at most 20 teams**, which leaves 29 free agents for the transfer window; 24 teams would leave 5.
+- Capacity: with unique ownership, the number of fantasy teams is at most active players ÷ 6 (149 players → 24 teams). The admin caps sign-ups accordingly. **The pilot has at most 20 teams**, which leaves 29 free agents for the transfer window. No league can have more than 20 teams, since there are 20 team logos.
 
 ## Rounds and uneven schedules
 - Admin assigns games to rounds manually. Season total is the main standing; round scores are a breakdown.
@@ -56,7 +56,7 @@ Most Swedish players both pitch and bat. A player has no fixed fantasy role. The
 - Roles are set by the owner until rosters lock (by default on opening day; see Rosters). If an owner never sets them, the admin sets them. After that they can change only during the transfer window, and a role change is free: it does not count as a transfer. The roster must still be 2 P + 4 B afterwards.
 
 ## Rosters
-- Each user has one team with a name, a unique 3-letter short name (shown in standings) and an optional slogan. These can be edited until opening day.
+- Each user has one team with a name, a unique 3-letter short name and an optional slogan. It also has a logo, one of 20, that no other team in the league has, in two colours the owner chooses. All of this can be edited until opening day.
 - 6 players: **2 pitchers (P) + 4 hitters (H)**. (In the data the hitting role is stored as `B`.)
 - Unique ownership: a player belongs to at most one fantasy team.
 - Rosters are locked from opening day by default. The admin can change this per league on the admin page: lock now, or keep rosters open all season (for custom leagues).

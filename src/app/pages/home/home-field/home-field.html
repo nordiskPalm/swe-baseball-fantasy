@@ -2,7 +2,7 @@
 <ng-content />
 @if (team(); as own) {
   <a class="team" [routerLink]="teamLink()">
-    <app-team-badge [code]="own.shortName" [large]="true" />
+    <app-team-badge [code]="own.shortName" [logo]="own.logo" [large]="true" />
     <span class="names">
       <strong>{{ own.name }}</strong>
       <span>{{ league() }}</span>

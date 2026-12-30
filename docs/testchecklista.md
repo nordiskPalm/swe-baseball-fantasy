@@ -11,7 +11,7 @@ Försök först utan hjälp. Fastnar du har du hittat något viktigt: skriv ner 
 ### 1. Kom igång
 - [ ] Öppna länken till ligan som du har fått.
 - [ ] Skapa ett konto, med Google eller e-post.
-- [ ] Skapa ditt lag med namn och kortnamn.
+- [ ] Skapa ditt lag med namn, kortnamn och logga. Välj färger som du vill ha dem.
 - [ ] Titta på listan **Kom igång** på Mitt lag. Förstår du vad som händer härnäst?
 
 Säg till den som bjöd in dig när laget är klart. Du behöver få dina 6 spelare innan du går vidare.

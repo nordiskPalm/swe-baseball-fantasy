@@ -11,8 +11,9 @@ Answer within a month, and tell the person when it is done. Make sure the reques
 | Firebase Authentication | Email, name, and a picture link from Google if they used it |
 | `access/{uid}` | Name (or the email, if they gave no name) and the app code they used |
 | `users/{uid}` | Which leagues they are in |
-| `leagues/{id}/teams/{uid}` | Their team: name, short name, slogan and players |
+| `leagues/{id}/teams/{uid}` | Their team: name, short name, slogan, logo and players |
 | `leagues/{id}/teamCodes/{CODE}` | Who has the short name |
+| `leagues/{id}/teamLogos/{logo}` | Who has the logo |
 | `leagues/{id}/ownership/…` | Which players their team has |
 | `leagues/{id}/meta/standings` | The team's name and points |
 | `leagues/{id}/roundScores/…`, `meta/reservations` | Points and turn order, by user ID only |
@@ -33,8 +34,8 @@ In the app: Platform → **Ligor**, open each of their leagues.
 **Is the transfer window open (Reservationer or Fönstret öppet)?** Wait until it is closed, or ask the league admin to close it.
 
 **Before the season** (no round is published), take the team away:
-- [ ] Console: open `leagues/{id}/teams/{uid}` and note `shortName`. Delete the document.
-- [ ] Console: delete `leagues/{id}/teamCodes/{shortName}`.
+- [ ] Console: open `leagues/{id}/teams/{uid}` and note `shortName` and `logo.id`. Delete the document.
+- [ ] Console: delete `leagues/{id}/teamCodes/{shortName}` and `leagues/{id}/teamLogos/{logo.id}`. Otherwise no one else can take the logo.
 - [ ] App: Platform → **Åtgärder**, for that league: run **Rätta antalet lag** and **Synka ägare av spelare**.
 
 **During the season**, keep the team but not the person, so that the table and the other teams are not affected:

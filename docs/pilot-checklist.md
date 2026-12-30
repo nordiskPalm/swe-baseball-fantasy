@@ -28,20 +28,20 @@ Platform → **Tillgång**
 
 ## 5. The league
 - [ ] Create the league (**Skapa en liga**). The one who creates it is its admin.
-- [ ] Ligaadmin: set **Högsta antal lag** to **20**. New leagues allow 12.
+- [ ] Ligaadmin: set **Högsta antal lag** to **20**. New leagues allow 12, and 20 is the most: there are 20 team logos.
 - **Why 20:** each team takes 6 players, and what is left is what the transfer window has to offer. Count again if the number of active players changes.
 
 | Teams | Free agents left of 149 players |
 |---|---|
-| 24 | 5 |
-| 22 | 17 |
 | 20 | 29 |
+| 18 | 41 |
+| 16 | 53 |
 
 - **Check:** Ligaadmin shows 0 / 20, and Platform → **Ligor** shows the league with season 2027.
 
 ## 6. Invitations
 - [ ] Send a link from Platform → **Tillgång**, with the league chosen under **Länken leder till**. It holds both codes. The link in Ligaadmin holds only the league's code, for people who already have access.
-- [ ] Say when the draft is, and that team names can be changed until opening day.
+- [ ] Say when the draft is, and that team names and logos can be changed until opening day.
 - **Check:** the number of teams in Ligaadmin goes up. Make sure one person you know gets all the way through before you invite everyone.
 
 ## 7. Draft

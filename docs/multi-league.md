@@ -13,7 +13,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 
 **Status:** done in Milestone 4 (v0.4.0, legacy paths removed after it). The rules for the paths below are in `firestore.rules`, tested in `tests/rules/league.rules-test.ts` (creating, joining, visibility, admins) and `tests/rules/league-rosters.rules-test.ts` (teams, rosters and transfers in a league). The app: league routes `#/l/:leagueId/...` (`standings` since v0.7.0, `team`, `teams`, `teams/:id`, `admin`), the current league and links to the others on the start page with a switcher in the header, the league opened last remembered on the device (so the menu and the player list know it on pages outside a league), joining at `#/join` (or a shared `#/join/CODE` link), creating at `#/create` (the season is the latest in `seasons`, never before this year), and league settings for its admin (name, max teams, a new join code).
 
-**Before joining**, a signed-in user may `get` (never list) a short name in `leagues/{id}/teamCodes` and their own (missing) team doc, so the join form can check the name and whether they are already in.
+**Before joining**, a signed-in user may `get` (never list) a short name in `leagues/{id}/teamCodes` and their own (missing) team doc, so the join form can check the name and whether they are already in. They may also list `leagues/{id}/teamLogos`, so the form shows which logos are taken.
 
 ## Assessment of the v1 code
 
@@ -44,9 +44,10 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - `rounds`, `games`, `gameStats`, `roundPoints`, `playerTotals`: as in [data-model.md](data-model.md). Player points are computed once per round for everyone.
 
 ### Per league
-- `leagues/{leagueId}`: `name`, `season` (year, for `seasons/{year}`), `ownerUid`, `adminUids` (list), `joinCode`, `teamCount`, `createdAt`, `archived` (optional, missing = false), `settings` (`rosterLock`, `transferPhase`, `transferRound`, `maxTeams` 2–30; later `draftType`: `offline` | `live`). Roster size stays fixed in the code.
+- `leagues/{leagueId}`: `name`, `season` (year, for `seasons/{year}`), `ownerUid`, `adminUids` (list), `joinCode`, `teamCount`, `createdAt`, `archived` (optional, missing = false), `settings` (`rosterLock`, `transferPhase`, `transferRound`, `maxTeams` 2–20; later `draftType`: `offline` | `live`). Roster size stays fixed in the code.
 - `leagues/{id}/teams/{uid}`: a fantasy team (`rosterV1`, `rosterV2`, roles, `reservation`, `seasonPoints`) plus the `joinCode` used to join.
 - `leagues/{id}/teamCodes/{CODE}`: `{ uid }`, short names unique per league.
+- `leagues/{id}/teamLogos/{logoId}`: `{ uid }`, logos unique per league. There are 20, so a league has at most 20 teams.
 - `leagues/{id}/ownership/{playerId}`: `{ uid, reserved }`, so the rules can enforce one team per player. Already in use (globally) by the transfer window.
 - `leagues/{id}/meta/reservations`: the pre-window turn order, a small version of the live draft's turn pattern.
 - `leagues/{id}/draft/state`: the live draft (see below).
@@ -62,7 +63,7 @@ The end goal is a web app for **many leagues**, each with its own admin, and a *
 - `isLeagueAdmin(leagueId)`: the caller is in `adminUids`, or is the platform admin.
 - `isMember(leagueId)`: `exists(leagues/$(leagueId)/teams/$(uid))`, or a league admin. Members read the league, its teams, ownership and meta docs. Only the platform admin lists leagues.
 - **Create a league:** any signed-in user, with `ownerUid == uid`, `adminUids == [uid]`, `teamCount == 0`, valid settings, and `leagueCodes/{joinCode}` created in the same batch. A taken code fails, because code docs are create-only.
-- **Join:** one batch that creates `leagues/{id}/teams/{uid}` (with `joinCode == league.joinCode`), reserves the short name in `leagues/{id}/teamCodes`, and moves `teamCount` up by one, up to `settings.maxTeams`. The app also adds the league to `users/{uid}.leagueIds`.
+- **Join:** one batch that creates `leagues/{id}/teams/{uid}` (with `joinCode == league.joinCode`), reserves the short name in `leagues/{id}/teamCodes` and the logo in `leagues/{id}/teamLogos`, and moves `teamCount` up by one, up to `settings.maxTeams`. The app also adds the league to `users/{uid}.leagueIds`.
 - **League admins** rename the league, change settings (never `maxTeams` below `teamCount`) and replace the join code (new `leagueCodes` doc, old one deleted). They enter the draft, fill in missing roles, run the transfer window (`meta/reservations`, `ownership`) and remove reservations, **in their own league only**. Only the platform admin changes `adminUids` (on `#/platform/leagues`).
 - **Archived leagues** (`archived: true`, set by the platform admin) are read-only: members still read everything, but nobody else can join or write. In the rules, league admin writes go through `canRunLeague()`, and `lRostersOpen()` and `lTransferPhase()` treat an archived league as locked and closed.
 - **Owners** keep today's rights over their own team: details until opening day (from `seasons/{league.season}`), roles while rosters are open, reservations and transfers in the window phases.
@@ -109,30 +110,30 @@ The Spark quota is shared by **all** leagues: 50k reads, 20k writes and 20k dele
 - Publishing a round runs in the platform admin's browser: global player points once, then `roundScores` for every team in every league, plus one `meta/standings` per league. About (teams + leagues) writes per round, in batches of 500.
 - Watch usage in the Firebase console; `#/platform/actions` shows what the admin's own browser has used.
 
-Measured by `npm run rehearse` in a league as big as the players allow (24 teams, 149 players, 12 rounds; the pilot has 20 teams). Each page is the first one opened, so starting the app is included. "Rules" are the extra reads the security rules make to check that the reader is a member.
+Measured by `npm run rehearse` in a full league (20 teams, as in the pilot; 149 players, 12 rounds). Each page is the first one opened, so starting the app is included, and the user's team, whose logo is in the menu. "Rules" are the extra reads the security rules make to check that the reader is a member.
 
 | What | Reads | Rules | Writes |
 |---|---|---|---|
-| League table | 32 | 4 | |
+| League table | 29 | 5 | |
 | My team | 8 | 4 | |
-| Teams | 29 | 3 | |
-| Players | 31 | 3 | |
-| A player | 42 | 3 | |
-| A long visit, every page | 60 | 8 | |
-| **My team in the transfer window** | **181** | 7 | |
-| Publishing a round | 58 | 2 | 28 |
-| Publishing the whole season again | 566 | 24 | 295 |
-| Starting the reservations | 1 | 1 | 146 |
+| Teams | 26 | 4 | |
+| Players | 28 | 4 | |
+| A player | 39 | 4 | |
+| A long visit, every page | 57 | 9 | |
+| **My team in the transfer window** | **153** | 7 | |
+| Publishing a round | 54 | 2 | 21 |
+| Publishing the whole season again | 518 | 24 | 245 |
+| Starting the reservations | 1 | 1 | 122 |
 
 Reads by the rules when something is saved are not counted. They are few, since people save much less than they read.
 
 **The limit, roughly.** A busy day is counted as 3 visits to the table and one long visit per person:
-- **An ordinary day:** about 175 reads per person, so the free quota is enough for **about 280 active people a day**. 24 people use 8 %.
-- **The transfer window:** with My team opened 3 times more, about 740 reads per person, enough for **about 65 people a day**. 24 people use about 36 %.
+- **An ordinary day:** about 170 reads per person, so the free quota is enough for **about 290 active people a day**. 20 people use 7 %.
+- **The transfer window:** with My team opened 3 times more, about 650 reads per person, enough for **about 75 people a day**. 20 people use about 26 %.
 
 So reads are the limit, and the transfer window comes first. Leagues of this size should not have their windows on the same days. Two ways to lower it, if more leagues join:
-- My team in the window reads both every team and every `ownership` doc (148 of the 181). The teams already say who owns and has reserved whom, so the page could do without `ownership`.
-- A summary doc per league with the teams' names and rosters would replace 24 reads by 1 on most pages.
+- My team in the window reads both every team and every `ownership` doc (124 of the 153). The teams already say who owns and has reserved whom, so the page could do without `ownership`.
+- A summary doc per league with the teams' names and rosters would replace 20 reads by 1 on most pages.
 
 ## Migration (done)
 In v0.4.0 the platform admin copied the single-league data (`fantasyTeams`, `teamCodes`, `ownership`, `config/season`, `config/reservations`) into `leagues/default` from the browser, with a one-off "Move to leagues" action. After it was verified, the app code for it and the rules for the old paths were removed, so those paths are now denied. Any old docs left in Firestore are unused and can be deleted in the Firebase console.

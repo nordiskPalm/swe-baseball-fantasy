@@ -26,7 +26,7 @@ import {
 import { MAX_TEAMS } from '../../src/app/models/league';
 
 // Team logos: one team per logo in a league, valid colours, and locked from opening day.
-// Tested with logos optional (while old versions of the app are in use) and required.
+// Tested with logos required, as in firestore.rules, and optional, as before v1.3.0 was out.
 
 const rules = readFileSync('firestore.rules', 'utf8');
 const withLogos = (required: boolean) => {

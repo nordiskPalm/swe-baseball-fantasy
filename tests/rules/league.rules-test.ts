@@ -21,6 +21,7 @@ import {
 } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { logoFor } from './app';
 
 // League-scoped rules (Milestone 4): creating, joining, visibility and admins per league.
 // The detailed roster and transfer rules are in league-rosters.rules-test.ts.
@@ -62,6 +63,7 @@ const newTeam = (uid: string, shortName = 'HAW', joinCode = CODE) => ({
   name: 'Hawks',
   shortName,
   slogan: '',
+  logo: logoFor(uid),
   createdAt: serverTimestamp(),
   rosterV1: null,
   rosterV2: null,
@@ -70,10 +72,11 @@ const newTeam = (uid: string, shortName = 'HAW', joinCode = CODE) => ({
   joinCode,
 });
 
-/** Joins league `leagueId` like the app: team, short name and teamCount + 1 in one batch. */
+/** Joins league `leagueId` like the app: team, short name, logo and teamCount + 1 in one batch. */
 function join(db: Firestore, uid: string, count: number, team = newTeam(uid), leagueId = L) {
   const batch = writeBatch(db);
   batch.set(doc(db, `leagues/${leagueId}/teamCodes/${team.shortName}`), { uid });
+  batch.set(doc(db, `leagues/${leagueId}/teamLogos/${team.logo.id}`), { uid });
   batch.set(doc(db, `leagues/${leagueId}/teams/${uid}`), team);
   batch.update(doc(db, `leagues/${leagueId}`), { teamCount: count + 1 });
   return batch.commit();
@@ -181,10 +184,13 @@ describe('joining', () => {
     await assertFails(join(as('u1'), 'u1', 0, newTeam('u1', 'HAW', 'OTHER1')));
     await join(as('u1'), 'u1', 0);
     await assertFails(join(as('u2'), 'u2', 1));
-    await assertFails(join(as('u1'), 'u1', 1, newTeam('u1', 'NEW')));
+    // With a short name and a logo that are free.
+    const second = { ...newTeam('u1', 'NEW'), logo: logoFor('u4') };
+    await assertFails(join(as('u1'), 'u1', 1, second));
     const db = as('u3');
     const batch = writeBatch(db);
     batch.set(doc(db, `leagues/${L}/teamCodes/SOX`), { uid: 'u3' });
+    batch.set(doc(db, `leagues/${L}/teamLogos/${logoFor('u3').id}`), { uid: 'u3' });
     batch.set(doc(db, `leagues/${L}/teams/u3`), newTeam('u3', 'SOX'));
     await assertFails(batch.commit());
   });
@@ -385,6 +391,7 @@ describe("the app's writes", () => {
     const db = as('u1');
     const batch = writeBatch(db);
     batch.set(doc(db, `leagues/${L}/teamCodes/HAW`), { uid: 'u1' });
+    batch.set(doc(db, `leagues/${L}/teamLogos/${logoFor('u1').id}`), { uid: 'u1' });
     batch.set(doc(db, `leagues/${L}/teams/u1`), newTeam('u1'));
     batch.update(doc(db, `leagues/${L}`), { teamCount: increment(1) });
     batch.set(doc(db, 'users/u1'), { leagueIds: arrayUnion(L) }, { merge: true });

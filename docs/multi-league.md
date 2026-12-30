@@ -91,6 +91,13 @@ Built for v0.9.0 (`access.service.ts`, `#/access`, `#/platform/access`). Only pe
   6. Import clubs and players, set the scoring and the season, and create the first app code.
 - It can't be undone, and it must be done before the pilot season.
 
+### Reset before the soft launch
+**Done on 2026-12-30**, after the pilot and v1.3.0. No code or rules changed.
+- **Deleted:** `leagues` with everything under them, `leagueCodes`, `users` (only the list of leagues, created again on joining), `seasons`, `rounds`, `games`, `gameStats`, `roundPoints`, `playerTotals` and `accessCodes`.
+- **Kept:** all accounts in Authentication, `access`, `admins`, `clubs`, `players`, `meta/playerPool` and `config/scoring`. People who had access still have it, without a new code.
+- **How:** a backup on the platform admin's computer, restored in the emulator to check it, the same deletion practised there, and then one `firestore:delete` per collection. Afterwards the documents to keep were compared with the backup.
+- **Next:** the season comes first, since a league created before it exists gets this year's season. Then follow the [pilot checklist](pilot-checklist.md).
+
 ## Live draft (Milestone 12)
 Feasible on the Spark plan, with no backend.
 - **State:** a single doc `leagues/{id}/draft/state` with `order` (uids), `pickIndex`, `picks` (list of `{ uid, playerId, at }`), `status` (`pending` | `live` | `done`) and `deadline` (Timestamp for the current pick).

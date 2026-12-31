@@ -443,12 +443,17 @@ summary .icon {
   animation: var(--duration-slide) var(--ease-out) var(--delay-enter) both vt-in-left;
 }
 
-/* The header and the bar change at once (the pill is already on the tapped tab). */
+/* The header and the bar change at once. */
 ::view-transition-old(header),
 ::view-transition-new(header),
 ::view-transition-old(nav-bar),
 ::view-transition-new(nav-bar) {
   animation: none;
+}
+
+/* The bubble is still on its way in the bar: no old picture of it underneath. */
+::view-transition-old(nav-bar) {
+  display: none;
 }
 
 /* Less motion: a short plain fade of the page. */

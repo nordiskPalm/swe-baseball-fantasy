@@ -98,7 +98,9 @@ app-account-menu {
   right: 0;
   bottom: 0;
   left: 0;
-  display: flex;
+  display: grid;
+  /* Equal columns whatever the labels are, so the bubble finds every icon. */
+  grid-template-columns: repeat(var(--tabs), minmax(0, 10rem));
   justify-content: center;
   min-height: var(--nav-height);
   padding: var(--space-2) max(var(--space-2), env(safe-area-inset-right))
@@ -109,27 +111,47 @@ app-account-menu {
 
   a {
     display: flex;
-    flex: 1;
     flex-direction: column;
     align-items: center;
-    max-width: 10rem;
     min-height: 56px;
     color: var(--color-text-muted);
-    font-weight: var(--font-medium);
+    font-weight: var(--font-regular);
     /* Grows with the phone's text size, as far as all five fit. */
-    font-size: min(var(--text-sm), 5.2vw);
+    font-size: min(var(--text-sm), 4.5vw);
     text-decoration: none;
     white-space: nowrap;
-    /* The pill shows the press instead of iPhone's grey box. */
+    /* The icon's box shows the press instead of iPhone's grey box. */
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
 
     &.active {
       color: var(--color-primary);
-      font-weight: var(--font-bold);
     }
   }
 
+  /*
+   * The yellow bubble: one column wide, behind the icons, and the only thing that moves.
+   * Its inside gets wider on the way (core/stretch.ts).
+   */
+  .bubble {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    grid-area: 1 / 1 / 2 / 2;
+    transform: translateX(calc(var(--tab) * 100%));
+    transition: transform var(--duration-slide) var(--ease-slide);
+
+    i {
+      display: block;
+      width: 56px;
+      height: 32px;
+      margin: 0 auto;
+      background: var(--color-accent);
+      border-radius: 16px;
+    }
+  }
+
+  /* The icon's box: only has a colour of its own while a tab that isn't chosen is pressed. */
   .pill {
     display: grid;
     place-items: center;
@@ -148,24 +170,8 @@ app-account-menu {
     width: 28px;
   }
 
-  .pill :is(.icon, app-team-logo) {
-    transition: transform var(--duration-press) var(--ease-out);
-  }
-
-  .active .pill {
-    background: var(--color-accent);
-  }
-
-  a:active .pill {
+  a:not(.active):active .pill {
     background: var(--color-surface);
-  }
-
-  a:active .pill :is(.icon, app-team-logo) {
-    transform: scale(0.9);
-  }
-
-  a.active:active .pill {
-    background: var(--color-accent);
   }
 }
 
@@ -215,6 +221,7 @@ app-account-menu {
 
   .nav {
     position: static;
+    display: flex;
     gap: var(--space-1);
     justify-content: flex-start;
     min-height: 0;
@@ -227,6 +234,7 @@ app-account-menu {
       justify-content: center;
       min-height: 44px;
       padding: 0 var(--space-3);
+      font-weight: var(--font-medium);
       border-radius: var(--radius-control);
 
       &:hover {
@@ -235,6 +243,7 @@ app-account-menu {
       }
 
       &.active {
+        font-weight: var(--font-bold);
         background: var(--color-accent);
       }
     }
@@ -243,6 +252,7 @@ app-account-menu {
       display: none;
     }
 
+    .bubble,
     .pill {
       display: none;
     }

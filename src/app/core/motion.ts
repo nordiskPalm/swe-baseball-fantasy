@@ -1,4 +1,7 @@
 import { Injectable, signal } from '@angular/core';
+import { lessMotion } from './less-motion';
+
+export { lessMotion };
 
 /**
  * Motion started from code, for what CSS can't do: numbers that count and rows that change
@@ -13,15 +16,6 @@ const SPLASH_MS = 760;
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const EASE_MOVE = 'cubic-bezier(0.2, 0, 0, 1)';
 const EASE_POP = 'cubic-bezier(0.34, 1.4, 0.64, 1)';
-
-/** The user prefers less motion, or the browser can't animate from code: show the end result. */
-export function lessMotion(): boolean {
-  return (
-    typeof Element.prototype.animate !== 'function' ||
-    typeof matchMedia !== 'function' ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
 
 /** How long to wait before a new round is shown. */
 export function revealDelay(): number {

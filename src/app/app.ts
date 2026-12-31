@@ -12,6 +12,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   NavigationCancel,
+  NavigationCancellationCode,
   NavigationEnd,
   NavigationError,
   NavigationSkipped,
@@ -19,6 +20,7 @@ import {
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
+  isActive,
 } from '@angular/router';
 import { filter, map, take } from 'rxjs';
 import { AuthService } from './core/auth.service';
@@ -27,6 +29,7 @@ import { AppUpdate } from './core/app-update';
 import { MyLogo } from './core/my-logo';
 import { PageTitle } from './core/page-title';
 import { Splash } from './core/splash';
+import { stretch } from './core/stretch';
 import { TeamLogo } from './core/team-logo';
 import { PreviousPage } from './shared/back-link';
 import { StringKey, TranslatePipe } from './i18n/strings';
@@ -156,17 +159,34 @@ export class App {
    */
   protected readonly tapped = signal<StringKey | null>(null);
 
+  /** The open page's place in the menu; -1 = not in it. */
+  private readonly openTab = computed(() => {
+    const active = this.nav().map(({ link, label }) => {
+      const match = label === 'nav.home' ? 'exact' : 'subset';
+      return isActive(this.router.createUrlTree(link), this.router, {
+        ...{ paths: match, queryParams: match },
+      });
+    });
+    return this.url() ? active.findIndex((isOpen) => isOpen()) : -1;
+  });
+  /** The tab shown as chosen, where the yellow bubble is; -1 = none. */
+  protected readonly chosen = computed(() => {
+    const tapped = this.nav().findIndex((item) => item.label === this.tapped());
+    return tapped >= 0 ? tapped : this.openTab();
+  });
+
   /** A text field is in use: the keyboard is open, and the bottom bar steps aside. */
   protected readonly typing = signal(false);
 
   /** False while the phone has no connection: pages then show what they read before. */
   protected readonly online = signal(navigator.onLine);
 
-  /** The pill moves to the tapped tab at once, before the page changes. */
+  /** The bubble moves to the tapped tab at once, before the page changes. */
   protected tap(label: StringKey): void {
     this.tapped.set(label);
   }
 
+  private readonly bubble = viewChild<ElementRef<HTMLElement>>('bubble');
   private readonly switcher = viewChild<ElementRef<HTMLSelectElement>>('switcher');
 
   private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
@@ -188,7 +208,9 @@ export class App {
         filter(
           (e) =>
             e instanceof NavigationEnd ||
-            e instanceof NavigationCancel ||
+            // Another tab was tapped meanwhile: that one stays chosen.
+            (e instanceof NavigationCancel &&
+              e.code !== NavigationCancellationCode.SupersededByNewNavigation) ||
             e instanceof NavigationError ||
             e instanceof NavigationSkipped,
         ),
@@ -221,6 +243,14 @@ export class App {
       before = path;
       if (!moved || inMenu || document.activeElement === this.switcher()?.nativeElement) return;
       this.focusPage();
+    });
+    // The bubble gets wider on its way to another tab, more for a longer way.
+    let last = -1;
+    afterRenderEffect(() => {
+      const chosen = this.chosen();
+      const bubble = this.bubble()?.nativeElement;
+      if (bubble && last >= 0 && chosen >= 0) stretch(bubble, Math.abs(chosen - last));
+      last = chosen;
     });
     // Set on the select once its options are rendered.
     afterRenderEffect(() => {

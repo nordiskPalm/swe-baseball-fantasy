@@ -143,6 +143,31 @@ describe('app feel', () => {
     expect(chosen()).toEqual(['Standings']);
   });
 
+  it('moves one bubble, with no icon in it, straight to the last tab tapped', async () => {
+    await start('/l/a/teams');
+    const bubble = () => el().querySelector<HTMLElement>('nav .bubble');
+    const place = () => bubble()?.style.getPropertyValue('--tab');
+    await vi.waitFor(() => expect(place()).toBe('3'));
+    const same = bubble();
+    expect(el().querySelectorAll('nav .bubble').length).toBe(1);
+    expect(same?.querySelector('svg, img, app-team-logo')).toBeNull();
+    // Quick taps: the first page is given up, and the bubble doesn't turn back on the way.
+    const places: (string | undefined)[] = [];
+    const seen = new MutationObserver(() => places.push(place()));
+    seen.observe(same!, { attributes: true });
+    tab('Players').click();
+    fixture.detectChanges();
+    tab('Standings').click();
+    await vi.waitFor(() => expect(url()).toBe('/l/a/standings'));
+    await fixture.whenStable();
+    seen.disconnect();
+    expect(new Set(places)).toEqual(new Set(['4', '1']));
+    expect(bubble()).toBe(same);
+    // A page outside the menu has no bubble.
+    await go('/rules');
+    await vi.waitFor(() => expect(bubble()).toBeNull());
+  });
+
   it('keeps the table while it is read again, and forgets it in another league', async () => {
     await start('/l/a/standings');
     const points = TestBed.inject(PointsService);

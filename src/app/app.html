@@ -8,14 +8,21 @@
       </a>
 
       @if (nav().length) {
-        <nav class="nav" [class.typing]="typing()" [attr.aria-label]="'nav.main' | t">
+        <nav
+          class="nav"
+          [class.typing]="typing()"
+          [style.--tabs]="nav().length"
+          [attr.aria-label]="'nav.main' | t"
+        >
+          @if (chosen() >= 0) {
+            <span class="bubble" [style.--tab]="chosen()" aria-hidden="true"><i #bubble></i></span>
+          }
           @for (item of nav(); track item.label) {
             <a
               [routerLink]="item.link"
               routerLinkActive
-              #active="routerLinkActive"
               [class.phone-only]="item.phoneOnly"
-              [class.active]="tapped() ? tapped() === item.label : active.isActive"
+              [class.active]="chosen() === $index"
               ariaCurrentWhenActive="page"
               [routerLinkActiveOptions]="{ exact: item.label === 'nav.home' }"
               (click)="tap(item.label)"
